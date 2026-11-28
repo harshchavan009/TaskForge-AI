@@ -1,0 +1,40 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+
+# Runtime data & cloned snapshots (never commit workspaces/artifacts)
+data/
+storage/
+workspaces/
+snapshots/
+exports/
+*.db
+*.sqlite
+*.sqlite3
+
+# OS & Editors
+.DS_Store
+.idea/
+.vscode/

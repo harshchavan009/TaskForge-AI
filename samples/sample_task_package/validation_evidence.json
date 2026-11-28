@@ -1,0 +1,83 @@
+{
+  "validation_run_id": "f3bcbcfc-3186-4318-ad46-ea9f3a68ca73",
+  "overall_state": "PASSED",
+  "duration_seconds": 0.2,
+  "exit_code": 0,
+  "baseline_results": {
+    "status": "PASSED",
+    "executed": true,
+    "command": "pytest",
+    "exit_code": 0,
+    "duration_seconds": 0.05,
+    "timed_out": false,
+    "blocked_reason": null,
+    "counts": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "output_excerpt": "..                                                                       [100%]\n2 passed in 0.01s"
+  },
+  "feature_results": {
+    "status": "PASSED",
+    "executed": true,
+    "command": "pytest tests/test_debit.py",
+    "exit_code": 0,
+    "duration_seconds": 0.05,
+    "timed_out": false,
+    "blocked_reason": null,
+    "counts": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "output_excerpt": "..                                                                       [100%]\n2 passed in 0.01s",
+    "pre_impl_exit_code": 2,
+    "fail_to_pass_verified": true
+  },
+  "regression_results": {
+    "status": "PASSED",
+    "executed": true,
+    "command": "pytest",
+    "exit_code": 0,
+    "duration_seconds": 0.05,
+    "timed_out": false,
+    "blocked_reason": null,
+    "counts": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "output_excerpt": "....                                                                     [100%]\n4 passed in 0.01s"
+  },
+  "mutation_results": {
+    "ran": true,
+    "total": 3,
+    "killed": 2,
+    "survived": 1,
+    "score": 66.7,
+    "mutants": [
+      {
+        "file_path": "ledger.py",
+        "line": 4,
+        "description": "BinOp '+' -> '-'",
+        "status": "survived",
+        "exit_code": 0
+      },
+      {
+        "file_path": "ledger.py",
+        "line": 9,
+        "description": "Compare '>' -> '<='",
+        "status": "killed",
+        "exit_code": 1
+      },
+      {
+        "file_path": "ledger.py",
+        "line": 11,
+        "description": "BinOp '-' -> '+'",
+        "status": "killed",
+        "exit_code": 1
+      }
+    ]
+  }
+}

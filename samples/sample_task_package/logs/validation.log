@@ -1,0 +1,45 @@
+ValidationRun ID: f3bcbcfc-3186-4318-ad46-ea9f3a68ca73
+Task ID: b6b4df46-8bbb-4196-9e06-b0242f2e4e62
+Repository: example/mini-ledger @ 47cf846bd9270b15702cef96b693822c0b42fd58
+Command: pytest (image=python:3.12-slim)
+
+=== STAGE 1: BASELINE ===
+Executed: True | Exit Code: 0 | Duration: 0.05s
+..                                                                       [100%]
+2 passed in 0.01s
+
+
+
+=== STAGE 2: PRE-IMPLEMENTATION FEATURE TEST CHECK ===
+Exit Code: 2 | Duration: 0.05s
+
+==================================== ERRORS ====================================
+_____________________ ERROR collecting tests/test_debit.py _____________________
+ImportError while importing test module '/private/var/folders/tr/94q6cc1927bd2f2hhzy30nkc0000gn/T/tmpaa2ne4rt/storage/workspaces/work_a1ddc9de-83e9-4997-9a0c-f9316fbbcc21_1e3f2df58e/tests/test_debit.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_debit.py:2: in <module>
+    from ledger import apply_debit
+E   ImportError: cannot import name 'apply_debit' from 'ledger' (/private/var/folders/tr/94q6cc1927bd2f2hhzy30nkc0000gn/T/tmpaa2ne4rt/storage/workspaces/work_a1ddc9de-83e9-4997-9a0c-f9316fbbcc21_1e3f2df58e/ledger.py). Did you mean: 'apply_credit'?
+=========================== short test summary info ============================
+ERROR tests/test_debit.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.10s
+
+
+
+=== STAGE 3: FEATURE TESTS (WITH IMPLEMENTATION) ===
+Exit Code: 0 | Duration: 0.05s
+..                                                                       [100%]
+2 passed in 0.01s
+
+
+
+=== STAGE 4: FULL REGRESSION SUITE ===
+Exit Code: 0 | Duration: 0.05s
+....                                                                     [100%]
+4 passed in 0.01s
+

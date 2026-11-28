@@ -1,0 +1,34 @@
+{
+  "adapter": {
+    "name": "innodata-placeholder-adapter",
+    "version": "0.1.0-unverified",
+    "schema_status": "UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED",
+    "notice": "Official organizer task schema was not supplied. This bundle uses TaskForge's isolated canonical structure and can be re-adapted cleanly without altering task evidence."
+  },
+  "task": {
+    "id": "b6b4df46-8bbb-4196-9e06-b0242f2e4e62",
+    "title": "Add overdraft-protected apply_debit(balance, amount) to ledger.py",
+    "status": "validated",
+    "starting_commit_sha": "47cf846bd9270b15702cef96b693822c0b42fd58",
+    "repository_url": "https://github.com/example/mini-ledger",
+    "owner_repo": "example/mini-ledger",
+    "requirements_count": 3,
+    "acceptance_criteria_count": 2
+  },
+  "implementation": {
+    "id": "d29cf0f9-3b36-487d-9d90-e8d011243453",
+    "changed_files": [
+      "ledger.py"
+    ],
+    "test_files": [
+      "tests/test_debit.py"
+    ]
+  },
+  "validation": {
+    "id": "f3bcbcfc-3186-4318-ad46-ea9f3a68ca73",
+    "overall_state": "PASSED",
+    "duration_seconds": 0.2,
+    "exit_code": 0,
+    "mutation_testing_ran": true
+  }
+}

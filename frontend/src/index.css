@@ -1,0 +1,54 @@
+@import "react-diff-view/style/index.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --diff-background-color: #0b0f17;
+  --diff-text-color: #e5e7eb;
+  --diff-gutter-insert-background-color: #064e3b;
+  --diff-gutter-insert-text-color: #6ee7b7;
+  --diff-gutter-delete-background-color: #7f1d1d;
+  --diff-gutter-delete-text-color: #fca5a5;
+  --diff-code-insert-background-color: rgba(16, 185, 129, 0.14);
+  --diff-code-delete-background-color: rgba(239, 68, 68, 0.14);
+  --diff-code-insert-edit-background-color: rgba(16, 185, 129, 0.28);
+  --diff-code-delete-edit-background-color: rgba(239, 68, 68, 0.28);
+  --diff-gutter-selected-background-color: #1e293b;
+  --diff-code-selected-background-color: rgba(56, 189, 248, 0.1);
+}
+
+.diff {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+}
+
+.diff-gutter {
+  color: #64748b;
+  background-color: #0f172a;
+}
+
+.diff-hunk-header {
+  background-color: #111827;
+  color: #94a3b8;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #0b0f17;
+    color: #e5e7eb;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -1,0 +1,14 @@
+diff --git a/ledger.py b/ledger.py
+--- a/ledger.py
++++ b/ledger.py
+@@ -2,3 +2,10 @@
+     if amount <= 0:
+         raise ValueError('amount must be positive')
+     return balance + amount
++
++def apply_debit(balance: int, amount: int) -> int:
++    if amount <= 0:
++        raise ValueError('amount must be positive')
++    if amount > balance:
++        raise ValueError('insufficient balance')
++    return balance - amount

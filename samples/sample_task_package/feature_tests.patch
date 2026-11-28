@@ -1,0 +1,16 @@
+diff --git a/tests/test_debit.py b/tests/test_debit.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_debit.py
+@@ -0,0 +1,11 @@
++import pytest
++from ledger import apply_debit
++
++def test_apply_debit_success():
++    assert apply_debit(100, 40) == 60
++
++def test_apply_debit_rejects_overdraft_and_non_positive():
++    with pytest.raises(ValueError):
++        apply_debit(100, 150)
++    with pytest.raises(ValueError):
++        apply_debit(100, 0)

@@ -1,0 +1,10 @@
+[project]
+name = "taskforge-backend"
+version = "0.1.0"
+description = "TaskForge AI backend for repository ingestion, analysis, task synthesis, validation, and export."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
