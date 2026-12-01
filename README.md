@@ -114,3 +114,10 @@ See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) for the complete security a
    - Automated integration tests and `generate_sample_package.py` used SQLite + an explicit isolated-workspace subprocess test double (`_SimContainerRunner` / `IsolatedWorkspaceSubprocessRunner`) to verify validation, mutation, benchmark, and export logic. Live PostgreSQL, Redis, and Docker execution should be verified via `docker compose up --build` on a Docker-capable host.
 3. **Language Scope of Static & Mutation Analyzers:** AST/Tree-sitter import and endpoint discovery targets Python, JavaScript, and TypeScript (`FastAPI`, `Flask`, `Express`, `Fastify`). AST mutation testing currently targets Python source files only.
 4. **In-Memory Rate Limiter:** `RateLimitMiddleware` stores sliding-window counters per backend process; multi-worker deployments should back rate limiting with Redis.
+
+## Contributors
+
+See [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
+- **Harsh Chavan** ([@harshchavan009](https://github.com/harshchavan009))
+- **Aayush Kumar** ([@aayush23206](https://github.com/aayush23206))
