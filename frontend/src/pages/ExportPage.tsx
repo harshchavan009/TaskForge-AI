@@ -158,7 +158,7 @@ export function ExportPage() {
       {/* Explicit Adapter Notice (truthfulness requirement) */}
       <div className="flex items-start gap-2.5 rounded-[8px] border border-tungsten/35 bg-tungsten-soft p-3.5 text-[13px] leading-[20px] text-ink-primary">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-tungsten" strokeWidth={1.5} />
-        <span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">
           Adapter Notice: Using isolated placeholder adapter{" "}
           <code className="rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-tungsten">
             {preview?.adapter_name || "innodata-placeholder-adapter"}

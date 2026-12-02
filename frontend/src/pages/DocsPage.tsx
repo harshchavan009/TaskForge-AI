@@ -41,7 +41,7 @@ export function DocsPage() {
   return (
     <PublicLayout>
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12">
-        <aside className="lg:col-span-3">
+        <aside className="min-w-0 lg:col-span-3">
           <nav
             aria-label="Documentation sections"
             className="sticky top-20 space-y-1 rounded-[12px] border border-border bg-surface-1 p-3 shadow-card"
@@ -61,7 +61,7 @@ export function DocsPage() {
           </nav>
         </aside>
 
-        <div className="space-y-10 lg:col-span-9">
+        <div className="min-w-0 space-y-10 lg:col-span-9">
           <section id="overview" className="space-y-3 border-b border-border pb-8">
             <Badge tone="ember">Technical Reference</Badge>
             <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
@@ -101,7 +101,7 @@ docker compose up --build`}
                   className="flex flex-wrap items-center gap-3 px-4 py-2.5 font-mono text-[13px]"
                 >
                   <Badge tone={route.method === "GET" ? "success" : "info"}>{route.method}</Badge>
-                  <span className="text-ink-primary">{route.path}</span>
+                  <span className="min-w-0 break-all text-ink-primary">{route.path}</span>
                 </div>
               ))}
             </Card>

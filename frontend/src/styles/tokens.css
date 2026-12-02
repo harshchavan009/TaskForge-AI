@@ -17,9 +17,9 @@
 
   /* Typography */
   --text-primary: #ECE6DA;
-  --text-secondary: #A39E93;
-  --text-tertiary: #8B857B;
-  --text-muted-deco: #6F6B63;
+  --text-secondary: #A8A398;
+  --text-tertiary: #9C968B;
+  --text-muted-deco: #78736A;
 
   /* Brand & Semantic Accents */
   --accent-ember: #E8863A;
@@ -76,29 +76,29 @@
 
   /* Typography */
   --text-primary: #1C1A16;
-  --text-secondary: #5A554B;
-  --text-tertiary: #6E685D;
-  --text-muted-deco: #8A8477;
+  --text-secondary: #524D44;
+  --text-tertiary: #5E584D;
+  --text-muted-deco: #7A7468;
 
-  /* Brand & Semantic Accents (WCAG AA tuned for Stone surfaces) */
+  /* Brand & Semantic Accents (WCAG AA tuned for Stone surfaces & tinted chips) */
   --accent-ember: #B05212;
   --accent-ember-hover: #99440D;
   --accent-ember-pressed: #7E3608;
-  --accent-ember-text: #A44A0E;
+  --accent-ember-text: #8A3B07;
   --accent-ember-fg: #F6F3EC;
-  --accent-ember-soft: rgba(196, 98, 28, 0.13);
+  --accent-ember-soft: rgba(196, 98, 28, 0.12);
 
-  --accent-verified: #1B6E59;
-  --accent-verified-soft: rgba(31, 122, 99, 0.13);
-  --accent-tungsten: #4B5F74;
-  --accent-tungsten-soft: rgba(81, 101, 122, 0.13);
+  --accent-verified: #155E4B;
+  --accent-verified-soft: rgba(31, 122, 99, 0.12);
+  --accent-tungsten: #3B4E63;
+  --accent-tungsten-soft: rgba(81, 101, 122, 0.12);
 
-  --danger: #B43726;
-  --danger-soft: rgba(180, 55, 38, 0.12);
-  --warning: #8C640B;
-  --warning-soft: rgba(176, 127, 16, 0.14);
-  --success: #1B6E59;
-  --success-soft: rgba(31, 122, 99, 0.13);
+  --danger: #9F2E1E;
+  --danger-soft: rgba(180, 55, 38, 0.11);
+  --warning: #765206;
+  --warning-soft: rgba(176, 127, 16, 0.13);
+  --success: #155E4B;
+  --success-soft: rgba(31, 122, 99, 0.12);
 
   /* Depth & Glow */
   --glow-copper: radial-gradient(ellipse at 65% 20%, rgba(196, 98, 28, 0.08), transparent 62%);

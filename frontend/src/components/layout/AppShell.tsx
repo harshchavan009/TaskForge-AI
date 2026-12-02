@@ -457,7 +457,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main id="main-content" className="flex-1 p-4 sm:p-6">
+        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

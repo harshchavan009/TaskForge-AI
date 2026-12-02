@@ -203,10 +203,14 @@ export function ImplementationPage() {
           <form onSubmit={handleManualSubmit} className="space-y-4 p-5">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                <label
+                  htmlFor="manual-file-path"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                >
                   Target Source File Path
                 </label>
                 <Input
+                  id="manual-file-path"
                   type="text"
                   required
                   value={manualFilePath}
@@ -216,10 +220,14 @@ export function ImplementationPage() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                <label
+                  htmlFor="manual-test-path"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                >
                   Feature Test File Path (Optional)
                 </label>
                 <Input
+                  id="manual-test-path"
                   type="text"
                   value={manualTestPath}
                   onChange={(e) => setManualTestPath(e.target.value)}
@@ -231,10 +239,14 @@ export function ImplementationPage() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                <label
+                  htmlFor="manual-file-content"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                >
                   Updated Source File Contents
                 </label>
                 <Textarea
+                  id="manual-file-content"
                   rows={8}
                   required
                   value={manualFileContent}
@@ -243,10 +255,14 @@ export function ImplementationPage() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                <label
+                  htmlFor="manual-test-content"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                >
                   Feature Test File Contents (Optional)
                 </label>
                 <Textarea
+                  id="manual-test-content"
                   rows={8}
                   value={manualTestContent}
                   onChange={(e) => setManualTestContent(e.target.value)}
@@ -256,10 +272,14 @@ export function ImplementationPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+              <label
+                htmlFor="manual-impl-summary"
+                className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+              >
                 Implementation Summary
               </label>
               <Input
+                id="manual-impl-summary"
                 type="text"
                 value={manualSummary}
                 onChange={(e) => setManualSummary(e.target.value)}

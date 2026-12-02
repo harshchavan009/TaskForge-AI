@@ -118,9 +118,19 @@ const ARCHITECTURE_PILLARS = [
 export function MarketingPage() {
   const [selectedStepIndex, setSelectedStepIndex] = useState(0);
   const [manualSelection, setManualSelection] = useState(false);
+  const [mountLiveCanvas, setMountLiveCanvas] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const explorerRef = useRef<HTMLDivElement>(null);
   const { canRender3D, reason, reducedMotion, maxDpr } = useWebGLCapability();
+
+  useEffect(() => {
+    if (!canRender3D) {
+      setMountLiveCanvas(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setMountLiveCanvas(true), 60);
+    return () => window.clearTimeout(timer);
+  }, [canRender3D]);
 
   const activeStep = PIPELINE_STEPS[selectedStepIndex] || PIPELINE_STEPS[0];
 
@@ -184,7 +194,7 @@ export function MarketingPage() {
                   <AmbientBackground variant="hero" />
                 </div>
                 <div className="relative z-[1] h-full w-full">
-                  {canRender3D ? (
+                  {canRender3D && mountLiveCanvas ? (
                     <Forge3DErrorBoundary fallback={fallbackNode}>
                       <Suspense fallback={fallbackNode}>
                         <ForgeLineCanvas activeStageIndex={selectedStepIndex} maxDpr={maxDpr} />
@@ -199,10 +209,10 @@ export function MarketingPage() {
 
             {/* Protective contrast scrim so headline remains crisp over WebGL edge light */}
             <div
-              className="pointer-events-none hidden lg:block lg:absolute lg:inset-0"
+              className="pointer-events-none hidden lg:block lg:absolute lg:inset-0 lg:z-[2]"
               style={{
                 background:
-                  "linear-gradient(90deg, rgba(11,13,15,0.95) 0%, rgba(11,13,15,0.88) 42%, rgba(11,13,15,0.38) 68%, rgba(11,13,15,0.12) 100%)",
+                  "linear-gradient(90deg, rgba(11,13,15,0.97) 0%, rgba(11,13,15,0.94) 44%, rgba(11,13,15,0.58) 60%, rgba(11,13,15,0.08) 78%)",
               }}
             />
 
@@ -326,7 +336,11 @@ export function MarketingPage() {
                           />
                         ) : null}
                         <span className="pl-1">{step.label}</span>
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+                        <span
+                          className={`font-mono text-[11px] uppercase tracking-wider ${
+                            active ? "text-ink-primary" : "text-ink-secondary"
+                          }`}
+                        >
                           {active ? "SELECTED" : "VIEW"}
                         </span>
                       </button>

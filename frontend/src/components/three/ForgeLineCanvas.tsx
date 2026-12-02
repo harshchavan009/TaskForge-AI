@@ -83,7 +83,7 @@ export default function ForgeLineCanvas({ activeStageIndex, maxDpr }: ForgeLineC
       <Canvas
         dpr={[1, dpr]}
         frameloop={isActive ? "always" : "never"}
-        camera={{ position: [-3.5, 1.75, 7.6], fov: 40, near: 0.1, far: 45 }}
+        camera={{ position: [-9.1, 1.65, 7.4], fov: 40, near: 0.1, far: 45 }}
         gl={{
           antialias: true,
           powerPreference: "high-performance",
@@ -115,7 +115,7 @@ export default function ForgeLineCanvas({ activeStageIndex, maxDpr }: ForgeLineC
       </Canvas>
 
       {/* Honest illustration caption */}
-      <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-[8px] border border-[rgba(236,228,214,0.14)] bg-[#0B0D0F]/85 px-3 py-1.5 font-mono text-[11px] text-[#ECE6DA] backdrop-blur-sm">
+      <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-[8px] border border-[rgba(236,228,214,0.14)] bg-[#0B0D0F]/85 px-3 py-1.5 font-mono text-[11px] text-[#ECE6DA] backdrop-blur-sm sm:left-auto">
         <ShieldCheck className="h-3.5 w-3.5 text-[#E8863A]" />
         <span>Illustration: The Forge Line | {STAGE_LABELS[activeStageIndex]}</span>
       </div>

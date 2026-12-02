@@ -192,10 +192,14 @@ export function BenchmarkPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                <label
+                  htmlFor="benchmark-agent-name"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                >
                   Agent Name
                 </label>
                 <Input
+                  id="benchmark-agent-name"
                   type="text"
                   required
                   value={agentName}
@@ -217,10 +221,14 @@ export function BenchmarkPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                <label
+                  htmlFor="benchmark-model-id"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                >
                   Model Identifier
                 </label>
                 <Input
+                  id="benchmark-model-id"
                   type="text"
                   required
                   value={modelName}
@@ -233,10 +241,14 @@ export function BenchmarkPage() {
             {showManual ? (
               <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 md:grid-cols-3">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                  <label
+                    htmlFor="benchmark-manual-path"
+                    className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                  >
                     Candidate Target File
                   </label>
                   <Input
+                    id="benchmark-manual-path"
                     type="text"
                     required
                     value={manualPath}
@@ -246,10 +258,14 @@ export function BenchmarkPage() {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                  <label
+                    htmlFor="benchmark-manual-content"
+                    className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                  >
                     Candidate File Content
                   </label>
                   <Textarea
+                    id="benchmark-manual-content"
                     rows={4}
                     required
                     value={manualContent}

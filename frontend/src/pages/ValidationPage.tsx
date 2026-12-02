@@ -253,6 +253,7 @@ export function ValidationPage() {
             <>
               <div className="w-52">
                 <Input
+                  aria-label="Test command override"
                   type="text"
                   value={commandOverride}
                   onChange={(e) => setCommandOverride(e.target.value)}

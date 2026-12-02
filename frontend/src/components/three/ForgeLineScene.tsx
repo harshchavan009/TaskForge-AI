@@ -259,12 +259,11 @@ function SandboxChamber({
         <meshPhysicalMaterial
           color="#8FA3B8"
           transparent
-          opacity={0.18}
+          opacity={0.2}
           roughness={0.08}
-          metalness={0.1}
-          transmission={0.35}
-          ior={1.38}
-          thickness={0.35}
+          metalness={0.25}
+          clearcoat={0.6}
+          clearcoatRoughness={0.12}
           depthWrite={false}
         />
       </mesh>
@@ -523,25 +522,30 @@ function RailInfrastructure({ activeStageIndex }: { activeStageIndex: number }) 
 }
 
 function CameraRig({ activeStageIndex }: { activeStageIndex: number }) {
-  const { camera, pointer } = useThree();
-  const lookTargetRef = useRef(new THREE.Vector3(STAGE_POSITIONS[0] * 0.48 - 0.6, 0.05, 0));
+  const { camera, pointer, size } = useThree();
+  const isWideDesktop = size.width >= 960;
+  const xShift = isWideDesktop ? 2.55 : 0;
+  const lookTargetRef = useRef(new THREE.Vector3(STAGE_POSITIONS[0] - xShift, 0.0, 0));
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const stageX = STAGE_POSITIONS[activeStageIndex] ?? 0;
 
-    // Frame the rail slightly right of center so left-side hero text keeps clean contrast
-    const baseCamX = stageX * 0.45 - 0.85;
-    const parallaxX = pointer.x * 0.28;
-    const parallaxY = pointer.y * 0.16;
-    const driftX = Math.sin(state.clock.elapsedTime * 0.22) * 0.14;
+    // On desktop, position camera left of the active stage so the node and rail sit cleanly
+    // in the right half of the viewport, clear of the editorial headline column.
+    const camOffset = isWideDesktop ? 2.85 : 0;
+    const lookOffset = isWideDesktop ? 2.45 : 0;
+    const baseCamX = stageX - camOffset;
+    const parallaxX = pointer.x * 0.24;
+    const parallaxY = pointer.y * 0.14;
+    const driftX = Math.sin(state.clock.elapsedTime * 0.22) * 0.12;
 
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, baseCamX + parallaxX + driftX, 2.2, dt);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, 1.75 + parallaxY, 2.2, dt);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, 7.6, 2.2, dt);
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, baseCamX + parallaxX + driftX, 2.4, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, 1.65 + parallaxY, 2.4, dt);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, isWideDesktop ? 7.4 : 6.4, 2.4, dt);
 
-    const desiredLookX = stageX * 0.56 - 0.45;
-    lookTargetRef.current.x = THREE.MathUtils.damp(lookTargetRef.current.x, desiredLookX, 2.4, dt);
+    const desiredLookX = stageX - lookOffset;
+    lookTargetRef.current.x = THREE.MathUtils.damp(lookTargetRef.current.x, desiredLookX, 2.6, dt);
     camera.lookAt(lookTargetRef.current);
   });
 
