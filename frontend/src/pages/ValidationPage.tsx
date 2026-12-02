@@ -11,12 +11,28 @@ import {
   ShieldAlert,
   Terminal,
 } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { apiFetch, ApiError } from "../lib/api";
 import type { TaskRecord, ValidationLog, ValidationRun, ValidationStageResult } from "../types/api";
-import { Badge, statusTone } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
-import { Card, CardHeader } from "../components/ui/Card";
-import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import {
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Input,
+  Select,
+  Skeleton,
+  StatusChip,
+} from "../components/ui";
+import { useChartPalette } from "../lib/chartTheme";
 import { formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 
@@ -33,29 +49,33 @@ function StageResultCard({
       <CardHeader
         title={title}
         description={stage?.command ? `Command: ${stage.command}` : "Stage output"}
-        action={<Badge tone={statusTone(status)}>{status}</Badge>}
+        action={<StatusChip status={status} />}
       />
-      <div className="space-y-3 p-4 text-xs">
+      <div className="space-y-3 p-4 text-[14px]">
         {!stage || Object.keys(stage).length === 0 ? (
-          <p className="text-slate-400">This stage did not execute.</p>
+          <p className="text-[13px] text-ink-secondary">This stage did not execute.</p>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-2 font-mono text-[11px]">
-              <div className="rounded border border-slate-800 bg-canvas p-2">
-                <span className="block text-slate-500">Exit Code</span>
-                <span className="text-slate-100">
-                  {stage.exit_code !== undefined && stage.exit_code !== null ? stage.exit_code : "N/A"}
+            <div className="grid grid-cols-3 gap-2.5 font-mono text-[12px] tabular-nums">
+              <div className="rounded-[6px] border border-border bg-canvas p-2.5">
+                <span className="block text-[11px] uppercase text-ink-tertiary">Exit Code</span>
+                <span className="mt-0.5 block font-semibold text-ink-primary">
+                  {stage.exit_code !== undefined && stage.exit_code !== null
+                    ? stage.exit_code
+                    : "N/A"}
                 </span>
               </div>
-              <div className="rounded border border-slate-800 bg-canvas p-2">
-                <span className="block text-slate-500">Duration</span>
-                <span className="text-slate-100">
-                  {typeof stage.duration_seconds === "number" ? `${stage.duration_seconds.toFixed(2)}s` : "N/A"}
+              <div className="rounded-[6px] border border-border bg-canvas p-2.5">
+                <span className="block text-[11px] uppercase text-ink-tertiary">Duration</span>
+                <span className="mt-0.5 block font-semibold text-ink-primary">
+                  {typeof stage.duration_seconds === "number"
+                    ? `${stage.duration_seconds.toFixed(2)}s`
+                    : "N/A"}
                 </span>
               </div>
-              <div className="rounded border border-slate-800 bg-canvas p-2">
-                <span className="block text-slate-500">Counts</span>
-                <span className="text-slate-100">
+              <div className="rounded-[6px] border border-border bg-canvas p-2.5">
+                <span className="block text-[11px] uppercase text-ink-tertiary">Counts</span>
+                <span className="mt-0.5 block font-semibold text-ink-primary">
                   {stage.counts
                     ? `${stage.counts.passed ?? 0}p / ${stage.counts.failed ?? 0}f / ${stage.counts.skipped ?? 0}s`
                     : "N/A"}
@@ -64,13 +84,13 @@ function StageResultCard({
             </div>
 
             {typeof stage.fail_to_pass_verified === "boolean" ? (
-              <div className="flex items-center gap-2 rounded border border-slate-800 bg-canvas px-3 py-2">
+              <div className="flex items-center gap-2 rounded-[6px] border border-border bg-canvas px-3 py-2 text-[13px]">
                 {stage.fail_to_pass_verified ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-verified" strokeWidth={1.5} />
                 ) : (
-                  <AlertCircle className="h-3.5 w-3.5 text-amber-400" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-warning" strokeWidth={1.5} />
                 )}
-                <span className="text-slate-200">
+                <span className="text-ink-primary">
                   {stage.fail_to_pass_verified
                     ? `Fail-to-pass verified (pre-impl exit ${stage.pre_impl_exit_code})`
                     : `Pre-implementation check exit: ${stage.pre_impl_exit_code ?? "N/A"}`}
@@ -79,11 +99,11 @@ function StageResultCard({
             ) : null}
 
             {stage.blocked_reason ? (
-              <p className="text-amber-300">{stage.blocked_reason}</p>
+              <p className="text-[13px] text-warning">{stage.blocked_reason}</p>
             ) : null}
 
             {stage.output_excerpt ? (
-              <pre className="max-h-40 overflow-auto rounded border border-slate-800 bg-canvas p-2.5 font-mono text-[11px] text-slate-300">
+              <pre className="max-h-44 overflow-auto rounded-[6px] border border-border bg-canvas p-3 font-mono text-[12px] leading-[19px] text-ink-secondary">
                 {stage.output_excerpt}
               </pre>
             ) : null}
@@ -98,6 +118,7 @@ export function ValidationPage() {
   const { taskId } = useParams<{ taskId?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const palette = useChartPalette();
   const { user } = useAuth();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
@@ -113,7 +134,7 @@ export function ValidationPage() {
 
   const eligibleTasks = useMemo(
     () => (tasks || []).filter((t) => t.status !== "rejected"),
-    [tasks]
+    [tasks],
   );
 
   const selectedTaskId = taskId || eligibleTasks[0]?.id || "";
@@ -130,7 +151,7 @@ export function ValidationPage() {
       (validations || []).find((v) => v.id === selectedValidationId) ||
       (validations || [])[0] ||
       null,
-    [validations, selectedValidationId]
+    [validations, selectedValidationId],
   );
 
   const { data: rawLog, isLoading: logLoading } = useQuery({
@@ -173,56 +194,80 @@ export function ValidationPage() {
     },
   });
 
+  const stageDurationData = useMemo(() => {
+    if (!activeRun) return [];
+    const entries = [
+      { stage: "Baseline", result: activeRun.baseline_results },
+      { stage: "Feature", result: activeRun.feature_results },
+      { stage: "Regression", result: activeRun.regression_results },
+    ];
+    return entries
+      .filter((e) => typeof e.result?.duration_seconds === "number")
+      .map((e) => ({
+        stage: e.stage,
+        duration: Number((e.result.duration_seconds ?? 0).toFixed(2)),
+        exitCode: e.result.exit_code ?? "N/A",
+      }));
+  }, [activeRun]);
+
+  const hasMutationScore =
+    Boolean(activeRun?.mutation_results) &&
+    typeof activeRun?.mutation_results?.score === "number";
+
+  const taskOptions = eligibleTasks.map((t) => ({
+    value: t.id,
+    label: t.title.slice(0, 44),
+    hint: shortSha(t.starting_commit_sha),
+  }));
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
+          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
             Testing and Validation Center
           </h1>
-          <p className="mt-1 text-xs text-slate-400">
-            Execute baseline, feature, and regression test suites inside an isolated Docker sandbox (non-root, network disabled).
+          <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+            Execute baseline, feature, and regression test suites inside an isolated Docker sandbox
+            (non-root, network disabled).
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Select task"
-            value={selectedTaskId}
-            onChange={(e) => {
-              setSelectedValidationId(null);
-              setShowRawLog(false);
-              navigate(`/app/validations/${e.target.value}`);
-            }}
-            disabled={tasksLoading || eligibleTasks.length === 0}
-            className="max-w-xs rounded-md border border-slate-700 bg-surface px-3 py-2 font-mono text-xs text-slate-100 focus:border-accent focus:outline-none"
-          >
-            {eligibleTasks.length === 0 ? (
-              <option value="">No tasks available</option>
-            ) : (
-              eligibleTasks.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title.slice(0, 44)} ({shortSha(t.starting_commit_sha)})
-                </option>
-              ))
-            )}
-          </select>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="w-72">
+            <Select
+              aria-label="Select task"
+              value={selectedTaskId}
+              onChange={(val) => {
+                setSelectedValidationId(null);
+                setShowRawLog(false);
+                navigate(`/app/validations/${val}`);
+              }}
+              options={taskOptions}
+              disabled={tasksLoading || eligibleTasks.length === 0}
+              placeholder="No tasks available"
+            />
+          </div>
 
           {canMutate && selectedTask ? (
             <>
-              <input
-                type="text"
-                value={commandOverride}
-                onChange={(e) => setCommandOverride(e.target.value)}
-                placeholder="Test cmd override (e.g. pytest)"
-                className="w-48 rounded-md border border-slate-700 bg-surface px-3 py-2 font-mono text-xs text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none"
-              />
+              <div className="w-52">
+                <Input
+                  type="text"
+                  value={commandOverride}
+                  onChange={(e) => setCommandOverride(e.target.value)}
+                  placeholder="Test cmd override (e.g. pytest)"
+                  className="font-mono"
+                />
+              </div>
               <Button
                 onClick={() => runValidationMutation.mutate()}
                 disabled={runValidationMutation.isPending}
               >
-                <Play className="h-4 w-4" />
-                <span>{runValidationMutation.isPending ? "Validating..." : "Run Sandbox Validation"}</span>
+                <Play className="h-4 w-4" strokeWidth={1.5} />
+                <span>
+                  {runValidationMutation.isPending ? "Validating..." : "Run Sandbox Validation"}
+                </span>
               </Button>
             </>
           ) : null}
@@ -230,8 +275,11 @@ export function ValidationPage() {
       </div>
 
       {valError ? (
-        <div className="flex items-start gap-2 rounded-md border border-red-800/80 bg-red-950/60 p-3 text-xs text-red-200">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-[8px] border border-danger/40 bg-danger-soft p-3 text-[13px] text-ink-primary"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
           <span>{valError}</span>
         </div>
       ) : null}
@@ -241,7 +289,7 @@ export function ValidationPage() {
       ) : !selectedTask ? (
         <Card className="p-6">
           <EmptyState
-            icon={<FlaskConical className="h-5 w-5" />}
+            icon={<FlaskConical className="h-5 w-5" strokeWidth={1.5} />}
             title="No tasks available yet"
             description="Create a task and reference implementation before running sandbox validation."
           />
@@ -249,7 +297,7 @@ export function ValidationPage() {
       ) : !validations || validations.length === 0 ? (
         <Card className="p-6">
           <EmptyState
-            icon={<Terminal className="h-5 w-5" />}
+            icon={<Terminal className="h-5 w-5" strokeWidth={1.5} />}
             title="No validation runs recorded yet"
             description={`Trigger Sandbox Validation for "${selectedTask.title}" to collect baseline, feature, and regression evidence.`}
           />
@@ -265,14 +313,14 @@ export function ValidationPage() {
                   setSelectedValidationId(run.id);
                   setShowRawLog(false);
                 }}
-                className={`flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
+                className={`flex items-center gap-2 rounded-[8px] border px-3 py-2 font-mono text-[12px] transition-colors duration-150 ${
                   activeRun?.id === run.id
-                    ? "border-accent bg-elevated text-slate-100"
-                    : "border-border bg-surface text-slate-400 hover:text-slate-200"
+                    ? "border-ember bg-surface-3 text-ink-primary"
+                    : "border-border bg-surface-1 text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 <span>{formatTimestamp(run.created_at)}</span>
-                <Badge tone={statusTone(run.overall_state)}>{run.overall_state}</Badge>
+                <StatusChip status={run.overall_state} />
               </button>
             ))}
           </div>
@@ -283,60 +331,106 @@ export function ValidationPage() {
                 <CardHeader
                   title="Validation Verdict & Evidence"
                   description={`Run ID ${activeRun.id} | Task status: ${selectedTask.status}`}
-                  action={<Badge tone={statusTone(activeRun.overall_state)}>{activeRun.overall_state}</Badge>}
+                  action={<StatusChip status={activeRun.overall_state} />}
                 />
-                <div className="space-y-4 p-4">
-                  <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                    <div className="rounded border border-slate-800 bg-canvas p-3">
-                      <span className="text-[11px] text-slate-400">Overall State</span>
-                      <div className="mt-1 font-mono text-sm font-semibold text-slate-100">
+                <div className="space-y-4 p-5">
+                  <div
+                    className={`grid grid-cols-1 gap-4 sm:grid-cols-3 ${
+                      hasMutationScore ? "lg:grid-cols-4" : ""
+                    }`}
+                  >
+                    <div className="rounded-[8px] border border-border bg-canvas p-3.5">
+                      <span className="text-[12px] text-ink-secondary">Overall State</span>
+                      <div className="mt-1 font-mono text-[16px] font-semibold text-ink-primary">
                         {activeRun.overall_state}
                       </div>
                     </div>
-                    <div className="rounded border border-slate-800 bg-canvas p-3">
-                      <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                        <Clock className="h-3 w-3" /> Duration
+                    <div className="rounded-[8px] border border-border bg-canvas p-3.5">
+                      <span className="flex items-center gap-1.5 text-[12px] text-ink-secondary">
+                        <Clock className="h-3.5 w-3.5" strokeWidth={1.5} /> Duration
                       </span>
-                      <div className="mt-1 font-mono text-sm font-semibold text-slate-100">
-                        {activeRun.duration_seconds !== null ? `${activeRun.duration_seconds.toFixed(2)}s` : "N/A"}
+                      <div className="mt-1 font-mono text-[16px] font-semibold tabular-nums text-ink-primary">
+                        {activeRun.duration_seconds !== null
+                          ? `${activeRun.duration_seconds.toFixed(2)}s`
+                          : "N/A"}
                       </div>
                     </div>
-                    <div className="rounded border border-slate-800 bg-canvas p-3">
-                      <span className="text-[11px] text-slate-400">Final Exit Code</span>
-                      <div className="mt-1 font-mono text-sm font-semibold text-slate-100">
+                    <div className="rounded-[8px] border border-border bg-canvas p-3.5">
+                      <span className="text-[12px] text-ink-secondary">Final Exit Code</span>
+                      <div className="mt-1 font-mono text-[16px] font-semibold tabular-nums text-ink-primary">
                         {activeRun.exit_code !== null ? activeRun.exit_code : "N/A"}
                       </div>
                     </div>
-                    <div className="rounded border border-slate-800 bg-canvas p-3">
-                      <span className="text-[11px] text-slate-400">Mutation Score</span>
-                      <div className="mt-1 font-mono text-sm font-semibold text-slate-300">
-                        {activeRun.mutation_results && typeof activeRun.mutation_results.score === "number"
-                          ? `${activeRun.mutation_results.score.toFixed(1)}% (${activeRun.mutation_results.killed}/${activeRun.mutation_results.total})`
-                          : "Not run"}
+
+                    {hasMutationScore ? (
+                      <div className="rounded-[8px] border border-verified/35 bg-verified-soft p-3.5">
+                        <span className="text-[12px] text-ink-secondary">Mutation Score</span>
+                        <div className="mt-1 font-mono text-[16px] font-semibold tabular-nums text-verified">
+                          {activeRun.mutation_results!.score!.toFixed(1)}% (
+                          {activeRun.mutation_results!.killed}/{activeRun.mutation_results!.total})
+                        </div>
                       </div>
-                      {canMutate && activeRun.overall_state === "PASSED" && !activeRun.mutation_results ? (
-                        <button
-                          type="button"
-                          onClick={() => runMutationTesting.mutate(activeRun.id)}
-                          disabled={runMutationTesting.isPending}
-                          className="mt-1.5 text-[11px] text-accent hover:underline disabled:opacity-50"
-                        >
-                          {runMutationTesting.isPending ? "Running mutants..." : "Run mutation tests"}
-                        </button>
-                      ) : null}
-                    </div>
+                    ) : null}
                   </div>
 
+                  {canMutate && activeRun.overall_state === "PASSED" && !hasMutationScore ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-border bg-surface-2 px-4 py-3">
+                      <span className="text-[13px] text-ink-secondary">
+                        Optional verification: evaluate feature test effectiveness via mutation
+                        testing.
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => runMutationTesting.mutate(activeRun.id)}
+                        disabled={runMutationTesting.isPending}
+                      >
+                        {runMutationTesting.isPending
+                          ? "Running mutants..."
+                          : "Run mutation tests"}
+                      </Button>
+                    </div>
+                  ) : null}
+
+                  {stageDurationData.length > 0 ? (
+                    <div className="rounded-[8px] border border-border bg-canvas p-4">
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="font-mono text-[12px] uppercase tracking-wider text-ink-tertiary">
+                          Stage Execution Duration (seconds)
+                        </span>
+                      </div>
+                      <div className="h-44">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={stageDurationData}>
+                            <CartesianGrid stroke={palette.gridStroke} strokeDasharray="3 3" />
+                            <XAxis dataKey="stage" stroke={palette.axisStroke} fontSize={12} />
+                            <YAxis stroke={palette.axisStroke} fontSize={12} />
+                            <Tooltip
+                              contentStyle={{
+                                backgroundColor: palette.tooltipBg,
+                                borderColor: palette.tooltipBorder,
+                                color: palette.tooltipText,
+                                borderRadius: "8px",
+                                fontSize: "12.5px",
+                              }}
+                            />
+                            <Bar dataKey="duration" fill={palette.verified} radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  ) : null}
+
                   {activeRun.error_summary ? (
-                    <div className="flex items-start gap-2 rounded-md border border-amber-800/70 bg-amber-950/40 p-3 text-xs text-amber-200">
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                    <div className="flex items-start gap-2.5 rounded-[8px] border border-warning/40 bg-warning-soft p-3 text-[13px] text-ink-primary">
+                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.5} />
                       <span>{activeRun.error_summary}</span>
                     </div>
                   ) : null}
 
                   {activeRun.has_raw_log ? (
-                    <div className="flex items-center justify-between border-t border-border pt-3">
-                      <span className="text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                      <span className="text-[13px] text-ink-secondary">
                         Execution transcript persisted for auditability.
                       </span>
                       <Button
@@ -344,7 +438,7 @@ export function ValidationPage() {
                         size="sm"
                         onClick={() => setShowRawLog((prev) => !prev)}
                       >
-                        <FileText className="h-3.5 w-3.5" />
+                        <FileText className="h-3.5 w-3.5" strokeWidth={1.5} />
                         <span>{showRawLog ? "Hide Raw Log" : "View Raw Execution Log"}</span>
                       </Button>
                     </div>
@@ -354,7 +448,7 @@ export function ValidationPage() {
                     logLoading ? (
                       <Skeleton className="h-48 w-full" />
                     ) : (
-                      <pre className="max-h-96 overflow-auto rounded-md border border-slate-800 bg-canvas p-4 font-mono text-xs text-slate-200">
+                      <pre className="max-h-96 overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
                         {rawLog?.content || "Empty log"}
                       </pre>
                     )

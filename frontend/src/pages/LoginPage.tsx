@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Navigate } from "react-router-dom";
-import { AlertCircle, TerminalSquare } from "lucide-react";
+import { Link, Navigate } from "react-router-dom";
+import { AlertCircle, ArrowLeft, ShieldCheck } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { ApiError } from "../lib/api";
-import { Button } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
+import { Button, Card, Input } from "../components/ui";
+import { ForgeLogo } from "../components/layout/AppShell";
+import { ThemeToggle } from "../components/layout/ThemeToggle";
 
 export function LoginPage() {
   const { user, login, register } = useAuth();
@@ -41,119 +42,165 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-700 bg-surface text-accent">
-            <TerminalSquare className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold text-slate-100">TaskForge AI</h1>
-            <p className="text-xs text-slate-400">
+    <div className="relative flex min-h-screen flex-col bg-canvas text-ink-primary">
+      <div
+        className="pointer-events-none fixed inset-0"
+        style={{ background: "var(--glow-copper)" }}
+        aria-hidden="true"
+      />
+
+      <header className="relative z-10 mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 rounded-[8px] px-2 py-1 text-[13px] text-ink-secondary transition-colors hover:text-ink-primary"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <span>Back to overview</span>
+        </Link>
+        <ThemeToggle compact />
+      </header>
+
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md space-y-6">
+          <div className="space-y-2">
+            <ForgeLogo />
+            <p className="text-[14px] leading-[22px] text-ink-secondary">
               From Real Codebases to Verified AI Engineering Benchmarks.
             </p>
           </div>
-        </div>
 
-        <Card className="p-6">
-          <div className="mb-5 grid grid-cols-2 gap-2 rounded-md border border-border bg-canvas p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setError(null);
-              }}
-              className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-                mode === "login"
-                  ? "bg-elevated text-slate-100"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
+          <Card className="p-6">
+            <div
+              className="mb-5 grid grid-cols-2 gap-1.5 rounded-[8px] border border-border bg-canvas p-1"
+              role="tablist"
+              aria-label="Authentication mode"
             >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("register");
-                setError(null);
-              }}
-              className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-                mode === "register"
-                  ? "bg-elevated text-slate-100"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
-
-          {error ? (
-            <div className="mb-4 flex items-start gap-2 rounded-md border border-red-800/80 bg-red-950/60 p-3 text-xs text-red-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-              <span>{error}</span>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "login"}
+                onClick={() => {
+                  setMode("login");
+                  setError(null);
+                }}
+                className={`rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
+                  mode === "login"
+                    ? "bg-surface-3 text-ink-primary"
+                    : "text-ink-secondary hover:text-ink-primary"
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "register"}
+                onClick={() => {
+                  setMode("register");
+                  setError(null);
+                }}
+                className={`rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
+                  mode === "register"
+                    ? "bg-surface-3 text-ink-primary"
+                    : "text-ink-secondary hover:text-ink-primary"
+                }`}
+              >
+                Create Account
+              </button>
             </div>
-          ) : null}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === "register" ? (
-              <div>
-                <label htmlFor="full-name" className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Full Name
-                </label>
-                <input
-                  id="full-name"
-                  type="text"
-                  required
-                  minLength={2}
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Ada Lovelace"
-                  className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none"
-                />
+            {error ? (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2.5 rounded-[8px] border border-danger/40 bg-danger-soft p-3 text-[13px] text-ink-primary"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
+                <span>{error}</span>
               </div>
             ) : null}
 
-            <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Work Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="engineer@company.com"
-                className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none"
-              />
-            </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {mode === "register" ? (
+                <div>
+                  <label
+                    htmlFor="full-name"
+                    className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                  >
+                    Full Name
+                  </label>
+                  <Input
+                    id="full-name"
+                    type="text"
+                    required
+                    minLength={2}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Ada Lovelace"
+                  />
+                </div>
+              ) : null}
 
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                minLength={mode === "register" ? 10 : 1}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === "register" ? "Minimum 10 characters" : "Enter password"}
-                className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none"
-              />
-            </div>
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                >
+                  Work Email
+                </label>
+                <Input
+                  id="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="engineer@company.com"
+                />
+              </div>
 
-            <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting
-                ? "Authenticating..."
-                : mode === "login"
-                  ? "Sign In to Workspace"
-                  : "Create Account"}
-            </Button>
-          </form>
-        </Card>
-      </div>
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                >
+                  Password
+                </label>
+                <Input
+                  id="password"
+                  type="password"
+                  required
+                  minLength={mode === "register" ? 10 : 1}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === "register" ? "Minimum 10 characters" : "Enter password"}
+                />
+              </div>
+
+              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                {submitting
+                  ? "Authenticating..."
+                  : mode === "login"
+                    ? "Sign In to Workspace"
+                    : "Create Account"}
+              </Button>
+            </form>
+          </Card>
+
+          <div className="flex items-center justify-between gap-2 px-1 text-[12px] text-ink-tertiary">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-verified" strokeWidth={1.5} />
+              <span>Argon2id credential verification</span>
+            </span>
+            <div className="flex items-center gap-3">
+              <Link to="/privacy" className="hover:text-ink-primary">
+                Privacy
+              </Link>
+              <Link to="/terms" className="hover:text-ink-primary">
+                Terms
+              </Link>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

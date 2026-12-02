@@ -12,10 +12,16 @@ import {
 } from "lucide-react";
 import { apiFetch, ApiError, getStoredToken } from "../lib/api";
 import type { ExportPreview, TaskExportRecord, TaskRecord } from "../types/api";
-import { Badge, statusTone } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
-import { Card, CardHeader } from "../components/ui/Card";
-import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Select,
+  Skeleton,
+  StatusChip,
+} from "../components/ui";
 import { formatBytes, formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 
@@ -36,7 +42,7 @@ export function ExportPage() {
 
   const eligibleTasks = useMemo(
     () => (tasks || []).filter((t) => t.status !== "rejected"),
-    [tasks]
+    [tasks],
   );
 
   const selectedTaskId = taskId || eligibleTasks[0]?.id || "";
@@ -100,43 +106,43 @@ export function ExportPage() {
     return preview.files.find((f) => f.path === selectedFile) || preview.files[0];
   }, [preview, selectedFile]);
 
+  const taskOptions = eligibleTasks.map((t) => ({
+    value: t.id,
+    label: t.title.slice(0, 44),
+    hint: shortSha(t.starting_commit_sha),
+  }));
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
+          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
             Task Export Center
           </h1>
-          <p className="mt-1 text-xs text-slate-400">
-            Inspect package contents, validate completeness against the task interface adapter, and download reproducible ZIP archives.
+          <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+            Inspect package contents, validate completeness against the task interface adapter, and
+            download reproducible ZIP archives.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Select task"
-            value={selectedTaskId}
-            onChange={(e) => navigate(`/app/exports/${e.target.value}`)}
-            disabled={tasksLoading || eligibleTasks.length === 0}
-            className="max-w-xs rounded-md border border-slate-700 bg-surface px-3 py-2 font-mono text-xs text-slate-100 focus:border-accent focus:outline-none"
-          >
-            {eligibleTasks.length === 0 ? (
-              <option value="">No tasks available</option>
-            ) : (
-              eligibleTasks.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title.slice(0, 44)} ({shortSha(t.starting_commit_sha)})
-                </option>
-              ))
-            )}
-          </select>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="w-72">
+            <Select
+              aria-label="Select task"
+              value={selectedTaskId}
+              onChange={(val) => navigate(`/app/exports/${val}`)}
+              options={taskOptions}
+              disabled={tasksLoading || eligibleTasks.length === 0}
+              placeholder="No tasks available"
+            />
+          </div>
 
           {canMutate && selectedTask ? (
             <Button
               onClick={() => exportMutation.mutate()}
               disabled={exportMutation.isPending || !preview?.package_valid}
             >
-              <PackageCheck className="h-4 w-4" />
+              <PackageCheck className="h-4 w-4" strokeWidth={1.5} />
               <span>
                 {exportMutation.isPending
                   ? "Packaging ZIP..."
@@ -149,22 +155,29 @@ export function ExportPage() {
         </div>
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-md border border-sky-900/70 bg-sky-950/30 p-3 text-xs text-sky-200">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+      {/* Explicit Adapter Notice (truthfulness requirement) */}
+      <div className="flex items-start gap-2.5 rounded-[8px] border border-tungsten/35 bg-tungsten-soft p-3.5 text-[13px] leading-[20px] text-ink-primary">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-tungsten" strokeWidth={1.5} />
         <span>
           Adapter Notice: Using isolated placeholder adapter{" "}
-          <code className="font-mono text-sky-300">
+          <code className="rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-tungsten">
             {preview?.adapter_name || "innodata-placeholder-adapter"}
           </code>{" "}
           ({preview?.schema_status || "UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED"}).
           Official Innodata task interface schema can be plugged directly into{" "}
-          <code className="font-mono text-sky-300">TaskExportAdapter</code> without modifying validation evidence.
+          <code className="rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-tungsten">
+            TaskExportAdapter
+          </code>{" "}
+          without modifying validation evidence.
         </span>
       </div>
 
       {exportError ? (
-        <div className="flex items-start gap-2 rounded-md border border-red-800/80 bg-red-950/60 p-3 text-xs text-red-200">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-[8px] border border-danger/40 bg-danger-soft p-3 text-[13px] text-ink-primary"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
           <span>{exportError}</span>
         </div>
       ) : null}
@@ -174,7 +187,7 @@ export function ExportPage() {
       ) : !selectedTask ? (
         <Card className="p-6">
           <EmptyState
-            icon={<FileArchive className="h-5 w-5" />}
+            icon={<FileArchive className="h-5 w-5" strokeWidth={1.5} />}
             title="No tasks available yet"
             description="Generate, implement, and validate a task before building an export package."
           />
@@ -191,23 +204,24 @@ export function ExportPage() {
                 </Badge>
               }
             />
-            <div className="p-4 text-xs">
+            <div className="p-5 text-[14px]">
               {preview.package_valid ? (
-                <div className="flex items-center gap-2 text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <div className="flex items-center gap-2 text-verified">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                   <span>
-                    All required task specification, reference diff, feature test diff, and PASSED sandbox validation artifacts are present.
+                    All required task specification, reference diff, feature test diff, and PASSED
+                    sandbox validation artifacts are present.
                   </span>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-red-300">
-                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2 text-danger">
+                    <ShieldAlert className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                     <span>
                       Export is blocked until all missing or failing requirements are resolved:
                     </span>
                   </div>
-                  <ul className="list-disc space-y-1 pl-6 font-mono text-[11px] text-amber-300">
+                  <ul className="list-disc space-y-1 pl-6 font-mono text-[12.5px] text-warning">
                     {preview.missing_fields.map((field) => (
                       <li key={field}>{field}</li>
                     ))}
@@ -226,14 +240,16 @@ export function ExportPage() {
                     key={f.path}
                     type="button"
                     onClick={() => setSelectedFile(f.path)}
-                    className={`flex w-full items-center justify-between rounded px-3 py-2 text-left font-mono text-xs transition-colors ${
+                    className={`flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left font-mono text-[12.5px] transition-colors duration-150 ${
                       activePreviewFile?.path === f.path
-                        ? "bg-elevated text-accent"
-                        : "text-slate-300 hover:bg-slate-800/60"
+                        ? "bg-surface-3 text-ember-text"
+                        : "text-ink-secondary hover:bg-surface-2 hover:text-ink-primary"
                     }`}
                   >
                     <span className="truncate">{f.path}</span>
-                    <span className="text-[10px] text-slate-500">{formatBytes(f.size_bytes)}</span>
+                    <span className="text-[11px] tabular-nums text-ink-tertiary">
+                      {formatBytes(f.size_bytes)}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -247,7 +263,7 @@ export function ExportPage() {
                 }
               />
               <div className="p-4">
-                <pre className="max-h-96 overflow-auto rounded-md border border-slate-800 bg-canvas p-4 font-mono text-xs text-slate-200">
+                <pre className="max-h-96 overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
                   {activePreviewFile?.content_preview || "(Empty file)"}
                 </pre>
               </div>
@@ -261,51 +277,51 @@ export function ExportPage() {
           title="Export History"
           description="Immutable SHA-256 verified task packages exported from database records"
         />
-        <div className="p-4">
+        <div className="p-5">
           {historyLoading ? (
             <Skeleton className="h-24 w-full" />
           ) : !history || history.length === 0 ? (
             <EmptyState
-              icon={<FileArchive className="h-5 w-5" />}
+              icon={<FileArchive className="h-5 w-5" strokeWidth={1.5} />}
               title="No task packages exported yet"
               description="Once a task passes isolated validation, export it above to produce a downloadable ZIP package."
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left font-mono text-xs">
-                <thead className="border-b border-border text-slate-400">
+              <table className="w-full text-left font-mono text-[13px] tabular-nums">
+                <thead className="border-b border-border text-ink-tertiary">
                   <tr>
-                    <th className="py-2 pr-4">Export ID</th>
-                    <th className="py-2 pr-4">Adapter</th>
-                    <th className="py-2 pr-4">Checksum (SHA-256)</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <th className="py-2 pr-4">Created</th>
-                    <th className="py-2">Archive</th>
+                    <th className="py-2.5 pr-4 font-medium">Export ID</th>
+                    <th className="py-2.5 pr-4 font-medium">Adapter</th>
+                    <th className="py-2.5 pr-4 font-medium">Checksum (SHA-256)</th>
+                    <th className="py-2.5 pr-4 font-medium">Status</th>
+                    <th className="py-2.5 pr-4 font-medium">Created</th>
+                    <th className="py-2.5 font-medium">Archive</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70 text-slate-200">
+                <tbody className="divide-y divide-border text-ink-primary">
                   {history.map((item) => (
                     <tr key={item.id}>
-                      <td className="py-2 pr-4">{item.id.slice(0, 8)}</td>
-                      <td className="py-2 pr-4 text-slate-300">
+                      <td className="py-2.5 pr-4">{item.id.slice(0, 8)}</td>
+                      <td className="py-2.5 pr-4 text-ink-secondary">
                         {item.adapter_name} ({item.adapter_version})
                       </td>
-                      <td className="py-2 pr-4 text-slate-400">
+                      <td className="py-2.5 pr-4 text-ink-tertiary">
                         {item.checksum_sha256 ? `${item.checksum_sha256.slice(0, 16)}...` : "N/A"}
                       </td>
-                      <td className="py-2 pr-4">
-                        <Badge tone={statusTone(item.package_valid ? "ready" : "failed")}>
-                          {item.package_valid ? "valid" : "invalid"}
-                        </Badge>
+                      <td className="py-2.5 pr-4">
+                        <StatusChip status={item.package_valid ? "ready" : "failed"} />
                       </td>
-                      <td className="py-2 pr-4 text-slate-400">{formatTimestamp(item.created_at)}</td>
-                      <td className="py-2">
+                      <td className="py-2.5 pr-4 text-ink-secondary">
+                        {formatTimestamp(item.created_at)}
+                      </td>
+                      <td className="py-2.5">
                         <Button
                           size="sm"
                           variant="secondary"
                           onClick={() => handleDownloadZip(item.id)}
                         >
-                          <Download className="h-3.5 w-3.5" />
+                          <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
                           <span>ZIP</span>
                         </Button>
                       </td>

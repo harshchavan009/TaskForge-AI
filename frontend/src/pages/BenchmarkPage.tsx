@@ -23,15 +23,24 @@ import type {
   BenchmarkRun,
   TaskRecord,
 } from "../types/api";
-import { Badge, statusTone } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
-import { Card, CardHeader } from "../components/ui/Card";
-import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import {
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Input,
+  Select,
+  Skeleton,
+  StatusChip,
+  Textarea,
+} from "../components/ui";
+import { useChartPalette } from "../lib/chartTheme";
 import { formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 
 export function BenchmarkPage() {
   const queryClient = useQueryClient();
+  const palette = useChartPalette();
   const { user } = useAuth();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
@@ -52,7 +61,7 @@ export function BenchmarkPage() {
 
   const validatedTasks = useMemo(
     () => (tasks || []).filter((t) => t.status === "validated" || t.status === "exported"),
-    [tasks]
+    [tasks],
   );
 
   const activeTaskId = selectedTaskId || validatedTasks[0]?.id || "";
@@ -69,7 +78,8 @@ export function BenchmarkPage() {
 
   const { data: runLog, isLoading: logLoading } = useQuery({
     queryKey: ["benchmark-log", selectedLogRunId],
-    queryFn: () => apiFetch<{ benchmark_id: string; content: string }>(`/benchmarks/${selectedLogRunId}/log`),
+    queryFn: () =>
+      apiFetch<{ benchmark_id: string; content: string }>(`/benchmarks/${selectedLogRunId}/log`),
     enabled: Boolean(selectedLogRunId),
   });
 
@@ -111,17 +121,30 @@ export function BenchmarkPage() {
         label: `${entry.agent_name} (${entry.model_name})`,
         passRate: entry.pass_rate_percent,
       })),
-    [leaderboard]
+    [leaderboard],
   );
+
+  const taskOptions = validatedTasks.map((t) => ({
+    value: t.id,
+    label: t.title.slice(0, 36),
+    hint: shortSha(t.starting_commit_sha),
+  }));
+
+  const providerOptions = [
+    { value: "openai", label: "openai" },
+    { value: "anthropic", label: "anthropic" },
+    { value: "gemini", label: "gemini" },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-100">
+        <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
           Benchmarking Workspace
         </h1>
-        <p className="mt-1 text-xs text-slate-400">
-          Evaluate external coding agents against validated tasks inside the isolated sandbox and compare real pass rates, latency, and failure categories.
+        <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+          Evaluate external coding agents against validated tasks inside the isolated sandbox and
+          compare real pass rates, latency, and failure categories.
         </p>
       </div>
 
@@ -137,80 +160,72 @@ export function BenchmarkPage() {
                 variant="secondary"
                 onClick={() => setShowManual((p) => !p)}
               >
-                <Wrench className="h-3.5 w-3.5" />
+                <Wrench className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>{showManual ? "Use LLM Agent" : "Manual Candidate Edit"}</span>
               </Button>
             }
           />
-          <form onSubmit={handleRun} className="space-y-4 p-4">
+          <form onSubmit={handleRun} className="space-y-4 p-5">
             {benchError ? (
-              <div className="flex items-start gap-2 rounded-md border border-red-800/80 bg-red-950/60 p-3 text-xs text-red-200">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-[8px] border border-danger/40 bg-danger-soft p-3 text-[13px] text-ink-primary"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
                 <span>{benchError}</span>
               </div>
             ) : null}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
+                <span className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
                   Validated Task
-                </label>
-                <select
+                </span>
+                <Select
+                  aria-label="Validated Task"
                   value={activeTaskId}
-                  onChange={(e) => setSelectedTaskId(e.target.value)}
+                  onChange={setSelectedTaskId}
+                  options={taskOptions}
                   disabled={validatedTasks.length === 0}
-                  className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
-                >
-                  {validatedTasks.length === 0 ? (
-                    <option value="">No validated tasks yet</option>
-                  ) : (
-                    validatedTasks.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.title.slice(0, 36)} ({shortSha(t.starting_commit_sha)})
-                      </option>
-                    ))
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
-                  Agent Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={agentName}
-                  onChange={(e) => setAgentName(e.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
+                  placeholder="No validated tasks yet"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
-                  Provider
+                <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                  Agent Name
                 </label>
-                <select
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value as "openai" | "anthropic" | "gemini")}
-                  className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
-                >
-                  <option value="openai">openai</option>
-                  <option value="anthropic">anthropic</option>
-                  <option value="gemini">gemini</option>
-                </select>
+                <Input
+                  type="text"
+                  required
+                  value={agentName}
+                  onChange={(e) => setAgentName(e.target.value)}
+                  className="font-mono"
+                />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
+                <span className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                  Provider
+                </span>
+                <Select
+                  aria-label="Provider"
+                  value={provider}
+                  onChange={(v) => setProvider(v as "openai" | "anthropic" | "gemini")}
+                  options={providerOptions}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
                   Model Identifier
                 </label>
-                <input
+                <Input
                   type="text"
                   required
                   value={modelName}
                   onChange={(e) => setModelName(e.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
+                  className="font-mono"
                 />
               </div>
             </div>
@@ -218,28 +233,28 @@ export function BenchmarkPage() {
             {showManual ? (
               <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">
+                  <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
                     Candidate Target File
                   </label>
-                  <input
+                  <Input
                     type="text"
                     required
                     value={manualPath}
                     onChange={(e) => setManualPath(e.target.value)}
                     placeholder="src/module.py"
-                    className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
+                    className="font-mono"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-slate-300">
+                  <label className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
                     Candidate File Content
                   </label>
-                  <textarea
+                  <Textarea
                     rows={4}
                     required
                     value={manualContent}
                     onChange={(e) => setManualContent(e.target.value)}
-                    className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
+                    className="font-mono text-[13px]"
                   />
                 </div>
               </div>
@@ -247,7 +262,7 @@ export function BenchmarkPage() {
 
             <div className="flex justify-end">
               <Button type="submit" disabled={!activeTaskId || runMutation.isPending}>
-                <Play className="h-4 w-4" />
+                <Play className="h-4 w-4" strokeWidth={1.5} />
                 <span>{runMutation.isPending ? "Evaluating..." : "Execute Benchmark Run"}</span>
               </Button>
             </div>
@@ -261,37 +276,37 @@ export function BenchmarkPage() {
             title="Agent Leaderboard"
             description="Aggregated strictly from executed benchmark runs in PostgreSQL"
           />
-          <div className="p-4">
+          <div className="p-5">
             {boardLoading ? (
               <Skeleton className="h-48 w-full" />
             ) : !leaderboard || leaderboard.length === 0 ? (
               <EmptyState
-                icon={<Trophy className="h-5 w-5" />}
+                icon={<Trophy className="h-5 w-5" strokeWidth={1.5} />}
                 title="No benchmark runs recorded yet"
                 description="Execute an evaluation against a validated task above to compare agent pass rates."
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left font-mono text-xs">
-                  <thead className="border-b border-border text-slate-400">
+                <table className="w-full text-left font-mono text-[13px] tabular-nums">
+                  <thead className="border-b border-border text-ink-tertiary">
                     <tr>
-                      <th className="py-2 pr-4">Agent</th>
-                      <th className="py-2 pr-4">Model</th>
-                      <th className="py-2 pr-4">Pass Rate</th>
-                      <th className="py-2 pr-4">Runs</th>
-                      <th className="py-2">Avg Time</th>
+                      <th className="py-2.5 pr-4 font-medium">Agent</th>
+                      <th className="py-2.5 pr-4 font-medium">Model</th>
+                      <th className="py-2.5 pr-4 font-medium">Pass Rate</th>
+                      <th className="py-2.5 pr-4 font-medium">Runs</th>
+                      <th className="py-2.5 font-medium">Avg Time</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 text-slate-200">
+                  <tbody className="divide-y divide-border text-ink-primary">
                     {leaderboard.map((row) => (
                       <tr key={`${row.agent_name}-${row.model_name}`}>
-                        <td className="py-2 pr-4 font-medium">{row.agent_name}</td>
-                        <td className="py-2 pr-4 text-slate-400">{row.model_name}</td>
-                        <td className="py-2 pr-4 text-sky-300">{row.pass_rate_percent}%</td>
-                        <td className="py-2 pr-4">
+                        <td className="py-2.5 pr-4 font-medium">{row.agent_name}</td>
+                        <td className="py-2.5 pr-4 text-ink-secondary">{row.model_name}</td>
+                        <td className="py-2.5 pr-4 text-verified">{row.pass_rate_percent}%</td>
+                        <td className="py-2.5 pr-4">
                           {row.passed_runs}/{row.total_runs}
                         </td>
-                        <td className="py-2 text-slate-400">
+                        <td className="py-2.5 text-ink-secondary">
                           {row.avg_duration_seconds !== null ? `${row.avg_duration_seconds}s` : "N/A"}
                         </td>
                       </tr>
@@ -308,27 +323,29 @@ export function BenchmarkPage() {
             title="Pass Rate Comparison"
             description="Verified sandbox pass percentage by agent and model"
           />
-          <div className="h-64 p-4">
+          <div className="h-72 p-4">
             {chartData.length === 0 ? (
               <EmptyState
-                icon={<BarChart3 className="h-5 w-5" />}
+                icon={<BarChart3 className="h-5 w-5" strokeWidth={1.5} />}
                 title="No chart data available"
                 description="Pass rate bars appear once real benchmark evaluations complete."
               />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <CartesianGrid stroke="#1F2937" strokeDasharray="3 3" />
-                  <XAxis dataKey="label" stroke="#94A3B8" fontSize={11} />
-                  <YAxis stroke="#94A3B8" fontSize={11} domain={[0, 100]} />
+                  <CartesianGrid stroke={palette.gridStroke} strokeDasharray="3 3" />
+                  <XAxis dataKey="label" stroke={palette.axisStroke} fontSize={12} />
+                  <YAxis stroke={palette.axisStroke} fontSize={12} domain={[0, 100]} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#111827",
-                      borderColor: "#334155",
-                      fontSize: "12px",
+                      backgroundColor: palette.tooltipBg,
+                      borderColor: palette.tooltipBorder,
+                      color: palette.tooltipText,
+                      borderRadius: "8px",
+                      fontSize: "12.5px",
                     }}
                   />
-                  <Bar dataKey="passRate" fill="#38BDF8" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="passRate" fill={palette.ember} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -341,48 +358,48 @@ export function BenchmarkPage() {
           title="Benchmark Execution History"
           description="Every individual evaluation record and failure category"
         />
-        <div className="p-4">
+        <div className="p-5">
           {runsLoading ? (
             <Skeleton className="h-32 w-full" />
           ) : !runs || runs.length === 0 ? (
-            <p className="text-xs text-slate-400">No benchmark runs executed yet.</p>
+            <p className="text-[14px] text-ink-secondary">No benchmark runs executed yet.</p>
           ) : (
             <div className="space-y-4">
               <div className="overflow-x-auto">
-                <table className="w-full text-left font-mono text-xs">
-                  <thead className="border-b border-border text-slate-400">
+                <table className="w-full text-left font-mono text-[13px] tabular-nums">
+                  <thead className="border-b border-border text-ink-tertiary">
                     <tr>
-                      <th className="py-2 pr-4">Agent / Model</th>
-                      <th className="py-2 pr-4">Task</th>
-                      <th className="py-2 pr-4">Outcome</th>
-                      <th className="py-2 pr-4">Failure Category</th>
-                      <th className="py-2 pr-4">Duration</th>
-                      <th className="py-2 pr-4">Created</th>
-                      <th className="py-2">Log</th>
+                      <th className="py-2.5 pr-4 font-medium">Agent / Model</th>
+                      <th className="py-2.5 pr-4 font-medium">Task</th>
+                      <th className="py-2.5 pr-4 font-medium">Outcome</th>
+                      <th className="py-2.5 pr-4 font-medium">Failure Category</th>
+                      <th className="py-2.5 pr-4 font-medium">Duration</th>
+                      <th className="py-2.5 pr-4 font-medium">Created</th>
+                      <th className="py-2.5 font-medium">Log</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 text-slate-200">
+                  <tbody className="divide-y divide-border text-ink-primary">
                     {runs.map((run) => (
                       <tr key={run.id}>
-                        <td className="py-2 pr-4">
+                        <td className="py-2.5 pr-4">
                           {run.agent_name} ({run.model_name})
                         </td>
-                        <td className="py-2 pr-4 text-slate-400">{run.task_id.slice(0, 8)}</td>
-                        <td className="py-2 pr-4">
-                          <Badge tone={statusTone(run.passed ? "passed" : "failed")}>
-                            {run.passed ? "PASSED" : "FAILED"}
-                          </Badge>
+                        <td className="py-2.5 pr-4 text-ink-secondary">
+                          {run.task_id.slice(0, 8)}
                         </td>
-                        <td className="py-2 pr-4 text-amber-300">
+                        <td className="py-2.5 pr-4">
+                          <StatusChip status={run.passed ? "passed" : "failed"} />
+                        </td>
+                        <td className="py-2.5 pr-4 text-warning">
                           {run.failure_category || "none"}
                         </td>
-                        <td className="py-2 pr-4 text-slate-400">
+                        <td className="py-2.5 pr-4 text-ink-secondary">
                           {run.duration_seconds !== null ? `${run.duration_seconds.toFixed(2)}s` : "N/A"}
                         </td>
-                        <td className="py-2 pr-4 text-slate-400">
+                        <td className="py-2.5 pr-4 text-ink-secondary">
                           {formatTimestamp(run.created_at)}
                         </td>
-                        <td className="py-2">
+                        <td className="py-2.5">
                           {run.has_execution_log ? (
                             <Button
                               size="sm"
@@ -391,7 +408,7 @@ export function BenchmarkPage() {
                                 setSelectedLogRunId(selectedLogRunId === run.id ? null : run.id)
                               }
                             >
-                              <FileText className="h-3.5 w-3.5" />
+                              <FileText className="h-3.5 w-3.5" strokeWidth={1.5} />
                               <span>Inspect</span>
                             </Button>
                           ) : null}
@@ -406,7 +423,7 @@ export function BenchmarkPage() {
                 logLoading ? (
                   <Skeleton className="h-40 w-full" />
                 ) : (
-                  <pre className="max-h-72 overflow-auto rounded-md border border-slate-800 bg-canvas p-4 font-mono text-xs text-slate-200">
+                  <pre className="max-h-72 overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
                     {runLog?.content || "Empty log"}
                   </pre>
                 )

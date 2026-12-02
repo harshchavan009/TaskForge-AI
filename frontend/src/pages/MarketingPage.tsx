@@ -391,7 +391,7 @@ export function MarketingPage() {
             {ARCHITECTURE_PILLARS.map((pillar) => {
               const Icon = pillar.icon;
               return (
-                <Card key={pillar.title} className="flex flex-col justify-between">
+                <Card key={pillar.title} className="flex flex-col justify-between p-5">
                   <div>
                     <div className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-border-strong bg-surface-2 text-ember-text">
                       <Icon className="h-4 w-4" strokeWidth={1.5} />
