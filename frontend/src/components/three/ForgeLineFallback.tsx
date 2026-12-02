@@ -4,6 +4,7 @@ import { Lock, ShieldCheck } from "lucide-react";
 export interface ForgeLineFallbackProps {
   activeStageIndex: number;
   reason?: string;
+  transparentVideoBackdrop?: boolean;
 }
 
 const STAGE_COORDS = [
@@ -20,17 +21,23 @@ const STAGE_COORDS = [
  * Uses the rendered WebP poster if available (Stage 4 artifact), otherwise
  * renders a deterministic vector architectural schematic locked to activeStageIndex.
  */
-export function ForgeLineFallback({ activeStageIndex, reason }: ForgeLineFallbackProps) {
+export function ForgeLineFallback({
+  activeStageIndex,
+  reason,
+  transparentVideoBackdrop = false,
+}: ForgeLineFallbackProps) {
   const [posterMissing, setPosterMissing] = useState(false);
   const clampedStage = Math.max(0, Math.min(STAGE_COORDS.length - 1, activeStageIndex));
   const nodeX = 120 + clampedStage * 136;
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden rounded-[12px] border border-border bg-[#0B0D0F] text-[#ECE6DA]"
+      className={`relative h-full w-full overflow-hidden rounded-[12px] border border-border text-[#ECE6DA] ${
+        transparentVideoBackdrop ? "bg-transparent" : "bg-[#0B0D0F]"
+      }`}
       aria-label="Pipeline illustration: The Forge Line"
     >
-      {!posterMissing ? (
+      {!transparentVideoBackdrop && !posterMissing ? (
         <img
           src="/forge-loop-poster.webp"
           alt="TaskForge AI Forge Line six-stage pipeline illustration"
@@ -42,7 +49,13 @@ export function ForgeLineFallback({ activeStageIndex, reason }: ForgeLineFallbac
       {/* Deterministic vector forge schematic (primary when poster not present, subtle overlay otherwise) */}
       <svg
         viewBox="0 0 920 520"
-        className={`relative h-full w-full ${posterMissing ? "opacity-100" : "opacity-45 mix-blend-screen"}`}
+        className={`relative h-full w-full ${
+          transparentVideoBackdrop
+            ? "opacity-55 mix-blend-screen"
+            : posterMissing
+              ? "opacity-100"
+              : "opacity-45 mix-blend-screen"
+        }`}
         role="img"
         aria-label={`Conceptual illustration highlighting stage ${clampedStage + 1}: ${STAGE_COORDS[clampedStage].label}`}
       >

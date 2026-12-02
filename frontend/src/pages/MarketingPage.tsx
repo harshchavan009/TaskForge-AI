@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { PublicLayout } from "../components/layout/PublicLayout";
 import { Badge, Button, Card } from "../components/ui";
+import { AmbientBackground } from "../components/three/AmbientBackground";
 import { Forge3DErrorBoundary } from "../components/three/Forge3DErrorBoundary";
 import { ForgeLineFallback } from "../components/three/ForgeLineFallback";
 import { useWebGLCapability } from "../lib/webgl";
@@ -161,8 +162,13 @@ export function MarketingPage() {
     setSelectedStepIndex(index);
   }
 
+  const showVideoUnderlay = !reducedMotion && reason !== "Save-Data enabled";
   const fallbackNode = (
-    <ForgeLineFallback activeStageIndex={selectedStepIndex} reason={reason || undefined} />
+    <ForgeLineFallback
+      activeStageIndex={selectedStepIndex}
+      reason={reason || undefined}
+      transparentVideoBackdrop={showVideoUnderlay && !canRender3D}
+    />
   );
 
   return (
@@ -171,18 +177,23 @@ export function MarketingPage() {
       <section ref={heroRef} className="border-b border-border bg-canvas py-8 sm:py-12">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="relative overflow-hidden rounded-[12px] border border-border-strong bg-[#0B0D0F] shadow-card">
-            {/* Full-bleed desktop 3D layer */}
+            {/* Full-bleed desktop 3D + ambient video layer */}
             <div className="lg:absolute lg:inset-0">
-              <div className="h-[300px] w-full sm:h-[360px] lg:h-full">
-                {canRender3D ? (
-                  <Forge3DErrorBoundary fallback={fallbackNode}>
-                    <Suspense fallback={fallbackNode}>
-                      <ForgeLineCanvas activeStageIndex={selectedStepIndex} maxDpr={maxDpr} />
-                    </Suspense>
-                  </Forge3DErrorBoundary>
-                ) : (
-                  fallbackNode
-                )}
+              <div className="relative h-[300px] w-full sm:h-[360px] lg:h-full">
+                <div className="absolute inset-0 z-0 opacity-80">
+                  <AmbientBackground variant="hero" />
+                </div>
+                <div className="relative z-[1] h-full w-full">
+                  {canRender3D ? (
+                    <Forge3DErrorBoundary fallback={fallbackNode}>
+                      <Suspense fallback={fallbackNode}>
+                        <ForgeLineCanvas activeStageIndex={selectedStepIndex} maxDpr={maxDpr} />
+                      </Suspense>
+                    </Forge3DErrorBoundary>
+                  ) : (
+                    fallbackNode
+                  )}
+                </div>
               </div>
             </div>
 

@@ -28,6 +28,7 @@ import { apiFetch } from "../../lib/api";
 import type { HealthResponse, Repository } from "../../types/api";
 import { shortSha } from "../../lib/utils";
 import { Badge, Button, Select } from "../ui";
+import { AmbientBackground } from "../three/AmbientBackground";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -313,6 +314,16 @@ export function AppShell() {
 
   return (
     <div className="relative flex min-h-screen bg-canvas text-ink-primary">
+      {ambientEnabled ? (
+        <div
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[0.11]"
+          aria-hidden="true"
+        >
+          <AmbientBackground variant="dashboard" enabled={ambientEnabled} />
+          <div className="absolute inset-0 bg-surface-1/35" />
+        </div>
+      ) : null}
+
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[8px] focus:bg-ember focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ember-fg"
@@ -322,7 +333,7 @@ export function AppShell() {
 
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-border bg-surface-1 transition-[width] duration-150 ease-forge lg:block ${
+        className={`relative z-10 hidden shrink-0 border-r border-border bg-surface-1/95 transition-[width] duration-150 ease-forge lg:block ${
           sidebarCollapsed ? "w-16" : "w-64"
         }`}
       >
