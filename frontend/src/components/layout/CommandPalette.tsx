@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Activity,
@@ -8,29 +8,172 @@ import {
   FileDiff,
   FlaskConical,
   FolderGit2,
+  Home,
   LayoutDashboard,
   ListChecks,
+  Plus,
   Search,
+  Sparkles,
+  SunMoon,
   Trophy,
 } from "lucide-react";
+import { useTheme } from "../../lib/theme";
+import { usePreferences } from "../../lib/preferences";
 
-const COMMAND_ITEMS = [
-  { label: "Overview Dashboard", path: "/app", icon: LayoutDashboard, shortcut: "G O" },
-  { label: "Repository Workspace", path: "/app/repositories", icon: FolderGit2, shortcut: "G R" },
-  { label: "Code Explorer", path: "/app/explorer", icon: FileCode2, shortcut: "G E" },
-  { label: "Task Generation Studio", path: "/app/tasks", icon: ListChecks, shortcut: "G T" },
-  { label: "Agent Workflow Studio", path: "/app/workflows", icon: Activity, shortcut: "G W" },
-  { label: "Reference Implementation", path: "/app/implementations", icon: FileDiff, shortcut: "G I" },
-  { label: "Testing & Validation Center", path: "/app/validations", icon: FlaskConical, shortcut: "G V" },
-  { label: "Task Export Center", path: "/app/exports", icon: FileArchive, shortcut: "G X" },
-  { label: "Benchmarking Workspace", path: "/app/benchmarks", icon: Trophy, shortcut: "G B" },
-  { label: "Documentation", path: "/docs", icon: BookOpen, shortcut: "G D" },
-];
+interface PaletteItem {
+  id: string;
+  group: "Navigate" | "Actions";
+  label: string;
+  shortcut?: string;
+  icon: typeof LayoutDashboard;
+  run: () => void;
+}
+
+function isMacOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+}
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
   const navigate = useNavigate();
+  const { cycleTheme, theme } = useTheme();
+  const { toggleAmbient, ambientEnabled } = usePreferences();
+
+  const shortcutLabel = useMemo(() => (isMacOS() ? "Cmd+K" : "Ctrl+K"), []);
+
+  const items: PaletteItem[] = useMemo(
+    () => [
+      {
+        id: "action-connect-repo",
+        group: "Actions",
+        label: "Connect repository",
+        shortcut: "Action",
+        icon: Plus,
+        run: () => navigate("/app/repositories?connect=1"),
+      },
+      {
+        id: "action-theme",
+        group: "Actions",
+        label: `Cycle theme (current: ${theme})`,
+        shortcut: "Theme",
+        icon: SunMoon,
+        run: () => cycleTheme(),
+      },
+      {
+        id: "action-ambient",
+        group: "Actions",
+        label: `Turn ambient background ${ambientEnabled ? "Off" : "On"}`,
+        shortcut: "Visual",
+        icon: Sparkles,
+        run: () => toggleAmbient(),
+      },
+      {
+        id: "nav-overview",
+        group: "Navigate",
+        label: "Overview Dashboard",
+        shortcut: "G O",
+        icon: LayoutDashboard,
+        run: () => navigate("/app"),
+      },
+      {
+        id: "nav-repos",
+        group: "Navigate",
+        label: "Repositories",
+        shortcut: "G R",
+        icon: FolderGit2,
+        run: () => navigate("/app/repositories"),
+      },
+      {
+        id: "nav-explorer",
+        group: "Navigate",
+        label: "Code Explorer",
+        shortcut: "G E",
+        icon: FileCode2,
+        run: () => navigate("/app/explorer"),
+      },
+      {
+        id: "nav-tasks",
+        group: "Navigate",
+        label: "Task Studio",
+        shortcut: "G T",
+        icon: ListChecks,
+        run: () => navigate("/app/tasks"),
+      },
+      {
+        id: "nav-workflows",
+        group: "Navigate",
+        label: "Workflow Studio",
+        shortcut: "G W",
+        icon: Activity,
+        run: () => navigate("/app/workflows"),
+      },
+      {
+        id: "nav-impl",
+        group: "Navigate",
+        label: "Implementation",
+        shortcut: "G I",
+        icon: FileDiff,
+        run: () => navigate("/app/implementations"),
+      },
+      {
+        id: "nav-val",
+        group: "Navigate",
+        label: "Validation Center",
+        shortcut: "G V",
+        icon: FlaskConical,
+        run: () => navigate("/app/validations"),
+      },
+      {
+        id: "nav-export",
+        group: "Navigate",
+        label: "Export Center",
+        shortcut: "G X",
+        icon: FileArchive,
+        run: () => navigate("/app/exports"),
+      },
+      {
+        id: "nav-bench",
+        group: "Navigate",
+        label: "Benchmarks",
+        shortcut: "G B",
+        icon: Trophy,
+        run: () => navigate("/app/benchmarks"),
+      },
+      {
+        id: "nav-docs",
+        group: "Navigate",
+        label: "Documentation",
+        shortcut: "G D",
+        icon: BookOpen,
+        run: () => navigate("/docs"),
+      },
+      {
+        id: "nav-home",
+        group: "Navigate",
+        label: "Landing Page",
+        shortcut: "G H",
+        icon: Home,
+        run: () => navigate("/"),
+      },
+    ],
+    [ambientEnabled, cycleTheme, navigate, theme, toggleAmbient]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) || item.group.toLowerCase().includes(q)
+    );
+  }, [items, query]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, open]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -45,21 +188,39 @@ export function CommandPalette() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const filtered = COMMAND_ITEMS.filter((item) =>
-    item.label.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const executeItem = (item: PaletteItem) => {
+    item.run();
+    setOpen(false);
+    setQuery("");
+  };
+
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (filtered.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % filtered.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const target = filtered[activeIndex];
+      if (target) executeItem(target);
+    }
+  };
 
   if (!open) {
     return (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-canvas px-2.5 py-1 text-xs text-slate-400 hover:border-slate-600 hover:text-slate-200"
+        aria-label={`Open command palette (${shortcutLabel})`}
+        className="inline-flex h-8 items-center gap-2 rounded-[8px] border border-border-strong bg-surface-2 px-2.5 text-[13px] text-ink-secondary transition-colors duration-150 hover:bg-surface-3 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
       >
-        <Search className="h-3.5 w-3.5" />
-        <span>Jump to page</span>
-        <kbd className="rounded border border-slate-700 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
-          Ctrl+K
+        <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
+        <span className="hidden md:inline">Jump or run...</span>
+        <kbd className="rounded-[4px] border border-border-strong bg-surface-1 px-1.5 py-0.5 font-mono text-[11px] text-ink-tertiary">
+          {shortcutLabel}
         </kbd>
       </button>
     );
@@ -67,46 +228,73 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-24"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command palette"
+      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-24"
+      style={{ backgroundColor: "var(--scrim-backdrop)" }}
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-lg border border-slate-700 bg-surface shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-[12px] border border-border-strong bg-surface-1 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
-          <Search className="h-4 w-4 text-slate-400" />
+        <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-3">
+          <Search className="h-4 w-4 text-ink-tertiary" strokeWidth={1.5} />
           <input
             autoFocus
             type="text"
+            aria-label="Search pages and actions"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Navigate to workspace screen..."
-            className="w-full bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+            onKeyDown={handleInputKeyDown}
+            placeholder="Type a page or action..."
+            className="w-full bg-transparent text-[14px] text-ink-primary placeholder:text-ink-tertiary focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="rounded-[6px] border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ink-tertiary hover:text-ink-primary"
+          >
+            ESC
+          </button>
         </div>
-        <div className="max-h-72 overflow-y-auto p-2">
+
+        <div role="listbox" aria-label="Command results" className="max-h-80 overflow-y-auto p-2">
           {filtered.length === 0 ? (
-            <p className="p-3 text-xs text-slate-400">No matching destinations.</p>
+            <p className="p-4 text-center text-[13px] text-ink-secondary">
+              No matching pages or actions.
+            </p>
           ) : (
-            filtered.map((item) => {
+            filtered.map((item, idx) => {
               const Icon = item.icon;
+              const isActive = idx === activeIndex;
               return (
                 <button
-                  key={item.path}
+                  key={item.id}
                   type="button"
-                  onClick={() => {
-                    navigate(item.path);
-                    setOpen(false);
-                    setQuery("");
-                  }}
-                  className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs text-slate-200 hover:bg-elevated"
+                  role="option"
+                  aria-selected={isActive}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => executeItem(item)}
+                  className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[13.5px] transition-colors ${
+                    isActive
+                      ? "bg-surface-2 text-ink-primary"
+                      : "text-ink-secondary hover:bg-surface-2/70 hover:text-ink-primary"
+                  }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 text-accent" />
+                    <Icon
+                      className={`h-4 w-4 ${
+                        item.group === "Actions" ? "text-ember-text" : "text-tungsten"
+                      }`}
+                      strokeWidth={1.5}
+                    />
                     <span>{item.label}</span>
                   </span>
-                  <span className="font-mono text-[10px] text-slate-500">{item.shortcut}</span>
+                  <span className="font-mono text-[11px] text-ink-tertiary">
+                    {item.shortcut}
+                  </span>
                 </button>
               );
             })

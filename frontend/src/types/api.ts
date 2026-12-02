@@ -1,5 +1,12 @@
 export type UserRole = "admin" | "engineer" | "viewer";
 
+export interface HealthResponse {
+  status: string;
+  app_name: string;
+  environment: string;
+  database_ok: boolean;
+}
+
 export interface User {
   id: string;
   email: string;
