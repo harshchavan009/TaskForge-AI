@@ -33,6 +33,7 @@ import {
   Select,
   Skeleton,
   StatusChip,
+  useToast,
 } from "../components/ui";
 import { FileTreeView } from "../components/explorer/FileTreeView";
 import { ModuleGraphView } from "../components/explorer/ModuleGraphView";
@@ -47,6 +48,7 @@ export function ExplorerPage() {
   const { repositoryId } = useParams<{ repositoryId?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const palette = useChartPalette();
   const { user } = useAuth();
   const { activeRepoId, setActiveRepoId } = usePreferences();
@@ -122,9 +124,15 @@ export function ExplorerPage() {
       setAnalysisError(null);
       queryClient.setQueryData(["repo-analysis", data.repository_id], data);
       queryClient.invalidateQueries({ queryKey: ["repositories"] });
+      toast.success(
+        "Static analysis complete",
+        `${data.module_graph.nodes.length} modules indexed across ${Object.keys(data.languages).length} languages.`,
+      );
     },
     onError: (err) => {
-      setAnalysisError(err instanceof ApiError ? err.message : "Failed to run repository analysis");
+      const msg = humanizeApiError(err, "Failed to run repository analysis");
+      setAnalysisError(msg);
+      toast.error("Analysis failed", msg);
     },
   });
 

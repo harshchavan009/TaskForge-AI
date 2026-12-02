@@ -3,9 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { StreamStatusProvider } from "./lib/stream";
 import { ThemeProvider } from "./lib/theme";
 import { PreferencesProvider } from "./lib/preferences";
-import { ErrorBoundary, Skeleton } from "./components/ui";
+import { ErrorBoundary, Skeleton, ToastProvider } from "./components/ui";
 import { MarketingPage } from "./pages/MarketingPage";
 
 const AppShell = lazy(() =>
@@ -98,44 +99,48 @@ export function App() {
     <ThemeProvider>
       <PreferencesProvider>
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <BrowserRouter>
-              <ErrorBoundary>
-                <Suspense fallback={<RouteFallback />}>
-                  <Routes>
-                    <Route path="/" element={<MarketingPage />} />
-                    <Route path="/docs" element={<DocsPage />} />
-                    <Route path="/privacy" element={<PrivacyPage />} />
-                    <Route path="/terms" element={<TermsPage />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route
-                      path="/app"
-                      element={
-                        <ProtectedRoute>
-                          <AppShell />
-                        </ProtectedRoute>
-                      }
-                    >
-                      <Route index element={<OverviewPage />} />
-                      <Route path="repositories" element={<RepositoriesPage />} />
-                      <Route path="explorer" element={<ExplorerPage />} />
-                      <Route path="explorer/:repositoryId" element={<ExplorerPage />} />
-                      <Route path="tasks" element={<TaskStudioPage />} />
-                      <Route path="workflows" element={<WorkflowStudioPage />} />
-                      <Route path="implementations" element={<ImplementationPage />} />
-                      <Route path="implementations/:taskId" element={<ImplementationPage />} />
-                      <Route path="validations" element={<ValidationPage />} />
-                      <Route path="validations/:taskId" element={<ValidationPage />} />
-                      <Route path="exports" element={<ExportPage />} />
-                      <Route path="exports/:taskId" element={<ExportPage />} />
-                      <Route path="benchmarks" element={<BenchmarkPage />} />
-                    </Route>
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                  </Routes>
-                </Suspense>
-              </ErrorBoundary>
-            </BrowserRouter>
-          </AuthProvider>
+          <ToastProvider>
+            <StreamStatusProvider>
+              <AuthProvider>
+                <BrowserRouter>
+                  <ErrorBoundary>
+                    <Suspense fallback={<RouteFallback />}>
+                      <Routes>
+                        <Route path="/" element={<MarketingPage />} />
+                        <Route path="/docs" element={<DocsPage />} />
+                        <Route path="/privacy" element={<PrivacyPage />} />
+                        <Route path="/terms" element={<TermsPage />} />
+                        <Route path="/login" element={<LoginPage />} />
+                        <Route
+                          path="/app"
+                          element={
+                            <ProtectedRoute>
+                              <AppShell />
+                            </ProtectedRoute>
+                          }
+                        >
+                          <Route index element={<OverviewPage />} />
+                          <Route path="repositories" element={<RepositoriesPage />} />
+                          <Route path="explorer" element={<ExplorerPage />} />
+                          <Route path="explorer/:repositoryId" element={<ExplorerPage />} />
+                          <Route path="tasks" element={<TaskStudioPage />} />
+                          <Route path="workflows" element={<WorkflowStudioPage />} />
+                          <Route path="implementations" element={<ImplementationPage />} />
+                          <Route path="implementations/:taskId" element={<ImplementationPage />} />
+                          <Route path="validations" element={<ValidationPage />} />
+                          <Route path="validations/:taskId" element={<ValidationPage />} />
+                          <Route path="exports" element={<ExportPage />} />
+                          <Route path="exports/:taskId" element={<ExportPage />} />
+                          <Route path="benchmarks" element={<BenchmarkPage />} />
+                        </Route>
+                        <Route path="*" element={<Navigate to="/" replace />} />
+                      </Routes>
+                    </Suspense>
+                  </ErrorBoundary>
+                </BrowserRouter>
+              </AuthProvider>
+            </StreamStatusProvider>
+          </ToastProvider>
         </QueryClientProvider>
       </PreferencesProvider>
     </ThemeProvider>

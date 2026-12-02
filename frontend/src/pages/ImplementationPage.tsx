@@ -24,6 +24,7 @@ import {
   Skeleton,
   StatusChip,
   Textarea,
+  useToast,
 } from "../components/ui";
 import { UnifiedDiffViewer } from "../components/diff/UnifiedDiffViewer";
 import { formatTimestamp, shortSha } from "../lib/utils";
@@ -33,6 +34,7 @@ export function ImplementationPage() {
   const { taskId } = useParams<{ taskId?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { user } = useAuth();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
@@ -90,13 +92,16 @@ export function ImplementationPage() {
         method: "POST",
         body: JSON.stringify(payload),
       }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       setErrorBanner(null);
       setShowManualForm(false);
       queryClient.invalidateQueries({ queryKey: ["implementations", selectedTaskId] });
+      toast.success("Reference implementation generated", `Artifact ${created.id.slice(0, 8)} ready.`);
     },
     onError: (err) => {
-      setErrorBanner(humanizeApiError(err, "Implementation failed"));
+      const msg = humanizeApiError(err, "Implementation failed");
+      setErrorBanner(msg);
+      toast.error("Implementation failed", msg);
     },
   });
 

@@ -34,13 +34,16 @@ import {
   Skeleton,
   StatusChip,
   Textarea,
+  useToast,
 } from "../components/ui";
+import { useVisibleRefetchInterval } from "../lib/live";
 import { useChartPalette } from "../lib/chartTheme";
 import { formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 
 export function BenchmarkPage() {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const palette = useChartPalette();
   const { user } = useAuth();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
@@ -73,6 +76,8 @@ export function BenchmarkPage() {
 
   const activeTaskId = selectedTaskId || validatedTasks[0]?.id || "";
 
+  const benchInterval = useVisibleRefetchInterval(7000);
+
   const {
     data: runs,
     isLoading: runsLoading,
@@ -83,6 +88,7 @@ export function BenchmarkPage() {
   } = useQuery({
     queryKey: ["benchmarks"],
     queryFn: () => apiFetch<BenchmarkRun[]>("/benchmarks"),
+    refetchInterval: benchInterval,
   });
 
   const {
@@ -95,6 +101,7 @@ export function BenchmarkPage() {
   } = useQuery({
     queryKey: ["benchmark-leaderboard"],
     queryFn: () => apiFetch<BenchmarkLeaderboardEntry[]>("/benchmarks/leaderboard"),
+    refetchInterval: benchInterval,
   });
 
   const {
@@ -117,14 +124,21 @@ export function BenchmarkPage() {
         method: "POST",
         body: JSON.stringify(payload),
       }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       setBenchError(null);
       setShowManual(false);
       queryClient.invalidateQueries({ queryKey: ["benchmarks"] });
       queryClient.invalidateQueries({ queryKey: ["benchmark-leaderboard"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      toast.success(
+        created.passed ? "Benchmark passed" : "Benchmark finished",
+        `${created.agent_name} (${created.model_name}): ${created.passed ? "Passed" : "Failed"}`,
+      );
     },
     onError: (err) => {
-      setBenchError(humanizeApiError(err, "Benchmark run failed"));
+      const msg = humanizeApiError(err, "Benchmark run failed");
+      setBenchError(msg);
+      toast.error("Benchmark run failed", msg);
     },
   });
 

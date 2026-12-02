@@ -32,6 +32,7 @@ import {
   Skeleton,
   StatusChip,
   Textarea,
+  useToast,
 } from "../components/ui";
 import { formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
@@ -39,6 +40,7 @@ import { usePreferences } from "../lib/preferences";
 
 export function TaskStudioPage() {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { user } = useAuth();
   const { activeRepoId, setActiveRepoId } = usePreferences();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
@@ -140,12 +142,18 @@ export function TaskStudioPage() {
         method: "POST",
         body: JSON.stringify({ mode: "auto", max_opportunities: 5 }),
       }),
-    onSuccess: () => {
+    onSuccess: (items) => {
       setStudioError(null);
       queryClient.invalidateQueries({ queryKey: ["opportunities", selectedRepoId] });
+      toast.success(
+        "Opportunities discovered",
+        `${items.length} task candidates extracted from AST analysis.`,
+      );
     },
     onError: (err) => {
-      setStudioError(humanizeApiError(err, "Failed to discover opportunities"));
+      const msg = humanizeApiError(err, "Failed to discover opportunities");
+      setStudioError(msg);
+      toast.error("Discovery failed", msg);
     },
   });
 
@@ -173,9 +181,12 @@ export function TaskStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["tasks", selectedRepoId] });
       queryClient.invalidateQueries({ queryKey: ["opportunities", selectedRepoId] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      toast.success("Task specification synthesized", created.title);
     },
     onError: (err) => {
-      setStudioError(humanizeApiError(err, "Failed to generate task"));
+      const msg = humanizeApiError(err, "Failed to generate task");
+      setStudioError(msg);
+      toast.error("Generation failed", msg);
     },
   });
 
@@ -193,9 +204,12 @@ export function TaskStudioPage() {
     onSuccess: () => {
       setStudioError(null);
       queryClient.invalidateQueries({ queryKey: ["tasks", selectedRepoId] });
+      toast.success("Specification saved", "Task contract changes persisted.");
     },
     onError: (err) => {
-      setStudioError(humanizeApiError(err, "Failed to save task changes"));
+      const msg = humanizeApiError(err, "Failed to save task changes");
+      setStudioError(msg);
+      toast.error("Save failed", msg);
     },
   });
 
@@ -205,13 +219,21 @@ export function TaskStudioPage() {
         method: "POST",
         body: JSON.stringify({ decision, review_notes: reviewNotes }),
       }),
-    onSuccess: () => {
+    onSuccess: (_data, decision) => {
       setStudioError(null);
       queryClient.invalidateQueries({ queryKey: ["tasks", selectedRepoId] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      toast.success(
+        decision === "approve" ? "Task approved" : "Task rejected",
+        decision === "approve"
+          ? "Ready for reference implementation."
+          : "Marked rejected in audit log.",
+      );
     },
     onError: (err) => {
-      setStudioError(humanizeApiError(err, "Failed to submit review"));
+      const msg = humanizeApiError(err, "Failed to submit review");
+      setStudioError(msg);
+      toast.error("Review submission failed", msg);
     },
   });
 
@@ -223,9 +245,12 @@ export function TaskStudioPage() {
     onSuccess: () => {
       setStudioError(null);
       queryClient.invalidateQueries({ queryKey: ["tasks", selectedRepoId] });
+      toast.success("Duplicate check complete", "Similarity score updated.");
     },
     onError: (err) => {
-      setStudioError(humanizeApiError(err, "Duplicate check failed"));
+      const msg = humanizeApiError(err, "Duplicate check failed");
+      setStudioError(msg);
+      toast.error("Duplicate check failed", msg);
     },
   });
 

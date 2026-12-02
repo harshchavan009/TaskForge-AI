@@ -20,6 +20,7 @@ import {
   YAxis,
 } from "recharts";
 import { apiFetch, humanizeApiError } from "../lib/api";
+import { useVisibleRefetchInterval } from "../lib/live";
 import type { DashboardSummary } from "../types/api";
 import {
   Button,
@@ -35,9 +36,11 @@ import { formatTimestamp, shortSha } from "../lib/utils";
 
 export function OverviewPage() {
   const palette = useChartPalette();
+  const refetchInterval = useVisibleRefetchInterval(6000);
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["dashboard-summary"],
     queryFn: () => apiFetch<DashboardSummary>("/dashboard/summary"),
+    refetchInterval,
   });
 
   const validationChartData = useMemo(() => {

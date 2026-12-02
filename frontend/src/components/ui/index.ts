@@ -5,5 +5,6 @@ export { Checkbox, Switch } from "./Checkbox";
 export { CopyButton } from "./CopyButton";
 export { EmptyState, ErrorState, Skeleton } from "./EmptyState";
 export { ErrorBoundary } from "./ErrorBoundary";
+export { ToastProvider, useToast } from "./Toast";
 export { Input, Textarea, type InputProps, type TextareaProps } from "./Input";
 export { Select, type SelectOption, type SelectProps } from "./Select";

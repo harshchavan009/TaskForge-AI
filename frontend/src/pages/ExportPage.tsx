@@ -22,6 +22,7 @@ import {
   Select,
   Skeleton,
   StatusChip,
+  useToast,
 } from "../components/ui";
 import { formatBytes, formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
@@ -30,6 +31,7 @@ export function ExportPage() {
   const { taskId } = useParams<{ taskId?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { user } = useAuth();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
@@ -89,13 +91,17 @@ export function ExportPage() {
           validation_run_id: preview?.validation_run_id ?? null,
         }),
       }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       setExportError(null);
       queryClient.invalidateQueries({ queryKey: ["exports-history"] });
       queryClient.invalidateQueries({ queryKey: ["tasks-all"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      toast.success("Export sealed", `Bundle ${created.id.slice(0, 8)} verified cleanly.`);
     },
     onError: (err) => {
-      setExportError(humanizeApiError(err, "Export failed"));
+      const msg = humanizeApiError(err, "Export failed");
+      setExportError(msg);
+      toast.error("Export failed", msg);
     },
   });
 
@@ -122,8 +128,11 @@ export function ExportPage() {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
+      toast.success("Archive downloaded", `taskforge-export-${exportId.slice(0, 8)}.zip`);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : "Failed to download ZIP archive");
+      const msg = err instanceof Error ? err.message : "Failed to download ZIP archive";
+      setExportError(msg);
+      toast.error("Download failed", msg);
     }
   };
 

@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { apiFetch, humanizeApiError } from "../lib/api";
+import { useVisibleRefetchInterval } from "../lib/live";
 import type { Repository } from "../types/api";
 import {
   Badge,
@@ -22,6 +23,7 @@ import {
   Input,
   Skeleton,
   StatusChip,
+  useToast,
 } from "../components/ui";
 import { formatBytes, formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
@@ -31,12 +33,14 @@ export function RepositoriesPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { setActiveRepoId } = usePreferences();
   const [githubUrl, setGithubUrl] = useState("");
   const [requestedRef, setRequestedRef] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const canMutate = user?.role === "admin" || user?.role === "engineer";
+  const pollInterval = useVisibleRefetchInterval(5000);
 
   const {
     data: repositories,
@@ -48,6 +52,7 @@ export function RepositoriesPage() {
   } = useQuery({
     queryKey: ["repositories"],
     queryFn: () => apiFetch<Repository[]>("/repositories"),
+    refetchInterval: pollInterval,
   });
 
   const ingestMutation = useMutation({
@@ -61,11 +66,17 @@ export function RepositoriesPage() {
       setRequestedRef("");
       setFormError(null);
       setActiveRepoId(created.id);
+      toast.success(
+        "Repository snapshot connected",
+        `${created.owner_name}/${created.repo_name} (${created.status})`,
+      );
       queryClient.invalidateQueries({ queryKey: ["repositories"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
     },
     onError: (err) => {
-      setFormError(humanizeApiError(err, "Failed to ingest repository"));
+      const msg = humanizeApiError(err, "Failed to ingest repository");
+      setFormError(msg);
+      toast.error("Repository ingest failed", msg);
     },
   });
 
@@ -73,8 +84,12 @@ export function RepositoriesPage() {
     mutationFn: (repoId: string) =>
       apiFetch<void>(`/repositories/${repoId}`, { method: "DELETE" }),
     onSuccess: () => {
+      toast.success("Repository removed");
       queryClient.invalidateQueries({ queryKey: ["repositories"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+    },
+    onError: (err) => {
+      toast.error("Delete failed", humanizeApiError(err, "Failed to remove repository"));
     },
   });
 

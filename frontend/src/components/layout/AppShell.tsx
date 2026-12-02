@@ -3,9 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
-  AlertTriangle,
   BookOpen,
-  CheckCircle2,
   FileArchive,
   FileCode2,
   FileDiff,
@@ -17,7 +15,6 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Shield,
   Sparkles,
   Trophy,
   X,
@@ -25,6 +22,8 @@ import {
 import { useAuth } from "../../lib/auth";
 import { usePreferences } from "../../lib/preferences";
 import { apiFetch } from "../../lib/api";
+import { useVisibleRefetchInterval } from "../../lib/live";
+import { useStreamStatus } from "../../lib/stream";
 import type { HealthResponse, Repository } from "../../types/api";
 import { shortSha } from "../../lib/utils";
 import { Badge, Button, Select } from "../ui";
@@ -138,10 +137,14 @@ export function AppShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
 
+  const healthInterval = useVisibleRefetchInterval(8000);
+  const reposInterval = useVisibleRefetchInterval(10000);
+  const streamStatus = useStreamStatus();
+
   const { data: health, isError: healthError } = useQuery({
     queryKey: ["backend-health"],
     queryFn: () => apiFetch<HealthResponse>("/health"),
-    refetchInterval: 30000,
+    refetchInterval: healthInterval,
     retry: 1,
   });
 
@@ -149,6 +152,7 @@ export function AppShell() {
     queryKey: ["repositories"],
     queryFn: () => apiFetch<Repository[]>("/repositories"),
     enabled: Boolean(user),
+    refetchInterval: reposInterval,
   });
 
   const readyRepos = useMemo(
@@ -401,30 +405,82 @@ export function AppShell() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Truthful Backend Health + Neutral Snapshot Indicator */}
-            <div
-              className="hidden items-center gap-2 rounded-[8px] border border-border bg-surface-2 px-2.5 py-1 font-mono text-[11.5px] md:inline-flex"
-              title="Live status from /api/v1/health. Isolation mode is not directly reported by /health."
-            >
-              {healthError || (health && !apiHealthy) ? (
-                <>
-                  <AlertTriangle className="h-3.5 w-3.5 text-danger" strokeWidth={1.75} />
-                  <span className="text-danger">API Degraded</span>
-                </>
-              ) : apiHealthy ? (
-                <>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-verified" strokeWidth={1.75} />
-                  <span className="text-ink-secondary">API Healthy</span>
-                </>
-              ) : (
-                <>
-                  <Shield className="h-3.5 w-3.5 text-ink-tertiary" strokeWidth={1.5} />
-                  <span className="text-ink-tertiary">Status: Checking</span>
-                </>
-              )}
-              <span className="text-border-strong">|</span>
-              <span className="text-ink-tertiary">Snapshot: Unverified by /health</span>
-            </div>
+            {/* Truthful Connection & Backend Health Indicator */}
+            {(() => {
+              const effectiveState =
+                streamStatus.state !== "idle"
+                  ? streamStatus.state
+                  : healthError
+                    ? "offline"
+                    : health && !apiHealthy
+                      ? "reconnecting"
+                      : apiHealthy
+                        ? "live"
+                        : "checking";
+              const stateLabel =
+                effectiveState === "live"
+                  ? "Live"
+                  : effectiveState === "reconnecting"
+                    ? "Reconnecting"
+                    : effectiveState === "offline"
+                      ? "Offline"
+                      : "Checking";
+              const dotClass =
+                effectiveState === "live"
+                  ? "bg-verified"
+                  : effectiveState === "reconnecting"
+                    ? "bg-warning animate-pulse"
+                    : effectiveState === "offline"
+                      ? "bg-danger"
+                      : "bg-ink-tertiary";
+              const lastEventStr = streamStatus.lastEventAt
+                ? new Date(streamStatus.lastEventAt).toLocaleTimeString()
+                : null;
+
+              return (
+                <div
+                  className="hidden items-center gap-2 rounded-[8px] border border-border bg-surface-2 px-2.5 py-1 font-mono text-[11.5px] md:inline-flex"
+                  title={
+                    lastEventStr
+                      ? `Last stream event at ${lastEventStr}`
+                      : "Live status from /api/v1/health and workflow SSE stream"
+                  }
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className={`h-2 w-2 rounded-[2px] ${dotClass}`} aria-hidden="true" />
+                    <span
+                      className={
+                        effectiveState === "live"
+                          ? "text-verified"
+                          : effectiveState === "reconnecting"
+                            ? "text-warning"
+                            : effectiveState === "offline"
+                              ? "text-danger"
+                              : "text-ink-tertiary"
+                      }
+                    >
+                      {stateLabel}
+                    </span>
+                  </span>
+                  <span className="text-border-strong">|</span>
+                  {health ? (
+                    <span className="text-ink-secondary">
+                      {health.environment} | DB {health.database_ok ? "OK" : "Down"}
+                    </span>
+                  ) : healthError ? (
+                    <span className="text-ink-tertiary">Backend unreachable</span>
+                  ) : (
+                    <span className="text-ink-tertiary">Probing API</span>
+                  )}
+                  {lastEventStr ? (
+                    <>
+                      <span className="text-border-strong">|</span>
+                      <span className="tabular-nums text-ink-tertiary">{lastEventStr}</span>
+                    </>
+                  ) : null}
+                </div>
+              );
+            })()}
 
             <CommandPalette />
 

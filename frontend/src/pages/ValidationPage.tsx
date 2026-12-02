@@ -32,7 +32,9 @@ import {
   Select,
   Skeleton,
   StatusChip,
+  useToast,
 } from "../components/ui";
+import { useVisibleRefetchInterval } from "../lib/live";
 import { useChartPalette } from "../lib/chartTheme";
 import { formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
@@ -119,6 +121,7 @@ export function ValidationPage() {
   const { taskId } = useParams<{ taskId?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const palette = useChartPalette();
   const { user } = useAuth();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
@@ -148,6 +151,8 @@ export function ValidationPage() {
   const selectedTaskId = taskId || eligibleTasks[0]?.id || "";
   const selectedTask = eligibleTasks.find((t) => t.id === selectedTaskId) || null;
 
+  const valsInterval = useVisibleRefetchInterval(6000, Boolean(selectedTaskId));
+
   const {
     data: validations,
     isLoading: valsLoading,
@@ -159,6 +164,7 @@ export function ValidationPage() {
     queryKey: ["validations", selectedTaskId],
     queryFn: () => apiFetch<ValidationRun[]>(`/tasks/${selectedTaskId}/validations`),
     enabled: Boolean(selectedTaskId),
+    refetchInterval: valsInterval,
   });
 
   const activeRun = useMemo(
@@ -196,9 +202,12 @@ export function ValidationPage() {
       queryClient.invalidateQueries({ queryKey: ["validations", selectedTaskId] });
       queryClient.invalidateQueries({ queryKey: ["tasks-all"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      toast.success("Validation completed", `Overall verdict: ${created.overall_state}`);
     },
     onError: (err) => {
-      setValError(humanizeApiError(err, "Validation run failed to start"));
+      const msg = humanizeApiError(err, "Validation run failed to start");
+      setValError(msg);
+      toast.error("Validation run failed", msg);
     },
   });
 
@@ -207,12 +216,15 @@ export function ValidationPage() {
       apiFetch<ValidationRun>(`/validations/${validationId}/mutate`, {
         method: "POST",
       }),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       setValError(null);
       queryClient.invalidateQueries({ queryKey: ["validations", selectedTaskId] });
+      toast.success("Mutation testing finished", `Status: ${updated.overall_state}`);
     },
     onError: (err) => {
-      setValError(humanizeApiError(err, "Mutation testing failed"));
+      const msg = humanizeApiError(err, "Mutation testing failed");
+      setValError(msg);
+      toast.error("Mutation testing failed", msg);
     },
   });
 

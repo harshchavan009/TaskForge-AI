@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -13,7 +13,7 @@ import {
   TerminalSquare,
   XCircle,
 } from "lucide-react";
-import { apiFetch, getStoredToken, humanizeApiError, notifyUnauthorized } from "../lib/api";
+import { apiFetch, humanizeApiError } from "../lib/api";
 import type {
   Repository,
   WorkflowLogEntry,
@@ -31,10 +31,13 @@ import {
   Select,
   Skeleton,
   StatusChip,
+  useToast,
 } from "../components/ui";
 import { formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
+import { useVisibleRefetchInterval } from "../lib/live";
+import { useWorkflowSseStream } from "../lib/stream";
 
 function canonicalStageLabel(status: string): string {
   const s = status.toLowerCase();
@@ -48,6 +51,7 @@ function canonicalStageLabel(status: string): string {
 
 export function WorkflowStudioPage() {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { user } = useAuth();
   const { activeRepoId, setActiveRepoId } = usePreferences();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
@@ -88,6 +92,8 @@ export function WorkflowStudioPage() {
     }
   }, [readyRepos, selectedRepoId, activeRepoId]);
 
+  const workflowsInterval = useVisibleRefetchInterval(6000);
+
   const {
     data: workflows,
     isLoading: workflowsLoading,
@@ -98,6 +104,7 @@ export function WorkflowStudioPage() {
   } = useQuery({
     queryKey: ["workflows"],
     queryFn: () => apiFetch<WorkflowRun[]>("/workflows"),
+    refetchInterval: workflowsInterval,
   });
 
   const activeWorkflow = useMemo(
@@ -108,94 +115,80 @@ export function WorkflowStudioPage() {
     [workflows, selectedWorkflowId],
   );
 
-  // Subscribe to Server-Sent Events for the active workflow
+  const activeIsRunning =
+    !!activeWorkflow && !["completed", "failed", "cancelled"].includes(activeWorkflow.status);
+
+  const prevWorkflowIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!activeWorkflow) {
+      prevWorkflowIdRef.current = null;
       setLiveStages(null);
       setLiveLogs(null);
       setLiveStatus(null);
       return;
     }
 
+    const isWorkflowSwitch = prevWorkflowIdRef.current !== activeWorkflow.id;
+    prevWorkflowIdRef.current = activeWorkflow.id;
+
     setLiveStages(activeWorkflow.stages);
-    setLiveLogs(activeWorkflow.logs);
     setLiveStatus(activeWorkflow.status);
-
-    if (["completed", "failed", "cancelled"].includes(activeWorkflow.status)) {
-      return;
-    }
-
-    const controller = new AbortController();
-    const streamedLogs: WorkflowLogEntry[] = [...(activeWorkflow.logs || [])];
-    const seenKeys = new Set(streamedLogs.map((l) => `${l.ts}:${l.stage}:${l.message}`));
-
-    const connectSse = async () => {
-      const token = getStoredToken();
-      try {
-        const res = await fetch(`/api/v1/workflows/${activeWorkflow.id}/events`, {
-          headers: {
-            Accept: "text/event-stream",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          signal: controller.signal,
-        });
-        if (res.status === 401) {
-          notifyUnauthorized();
-          return;
-        }
-        if (!res.body) return;
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const frames = buffer.split("\n\n");
-          buffer = frames.pop() || "";
-
-          for (const frame of frames) {
-            if (!frame.trim() || frame.startsWith(":")) continue;
-            const lines = frame.split("\n");
-            let eventType = "message";
-            let dataStr = "";
-            for (const line of lines) {
-              if (line.startsWith("event:")) eventType = line.slice(6).trim();
-              if (line.startsWith("data:")) dataStr += line.slice(5).trim();
-            }
-            if (!dataStr) continue;
-            try {
-              const parsed = JSON.parse(dataStr);
-              if (eventType === "log") {
-                const key = `${parsed.ts}:${parsed.stage}:${parsed.message}`;
-                if (!seenKeys.has(key)) {
-                  seenKeys.add(key);
-                  streamedLogs.push(parsed);
-                  setLiveLogs([...streamedLogs]);
-                }
-              } else if (eventType === "status" || eventType === "done") {
-                setLiveStages(parsed.stages);
-                setLiveStatus(parsed.status);
-                if (eventType === "done") {
-                  queryClient.invalidateQueries({ queryKey: ["workflows"] });
-                  queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
-                  queryClient.invalidateQueries({ queryKey: ["tasks-all"] });
-                }
-              }
-            } catch {
-              // Ignore malformed SSE frames
-            }
-          }
-        }
-      } catch {
-        // Ignore abort on unmount
+    setLiveLogs((prev) => {
+      if (isWorkflowSwitch || !prev) {
+        return activeWorkflow.logs;
       }
-    };
+      const merged = [...activeWorkflow.logs];
+      const seen = new Set(merged.map((l) => `${l.ts}:${l.stage}:${l.message}`));
+      for (const entry of prev) {
+        const key = `${entry.ts}:${entry.stage}:${entry.message}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(entry);
+        }
+      }
+      return merged;
+    });
+  }, [activeWorkflow]);
 
-    connectSse();
-    return () => controller.abort();
-  }, [activeWorkflow?.id, activeWorkflow?.status, queryClient]);
+  const handleStreamLog = useCallback((entry: WorkflowLogEntry) => {
+    setLiveLogs((prev) => {
+      const list = prev || [];
+      const key = `${entry.ts}:${entry.stage}:${entry.message}`;
+      if (list.some((l) => `${l.ts}:${l.stage}:${l.message}` === key)) {
+        return list;
+      }
+      return [...list, entry];
+    });
+  }, []);
+
+  const handleStreamStatus = useCallback(
+    (payload: { status: string; stages: WorkflowStageState[] }) => {
+      if (payload.stages) setLiveStages(payload.stages);
+      if (payload.status) setLiveStatus(payload.status);
+    },
+    [],
+  );
+
+  const handleStreamDone = useCallback(
+    (payload: { status: string; stages: WorkflowStageState[] }) => {
+      if (payload.stages) setLiveStages(payload.stages);
+      if (payload.status) setLiveStatus(payload.status);
+      queryClient.invalidateQueries({ queryKey: ["workflows"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks-all"] });
+      toast.info("Workflow finished", `Status: ${payload.status}`);
+    },
+    [queryClient, toast],
+  );
+
+  useWorkflowSseStream<WorkflowLogEntry, { status: string; stages: WorkflowStageState[] }>({
+    workflowId: activeWorkflow?.id ?? null,
+    enabled: activeIsRunning,
+    onLog: handleStreamLog,
+    onStatus: handleStreamStatus,
+    onDone: handleStreamDone,
+  });
 
   const startMutation = useMutation({
     mutationFn: () =>
@@ -214,9 +207,12 @@ export function WorkflowStudioPage() {
       setSelectedWorkflowId(created.id);
       queryClient.invalidateQueries({ queryKey: ["workflows"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      toast.success("Workflow launched", `Run ${created.id.slice(0, 8)} (${created.status}).`);
     },
     onError: (err) => {
-      setWfError(humanizeApiError(err, "Failed to start workflow"));
+      const msg = humanizeApiError(err, "Failed to start workflow");
+      setWfError(msg);
+      toast.error("Failed to start workflow", msg);
     },
   });
 
@@ -227,9 +223,12 @@ export function WorkflowStudioPage() {
       setWfError(null);
       setSelectedWorkflowId(created.id);
       queryClient.invalidateQueries({ queryKey: ["workflows"] });
+      toast.success("Workflow retry queued", `Run ${created.id.slice(0, 8)} resumed.`);
     },
     onError: (err) => {
-      setWfError(humanizeApiError(err, "Retry failed"));
+      const msg = humanizeApiError(err, "Retry failed");
+      setWfError(msg);
+      toast.error("Workflow retry failed", msg);
     },
   });
 
