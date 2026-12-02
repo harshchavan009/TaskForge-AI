@@ -18,14 +18,14 @@ export default {
         mono: ["0.78125rem", { lineHeight: "1.25rem" }],
       },
       colors: {
-        canvas: "var(--bg-base)",
+        canvas: "rgb(var(--bg-base-rgb) / <alpha-value>)",
         surface: {
-          1: "var(--surface-1)",
-          2: "var(--surface-2)",
-          3: "var(--surface-3)",
-          DEFAULT: "var(--surface-1)",
+          1: "rgb(var(--surface-1-rgb) / <alpha-value>)",
+          2: "rgb(var(--surface-2-rgb) / <alpha-value>)",
+          3: "rgb(var(--surface-3-rgb) / <alpha-value>)",
+          DEFAULT: "rgb(var(--surface-1-rgb) / <alpha-value>)",
         },
-        elevated: "var(--surface-2)",
+        elevated: "rgb(var(--surface-2-rgb) / <alpha-value>)",
         border: {
           DEFAULT: "var(--border-hairline)",
           strong: "var(--border-strong)",
@@ -66,8 +66,16 @@ export default {
         card: "8px",
         panel: "12px",
       },
+      opacity: {
+        72: "0.72",
+        74: "0.74",
+        76: "0.76",
+        78: "0.78",
+      },
       boxShadow: {
         card: "inset 0 1px 0 0 var(--highlight-top)",
+        "card-active":
+          "inset 0 1px 0 0 var(--highlight-top), 0 0 0 1px rgba(232, 134, 58, 0.22), 0 12px 32px -12px rgba(232, 134, 58, 0.16)",
       },
       transitionTimingFunction: {
         forge: "var(--ease-forge)",

@@ -5,7 +5,13 @@ import { Button } from "../ui";
 import { ForgeLogo } from "./AppShell";
 import { ThemeToggle } from "./ThemeToggle";
 
-export function PublicLayout({ children }: { children: React.ReactNode }) {
+export function PublicLayout({
+  children,
+  overlayHeader = false,
+}: {
+  children: React.ReactNode;
+  overlayHeader?: boolean;
+}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -17,7 +23,11 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-border bg-surface-1/85 backdrop-blur-md">
+      <header
+        className={`${
+          overlayHeader ? "fixed inset-x-0 top-0" : "sticky top-0"
+        } z-40 border-b border-border bg-surface-1/72 backdrop-blur-[20px]`}
+      >
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             to="/"

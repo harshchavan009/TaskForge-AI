@@ -320,11 +320,10 @@ export function AppShell() {
     <div className="relative flex min-h-screen bg-canvas text-ink-primary">
       {ambientEnabled ? (
         <div
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[0.11]"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[0.38] dark:opacity-[0.48]"
           aria-hidden="true"
         >
           <AmbientBackground variant="dashboard" enabled={ambientEnabled} />
-          <div className="absolute inset-0 bg-surface-1/35" />
         </div>
       ) : null}
 
@@ -337,7 +336,7 @@ export function AppShell() {
 
       {/* Desktop Sidebar */}
       <aside
-        className={`relative z-10 hidden shrink-0 border-r border-border bg-surface-1/95 transition-[width] duration-150 ease-forge lg:block ${
+        className={`relative z-10 hidden shrink-0 border-r border-border bg-surface-1/78 backdrop-blur-[20px] transition-[width] duration-150 ease-forge lg:block ${
           sidebarCollapsed ? "w-16" : "w-64"
         }`}
       >
@@ -372,7 +371,7 @@ export function AppShell() {
       ) : null}
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-1/90 px-4 py-2 backdrop-blur-sm sm:px-6">
+        <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-1/76 px-4 py-2 backdrop-blur-[20px] sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"

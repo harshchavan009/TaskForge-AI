@@ -32,7 +32,7 @@ export function ForgeLineFallback({
 
   return (
     <div
-      className={`relative h-full w-full overflow-hidden rounded-[12px] border border-border text-[#ECE6DA] ${
+      className={`relative h-full w-full overflow-hidden text-[#ECE6DA] ${
         transparentVideoBackdrop ? "bg-transparent" : "bg-[#0B0D0F]"
       }`}
       aria-label="Pipeline illustration: The Forge Line"
@@ -225,10 +225,10 @@ export function ForgeLineFallback({
       </svg>
 
       {/* Honest architectural illustration badge */}
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[rgba(236,228,214,0.14)] bg-[#0B0D0F]/85 px-3 py-1.5 backdrop-blur-sm">
+      <div className="pointer-events-none absolute bottom-4 right-4 z-20 flex flex-wrap items-center gap-3 rounded-[8px] border border-[rgba(236,228,214,0.18)] bg-[#0B0D0F]/80 px-3 py-1.5 backdrop-blur-md">
         <div className="flex items-center gap-2 font-mono text-[11px] text-[#ECE6DA]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#E8863A]" />
-          <span>Illustration: Pipeline Architecture ({STAGE_COORDS[clampedStage].label})</span>
+          <span>Pipeline illustration | {STAGE_COORDS[clampedStage].label}</span>
         </div>
         <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#A39E93]">
           <Lock className="h-3 w-3" />

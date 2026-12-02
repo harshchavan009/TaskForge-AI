@@ -77,8 +77,8 @@ export default function ForgeLineCanvas({ activeStageIndex, maxDpr }: ForgeLineC
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-hidden rounded-[12px] border border-border bg-[#0B0D0F]"
-      aria-label="Interactive 3D illustration: The Forge Line pipeline"
+      className="relative h-full w-full overflow-hidden bg-transparent"
+      aria-label="Pipeline illustration: Interactive 3D scene of The Forge Line"
     >
       <Canvas
         dpr={[1, dpr]}
@@ -115,9 +115,9 @@ export default function ForgeLineCanvas({ activeStageIndex, maxDpr }: ForgeLineC
       </Canvas>
 
       {/* Honest illustration caption */}
-      <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-[8px] border border-[rgba(236,228,214,0.14)] bg-[#0B0D0F]/85 px-3 py-1.5 font-mono text-[11px] text-[#ECE6DA] backdrop-blur-sm sm:left-auto">
+      <div className="pointer-events-none absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-[8px] border border-[rgba(236,228,214,0.18)] bg-[#0B0D0F]/80 px-3 py-1.5 font-mono text-[11px] text-[#ECE6DA] backdrop-blur-md">
         <ShieldCheck className="h-3.5 w-3.5 text-[#E8863A]" />
-        <span>Illustration: The Forge Line | {STAGE_LABELS[activeStageIndex]}</span>
+        <span>Pipeline illustration | {STAGE_LABELS[activeStageIndex]}</span>
       </div>
     </div>
   );

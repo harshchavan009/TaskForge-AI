@@ -4,6 +4,8 @@ export interface WebGLCapability {
   canRender3D: boolean;
   reason: string | null;
   reducedMotion: boolean;
+  isMobile: boolean;
+  saveData: boolean;
   maxDpr: number;
 }
 
@@ -28,6 +30,8 @@ function evaluateCapability(): WebGLCapability {
       canRender3D: false,
       reason: "Server environment",
       reducedMotion: false,
+      isMobile: false,
+      saveData: false,
       maxDpr: 1,
     };
   }
@@ -35,31 +39,84 @@ function evaluateCapability(): WebGLCapability {
   const reducedMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isMobile =
+    typeof window.matchMedia === "function" &&
+    (window.matchMedia("(max-width: 767px)").matches ||
+      window.matchMedia("(pointer: coarse)").matches);
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   const saveData = Boolean(conn?.saveData);
   const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  const lowMemory = typeof deviceMemory === "number" && deviceMemory <= 2;
+  const cpuCores = typeof navigator.hardwareConcurrency === "number" ? navigator.hardwareConcurrency : 8;
+  const lowPower =
+    (typeof deviceMemory === "number" && deviceMemory <= 2) || cpuCores <= 2;
   const hasWebGL = detectWebGLSupport();
   const maxDpr = Math.min(window.devicePixelRatio || 1, 1.75);
 
   if (reducedMotion) {
-    return { canRender3D: false, reason: "Reduced motion enabled", reducedMotion: true, maxDpr };
+    return {
+      canRender3D: false,
+      reason: "Reduced motion enabled",
+      reducedMotion: true,
+      isMobile,
+      saveData,
+      maxDpr,
+    };
   }
   if (saveData) {
-    return { canRender3D: false, reason: "Save-Data enabled", reducedMotion: false, maxDpr };
+    return {
+      canRender3D: false,
+      reason: "Save-Data enabled",
+      reducedMotion: false,
+      isMobile,
+      saveData: true,
+      maxDpr,
+    };
   }
-  if (lowMemory) {
-    return { canRender3D: false, reason: "Low-memory mode", reducedMotion: false, maxDpr };
+  if (isMobile) {
+    return {
+      canRender3D: false,
+      reason: "Mobile viewport fallback video",
+      reducedMotion: false,
+      isMobile: true,
+      saveData,
+      maxDpr,
+    };
+  }
+  if (lowPower) {
+    return {
+      canRender3D: false,
+      reason: "Low-power device fallback video",
+      reducedMotion: false,
+      isMobile,
+      saveData,
+      maxDpr,
+    };
   }
   if (!hasWebGL) {
-    return { canRender3D: false, reason: "WebGL unavailable", reducedMotion: false, maxDpr };
+    return {
+      canRender3D: false,
+      reason: "WebGL unavailable",
+      reducedMotion: false,
+      isMobile,
+      saveData,
+      maxDpr,
+    };
   }
 
-  return { canRender3D: true, reason: null, reducedMotion: false, maxDpr };
+  return {
+    canRender3D: true,
+    reason: null,
+    reducedMotion: false,
+    isMobile: false,
+    saveData: false,
+    maxDpr,
+  };
 }
 
 /**
- * Evaluates WebGL capability and user/device resource constraints without throwing.
+ * Evaluates WebGL capability and user/device constraints without throwing.
+ * Automatically switches to looping video on mobile, low-power, Save-Data,
+ * reduced-motion (frozen poster), or missing WebGL.
  */
 export function useWebGLCapability(): WebGLCapability {
   const [capability, setCapability] = useState<WebGLCapability>(() => evaluateCapability());
@@ -68,10 +125,18 @@ export function useWebGLCapability(): WebGLCapability {
     setCapability(evaluateCapability());
 
     if (typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mobileMq = window.matchMedia("(max-width: 767px)");
+    const pointerMq = window.matchMedia("(pointer: coarse)");
     const onChange = () => setCapability(evaluateCapability());
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    motionMq.addEventListener("change", onChange);
+    mobileMq.addEventListener("change", onChange);
+    pointerMq.addEventListener("change", onChange);
+    return () => {
+      motionMq.removeEventListener("change", onChange);
+      mobileMq.removeEventListener("change", onChange);
+      pointerMq.removeEventListener("change", onChange);
+    };
   }, []);
 
   return capability;

@@ -23,7 +23,7 @@ const PIPELINE_STEPS = [
   {
     id: "ingest",
     code: "01",
-    shortLabel: "Snapshot",
+    shortLabel: "Immutable Snapshot",
     label: "1. Immutable Snapshot",
     summary:
       "Clones public HTTPS GitHub repositories, pins the exact 40-character commit SHA, and locks snapshot permissions read-only.",
@@ -34,7 +34,7 @@ const PIPELINE_STEPS = [
   {
     id: "analyze",
     code: "02",
-    shortLabel: "AST Graph",
+    shortLabel: "AST Analysis",
     label: "2. AST & Tree-sitter Analysis",
     summary:
       "Extracts language breakdowns, manifest dependencies, module import edges, HTTP endpoints, and test inventories.",
@@ -45,7 +45,7 @@ const PIPELINE_STEPS = [
   {
     id: "synthesize",
     code: "03",
-    shortLabel: "Task Spec",
+    shortLabel: "Task Specification",
     label: "3. Task Specification & Deduplication",
     summary:
       "Identifies grounded feature opportunities, generates requirements and acceptance criteria, and flags duplicate or overlapping tasks.",
@@ -56,7 +56,7 @@ const PIPELINE_STEPS = [
   {
     id: "implement",
     code: "04",
-    shortLabel: "Patch",
+    shortLabel: "Reference Patch",
     label: "4. Reference Patch & Feature Tests",
     summary:
       "Applies candidate implementation edits and newly authored feature tests inside an isolated temporary working copy.",
@@ -67,7 +67,7 @@ const PIPELINE_STEPS = [
   {
     id: "validate",
     code: "05",
-    shortLabel: "Sandbox",
+    shortLabel: "Docker Sandbox",
     label: "5. Docker Sandbox Validation",
     summary:
       "Verifies baseline pass, pre-implementation fail-to-pass behavior, post-implementation feature pass, and full regression pass inside Docker.",
@@ -78,7 +78,7 @@ const PIPELINE_STEPS = [
   {
     id: "export",
     code: "06",
-    shortLabel: "Export",
+    shortLabel: "Verified Export",
     label: "6. Adapter Validation & Export",
     summary:
       "Validates package completeness against the task interface adapter, scrubs backend secrets, and writes a SHA-256 verified ZIP archive.",
@@ -182,115 +182,120 @@ export function MarketingPage() {
   );
 
   return (
-    <PublicLayout>
-      {/* Hero section featuring full-bleed Foundry instrument viewport on desktop */}
-      <section ref={heroRef} className="border-b border-border bg-canvas py-8 sm:py-12">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="relative overflow-hidden rounded-[12px] border border-border-strong bg-[#0B0D0F] shadow-card">
-            {/* Full-bleed desktop 3D + ambient video layer */}
-            <div className="lg:absolute lg:inset-0">
-              <div className="relative h-[300px] w-full sm:h-[360px] lg:h-full">
-                <div className="absolute inset-0 z-0 opacity-80">
-                  <AmbientBackground variant="hero" />
-                </div>
-                <div className="relative z-[1] h-full w-full">
-                  {canRender3D && mountLiveCanvas ? (
-                    <Forge3DErrorBoundary fallback={fallbackNode}>
-                      <Suspense fallback={fallbackNode}>
-                        <ForgeLineCanvas activeStageIndex={selectedStepIndex} maxDpr={maxDpr} />
-                      </Suspense>
-                    </Forge3DErrorBoundary>
-                  ) : (
-                    fallbackNode
-                  )}
-                </div>
-              </div>
+    <PublicLayout overlayHeader>
+      {/* Full-viewport 100vh full-bleed hero behind frosted editorial contrast layer */}
+      <section
+        ref={heroRef}
+        className="relative flex min-h-[100dvh] w-full items-center overflow-hidden border-b border-border bg-[#0B0D0F] pt-20 pb-16"
+      >
+        {/* Full-bleed base video + live WebGL canvas layer */}
+        <div className="absolute inset-0 z-0 overflow-hidden">
+          <div className="absolute inset-0 z-0 opacity-95">
+            <AmbientBackground variant="hero" />
+          </div>
+          {canRender3D && mountLiveCanvas ? (
+            <div className="relative z-[1] h-full w-full">
+              <Forge3DErrorBoundary fallback={fallbackNode}>
+                <Suspense fallback={fallbackNode}>
+                  <ForgeLineCanvas activeStageIndex={selectedStepIndex} maxDpr={maxDpr} />
+                </Suspense>
+              </Forge3DErrorBoundary>
+            </div>
+          ) : !showVideoUnderlay ? (
+            <div className="relative z-[1] h-full w-full">{fallbackNode}</div>
+          ) : (
+            <div className="pointer-events-none absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-[8px] border border-[rgba(236,228,214,0.18)] bg-[#0B0D0F]/80 px-3 py-1.5 font-mono text-[11px] text-[#ECE6DA] backdrop-blur-md">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#E8863A]" />
+              <span>Pipeline illustration | {activeStep.shortLabel}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Graphite vignette and directional scrim enforcing WCAG AA contrast */}
+        <div
+          className="pointer-events-none absolute inset-0 z-[2]"
+          aria-hidden="true"
+          style={{
+            background:
+              "radial-gradient(circle at 74% 48%, rgba(11,13,15,0.06) 0%, rgba(11,13,15,0.52) 65%, rgba(11,13,15,0.86) 100%), linear-gradient(90deg, rgba(11,13,15,0.92) 0%, rgba(11,13,15,0.84) 42%, rgba(11,13,15,0.44) 64%, rgba(11,13,15,0.12) 86%)",
+          }}
+        />
+
+        {/* Foreground editorial column */}
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6">
+          <div className="max-w-2xl space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[rgba(232,134,58,0.4)] bg-[rgba(232,134,58,0.14)] px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-[#E8863A]">
+                <Layers className="h-3.5 w-3.5" />
+                <span>Coding Task Factory</span>
+              </span>
+              <span className="rounded-[6px] border border-[rgba(236,228,214,0.16)] bg-[#12161A]/80 px-2.5 py-1 font-mono text-[11px] text-[#A39E93] backdrop-blur-md">
+                6-Stage Pipeline Illustration
+              </span>
             </div>
 
-            {/* Protective contrast scrim so headline remains crisp over WebGL edge light */}
-            <div
-              className="pointer-events-none hidden lg:block lg:absolute lg:inset-0 lg:z-[2]"
-              style={{
-                background:
-                  "linear-gradient(90deg, rgba(11,13,15,0.97) 0%, rgba(11,13,15,0.94) 44%, rgba(11,13,15,0.58) 60%, rgba(11,13,15,0.08) 78%)",
-              }}
-            />
+            <h1 className="font-sans text-[34px] font-semibold leading-[1.08] tracking-[-0.02em] text-[#ECE6DA] sm:text-[46px] sm:leading-[52px]">
+              From Real Codebases to Verified AI Engineering Benchmarks.
+            </h1>
 
-            {/* Foreground editorial column */}
-            <div className="relative z-10 max-w-xl space-y-5 p-6 sm:p-10 lg:min-h-[520px] lg:py-14">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[rgba(232,134,58,0.4)] bg-[rgba(232,134,58,0.14)] px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-[#E8863A]">
-                  <Layers className="h-3.5 w-3.5" />
-                  <span>Coding Task Factory</span>
-                </span>
-                <span className="rounded-[6px] border border-[rgba(236,228,214,0.16)] bg-[#12161A]/80 px-2.5 py-1 font-mono text-[11px] text-[#A39E93]">
-                  6-Stage Pipeline Illustration
-                </span>
-              </div>
+            <p className="max-w-xl text-[15px] leading-[24px] text-[#C8C2B6]">
+              TaskForge AI turns public GitHub repositories into reproducible software engineering
+              benchmark tasks. Every task package pins a starting commit SHA, pairs requirements with
+              a reference patch and feature tests, executes validation inside an isolated Docker
+              sandbox, and exports through a swappable interface adapter.
+            </p>
 
-              <h1 className="font-sans text-[32px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#ECE6DA] sm:text-[40px] sm:leading-[44px]">
-                From Real Codebases to Verified AI Engineering Benchmarks.
-              </h1>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link to="/app">
+                <Button size="lg">
+                  <span>Open Workspace</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <Link to="/docs">
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  className="border-[rgba(236,228,214,0.22)] bg-[#181D22]/85 text-[#ECE6DA] backdrop-blur-md hover:bg-[#20262C]"
+                >
+                  <span>Read Documentation</span>
+                </Button>
+              </Link>
+            </div>
 
-              <p className="text-[15px] leading-[24px] text-[#C8C2B6]">
-                TaskForge AI turns public GitHub repositories into reproducible software engineering
-                benchmark tasks. Every task package pins a starting commit SHA, pairs requirements
-                with a reference patch and feature tests, executes validation inside an isolated
-                Docker sandbox, and exports through a swappable interface adapter.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link to="/app">
-                  <Button size="lg">
-                    <span>Open Workspace</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-                <Link to="/docs">
-                  <Button
-                    size="lg"
-                    variant="secondary"
-                    className="border-[rgba(236,228,214,0.2)] bg-[#181D22] text-[#ECE6DA] hover:bg-[#20262C]"
+            {/* Non-truncated interactive stage rail switcher */}
+            <div className="pt-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#A39E93]">
+                <span>Stage Focus: {activeStep.label}</span>
+                {manualSelection && !reducedMotion ? (
+                  <button
+                    type="button"
+                    onClick={() => setManualSelection(false)}
+                    className="text-[#E8863A] underline-offset-2 hover:underline"
                   >
-                    <span>Read Documentation</span>
-                  </Button>
-                </Link>
+                    Resume scroll sync
+                  </button>
+                ) : null}
               </div>
-
-              {/* Compact interactive stage rail switcher */}
-              <div className="pt-4">
-                <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[#A39E93]">
-                  <span>Stage Focus: {activeStep.label}</span>
-                  {manualSelection && !reducedMotion ? (
+              <div className="flex flex-wrap gap-2">
+                {PIPELINE_STEPS.map((step, index) => {
+                  const active = index === selectedStepIndex;
+                  return (
                     <button
+                      key={step.id}
                       type="button"
-                      onClick={() => setManualSelection(false)}
-                      className="text-[#E8863A] underline-offset-2 hover:underline"
+                      onClick={() => handleSelectStage(index)}
+                      className={`inline-flex items-center gap-2 whitespace-nowrap rounded-[8px] border px-3 py-2 text-left font-mono text-[12px] backdrop-blur-md transition-colors duration-150 ${
+                        active
+                          ? "border-[#E8863A] bg-[rgba(232,134,58,0.18)] text-[#ECE6DA]"
+                          : "border-[rgba(236,228,214,0.16)] bg-[#12161A]/75 text-[#B9B3A8] hover:border-[rgba(236,228,214,0.3)] hover:text-[#ECE6DA]"
+                      }`}
                     >
-                      Resume scroll sync
+                      <span className="text-[11px] text-[#E8863A]">{step.code}</span>
+                      <span>{step.shortLabel}</span>
                     </button>
-                  ) : null}
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-                  {PIPELINE_STEPS.map((step, index) => {
-                    const active = index === selectedStepIndex;
-                    return (
-                      <button
-                        key={step.id}
-                        type="button"
-                        onClick={() => handleSelectStage(index)}
-                        className={`rounded-[6px] border px-2 py-1.5 text-left font-mono text-[11px] transition-colors duration-150 ${
-                          active
-                            ? "border-[#E8863A] bg-[rgba(232,134,58,0.16)] text-[#ECE6DA]"
-                            : "border-[rgba(236,228,214,0.14)] bg-[#12161A]/85 text-[#A39E93] hover:border-[rgba(236,228,214,0.28)] hover:text-[#ECE6DA]"
-                        }`}
-                      >
-                        <span className="block text-[10px] text-[#E8863A]">{step.code}</span>
-                        <span className="block truncate">{step.shortLabel}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                  );
+                })}
               </div>
             </div>
           </div>

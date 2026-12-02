@@ -4,15 +4,20 @@ export function Card({
   children,
   className = "",
   radius = "panel",
+  active = false,
 }: {
   children: React.ReactNode;
   className?: string;
   radius?: "card" | "panel";
+  active?: boolean;
 }) {
   const rClass = radius === "card" ? "rounded-[8px]" : "rounded-[12px]";
+  const stateClasses = active
+    ? "border-ember/45 shadow-card-active"
+    : "border-border shadow-card focus-within:border-ember/40 focus-within:shadow-card-active";
   return (
     <div
-      className={`${rClass} border border-border bg-surface-1 shadow-card ${className}`}
+      className={`${rClass} border bg-surface-1/78 backdrop-blur-[20px] transition-[border-color,box-shadow] duration-150 ${stateClasses} ${className}`}
     >
       {children}
     </div>
