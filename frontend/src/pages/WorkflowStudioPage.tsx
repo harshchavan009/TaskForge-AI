@@ -13,7 +13,7 @@ import {
   TerminalSquare,
   XCircle,
 } from "lucide-react";
-import { apiFetch, ApiError, getStoredToken } from "../lib/api";
+import { apiFetch, getStoredToken, humanizeApiError, notifyUnauthorized } from "../lib/api";
 import type {
   Repository,
   WorkflowLogEntry,
@@ -27,6 +27,7 @@ import {
   CardHeader,
   Checkbox,
   EmptyState,
+  ErrorState,
   Select,
   Skeleton,
   StatusChip,
@@ -87,7 +88,14 @@ export function WorkflowStudioPage() {
     }
   }, [readyRepos, selectedRepoId, activeRepoId]);
 
-  const { data: workflows, isLoading: workflowsLoading } = useQuery({
+  const {
+    data: workflows,
+    isLoading: workflowsLoading,
+    isError: workflowsIsError,
+    error: workflowsError,
+    refetch: refetchWorkflows,
+    isFetching: workflowsFetching,
+  } = useQuery({
     queryKey: ["workflows"],
     queryFn: () => apiFetch<WorkflowRun[]>("/workflows"),
   });
@@ -131,6 +139,10 @@ export function WorkflowStudioPage() {
           },
           signal: controller.signal,
         });
+        if (res.status === 401) {
+          notifyUnauthorized();
+          return;
+        }
         if (!res.body) return;
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -204,7 +216,7 @@ export function WorkflowStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
     },
     onError: (err) => {
-      setWfError(err instanceof ApiError ? err.message : "Failed to start workflow");
+      setWfError(humanizeApiError(err, "Failed to start workflow"));
     },
   });
 
@@ -217,7 +229,7 @@ export function WorkflowStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["workflows"] });
     },
     onError: (err) => {
-      setWfError(err instanceof ApiError ? err.message : "Retry failed");
+      setWfError(humanizeApiError(err, "Retry failed"));
     },
   });
 
@@ -350,6 +362,15 @@ export function WorkflowStudioPage() {
 
       {workflowsLoading ? (
         <Skeleton className="h-72 w-full" />
+      ) : workflowsIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load workflow runs"
+            message={humanizeApiError(workflowsError, "Failed to load workflow runs")}
+            onRetry={() => refetchWorkflows()}
+            retrying={workflowsFetching}
+          />
+        </Card>
       ) : !workflows || workflows.length === 0 ? (
         <Card className="p-6">
           <EmptyState

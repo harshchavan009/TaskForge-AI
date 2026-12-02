@@ -1,4 +1,31 @@
-const TOKEN_STORAGE_KEY = "taskforge_access_token";
+// Access token kept strictly in memory (never written to localStorage/sessionStorage or logged)
+let inMemoryAccessToken: string | null = null;
+
+// Clean up any legacy token persisted by earlier builds
+if (typeof window !== "undefined") {
+  try {
+    window.localStorage.removeItem("taskforge_access_token");
+  } catch {
+    // Ignore storage access errors in restricted frames
+  }
+}
+
+type UnauthorizedHandler = () => void;
+const unauthorizedListeners = new Set<UnauthorizedHandler>();
+
+export function subscribeUnauthorized(handler: UnauthorizedHandler): () => void {
+  unauthorizedListeners.add(handler);
+  return () => {
+    unauthorizedListeners.delete(handler);
+  };
+}
+
+export function notifyUnauthorized(): void {
+  inMemoryAccessToken = null;
+  for (const listener of unauthorizedListeners) {
+    listener();
+  }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -13,15 +40,36 @@ export class ApiError extends Error {
 }
 
 export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_STORAGE_KEY);
+  return inMemoryAccessToken;
 }
 
 export function setStoredToken(token: string | null): void {
-  if (token) {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  inMemoryAccessToken = token;
+}
+
+export function humanizeApiError(err: unknown, fallback = "Unable to complete request"): string {
+  if (err instanceof ApiError) {
+    if (err.status === 401) {
+      return "Your session expired. Sign in again.";
+    }
+    if (err.status === 403) {
+      return "You do not have permission for this action.";
+    }
+    if (err.status === 429) {
+      return "Too many requests right now. Please wait a moment and retry.";
+    }
+    if (err.status >= 500) {
+      return "The backend service encountered an internal error. Try again shortly.";
+    }
+    return err.message || fallback;
   }
+  if (err instanceof Error && err.message) {
+    if (/failed to fetch|networkerror|load failed/i.test(err.message)) {
+      return "Cannot reach the backend server. Check that the API is running and retry.";
+    }
+    return err.message;
+  }
+  return fallback;
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -36,6 +84,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const response = await fetch(`/api/v1${path}`, {
     ...init,
+    credentials: "same-origin",
     headers,
   });
 
@@ -48,17 +97,29 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const payload = isJson ? await response.json() : await response.text();
 
   if (!response.ok) {
+    const isAuthAttempt = path === "/auth/login" || path === "/auth/register";
+    if (response.status === 401 && !isAuthAttempt) {
+      notifyUnauthorized();
+    }
+
     let message = "Request failed";
     let code: string | undefined;
     if (typeof payload === "object" && payload !== null) {
       if (typeof payload.detail === "string") {
         message = payload.detail;
       } else if (Array.isArray(payload.detail) && payload.detail.length > 0) {
-        message = payload.detail.map((item: { msg?: string }) => item.msg || "Invalid input").join("; ");
+        message = payload.detail
+          .map((item: { msg?: string }) => item.msg || "Invalid input")
+          .join("; ");
       }
       code = typeof payload.code === "string" ? payload.code : undefined;
     }
-    throw new ApiError(message, response.status, code);
+
+    throw new ApiError(
+      response.status === 401 && !isAuthAttempt ? "Your session expired. Sign in again." : message,
+      response.status,
+      code,
+    );
   }
 
   return payload as T;

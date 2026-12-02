@@ -11,7 +11,7 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
-import { apiFetch, ApiError } from "../lib/api";
+import { apiFetch, humanizeApiError } from "../lib/api";
 import type {
   AcceptanceCriterionItem,
   Repository,
@@ -26,6 +26,7 @@ import {
   CardHeader,
   Checkbox,
   EmptyState,
+  ErrorState,
   Input,
   Select,
   Skeleton,
@@ -62,7 +63,14 @@ export function TaskStudioPage() {
   const [editCriteria, setEditCriteria] = useState<AcceptanceCriterionItem[]>([]);
   const [reviewNotes, setReviewNotes] = useState("");
 
-  const { data: repositories, isLoading: reposLoading } = useQuery({
+  const {
+    data: repositories,
+    isLoading: reposLoading,
+    isError: reposIsError,
+    error: reposError,
+    refetch: refetchRepos,
+    isFetching: reposFetching,
+  } = useQuery({
     queryKey: ["repositories"],
     queryFn: () => apiFetch<Repository[]>("/repositories"),
   });
@@ -85,13 +93,27 @@ export function TaskStudioPage() {
     }
   }, [readyRepos, selectedRepoId, activeRepoId]);
 
-  const { data: opportunities, isLoading: oppsLoading } = useQuery({
+  const {
+    data: opportunities,
+    isLoading: oppsLoading,
+    isError: oppsIsError,
+    error: oppsError,
+    refetch: refetchOpps,
+    isFetching: oppsFetching,
+  } = useQuery({
     queryKey: ["opportunities", selectedRepoId],
     queryFn: () => apiFetch<TaskOpportunity[]>(`/repositories/${selectedRepoId}/opportunities`),
     enabled: Boolean(selectedRepoId),
   });
 
-  const { data: tasks, isLoading: tasksLoading } = useQuery({
+  const {
+    data: tasks,
+    isLoading: tasksLoading,
+    isError: tasksIsError,
+    error: tasksError,
+    refetch: refetchTasks,
+    isFetching: tasksFetching,
+  } = useQuery({
     queryKey: ["tasks", selectedRepoId],
     queryFn: () => apiFetch<TaskRecord[]>(`/tasks?repository_id=${selectedRepoId}`),
     enabled: Boolean(selectedRepoId),
@@ -123,7 +145,7 @@ export function TaskStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["opportunities", selectedRepoId] });
     },
     onError: (err) => {
-      setStudioError(err instanceof ApiError ? err.message : "Failed to discover opportunities");
+      setStudioError(humanizeApiError(err, "Failed to discover opportunities"));
     },
   });
 
@@ -153,7 +175,7 @@ export function TaskStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
     },
     onError: (err) => {
-      setStudioError(err instanceof ApiError ? err.message : "Failed to generate task");
+      setStudioError(humanizeApiError(err, "Failed to generate task"));
     },
   });
 
@@ -173,7 +195,7 @@ export function TaskStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["tasks", selectedRepoId] });
     },
     onError: (err) => {
-      setStudioError(err instanceof ApiError ? err.message : "Failed to save task changes");
+      setStudioError(humanizeApiError(err, "Failed to save task changes"));
     },
   });
 
@@ -189,7 +211,7 @@ export function TaskStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
     },
     onError: (err) => {
-      setStudioError(err instanceof ApiError ? err.message : "Failed to submit review");
+      setStudioError(humanizeApiError(err, "Failed to submit review"));
     },
   });
 
@@ -201,6 +223,9 @@ export function TaskStudioPage() {
     onSuccess: () => {
       setStudioError(null);
       queryClient.invalidateQueries({ queryKey: ["tasks", selectedRepoId] });
+    },
+    onError: (err) => {
+      setStudioError(humanizeApiError(err, "Duplicate check failed"));
     },
   });
 
@@ -269,7 +294,18 @@ export function TaskStudioPage() {
         </div>
       ) : null}
 
-      {!selectedRepoId ? (
+      {reposLoading ? (
+        <Skeleton className="h-56 w-full" />
+      ) : reposIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load repositories"
+            message={humanizeApiError(reposError, "Failed to load repositories")}
+            onRetry={() => refetchRepos()}
+            retrying={reposFetching}
+          />
+        </Card>
+      ) : !selectedRepoId ? (
         <Card className="p-6">
           <EmptyState
             icon={<ListChecks className="h-5 w-5" strokeWidth={1.5} />}
@@ -289,6 +325,13 @@ export function TaskStudioPage() {
               <div className="max-h-96 space-y-3 overflow-y-auto p-4">
                 {oppsLoading ? (
                   <Skeleton className="h-32 w-full" />
+                ) : oppsIsError ? (
+                  <ErrorState
+                    title="Unable to load opportunities"
+                    message={humanizeApiError(oppsError, "Failed to load opportunities")}
+                    onRetry={() => refetchOpps()}
+                    retrying={oppsFetching}
+                  />
                 ) : !opportunities || opportunities.length === 0 ? (
                   <EmptyState
                     icon={<Sparkles className="h-5 w-5" strokeWidth={1.5} />}
@@ -451,6 +494,13 @@ export function TaskStudioPage() {
               <div className="p-4">
                 {tasksLoading ? (
                   <Skeleton className="h-24 w-full" />
+                ) : tasksIsError ? (
+                  <ErrorState
+                    title="Unable to load generated tasks"
+                    message={humanizeApiError(tasksError, "Failed to load tasks")}
+                    onRetry={() => refetchTasks()}
+                    retrying={tasksFetching}
+                  />
                 ) : !tasks || tasks.length === 0 ? (
                   <EmptyState
                     icon={<ListChecks className="h-5 w-5" strokeWidth={1.5} />}

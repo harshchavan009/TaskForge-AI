@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import React, { useMemo, useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, ShieldCheck } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { ApiError } from "../lib/api";
@@ -7,8 +7,17 @@ import { Button, Card, Input } from "../components/ui";
 import { ForgeLogo } from "../components/layout/AppShell";
 import { ThemeToggle } from "../components/layout/ThemeToggle";
 
+function sanitizeRedirectPath(raw: string | null): string {
+  if (!raw) return "/app";
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) {
+    return "/app";
+  }
+  return raw;
+}
+
 export function LoginPage() {
-  const { user, login, register } = useAuth();
+  const { user, login, register, sessionNotice, clearSessionNotice } = useAuth();
+  const [searchParams] = useSearchParams();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
@@ -16,13 +25,22 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const redirectTo = useMemo(
+    () => sanitizeRedirectPath(searchParams.get("redirect")),
+    [searchParams],
+  );
+  const expiredMessage =
+    sessionNotice ||
+    (searchParams.get("reason") === "expired" ? "Your session expired. Sign in again." : null);
+
   if (user) {
-    return <Navigate to="/app" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    clearSessionNotice();
     setSubmitting(true);
     try {
       if (mode === "login") {
@@ -108,6 +126,16 @@ export function LoginPage() {
                 Create Account
               </button>
             </div>
+
+            {expiredMessage && !error ? (
+              <div
+                role="status"
+                className="mb-4 flex items-start gap-2.5 rounded-[8px] border border-warning/40 bg-warning-soft p-3 text-[13px] text-ink-primary"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.5} />
+                <span>{expiredMessage}</span>
+              </div>
+            ) : null}
 
             {error ? (
               <div

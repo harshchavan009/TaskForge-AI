@@ -10,7 +10,7 @@ import {
   PackageCheck,
   ShieldAlert,
 } from "lucide-react";
-import { apiFetch, ApiError, getStoredToken } from "../lib/api";
+import { apiFetch, getStoredToken, humanizeApiError, notifyUnauthorized } from "../lib/api";
 import type { ExportPreview, TaskExportRecord, TaskRecord } from "../types/api";
 import {
   Badge,
@@ -18,6 +18,7 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  ErrorState,
   Select,
   Skeleton,
   StatusChip,
@@ -35,7 +36,14 @@ export function ExportPage() {
   const [selectedFile, setSelectedFile] = useState<string>("manifest.json");
   const [exportError, setExportError] = useState<string | null>(null);
 
-  const { data: tasks, isLoading: tasksLoading } = useQuery({
+  const {
+    data: tasks,
+    isLoading: tasksLoading,
+    isError: tasksIsError,
+    error: tasksError,
+    refetch: refetchTasks,
+    isFetching: tasksFetching,
+  } = useQuery({
     queryKey: ["tasks-all"],
     queryFn: () => apiFetch<TaskRecord[]>("/tasks"),
   });
@@ -48,13 +56,27 @@ export function ExportPage() {
   const selectedTaskId = taskId || eligibleTasks[0]?.id || "";
   const selectedTask = eligibleTasks.find((t) => t.id === selectedTaskId) || null;
 
-  const { data: preview, isLoading: previewLoading } = useQuery({
+  const {
+    data: preview,
+    isLoading: previewLoading,
+    isError: previewIsError,
+    error: previewError,
+    refetch: refetchPreview,
+    isFetching: previewFetching,
+  } = useQuery({
     queryKey: ["export-preview", selectedTaskId],
     queryFn: () => apiFetch<ExportPreview>(`/tasks/${selectedTaskId}/export-preview`),
     enabled: Boolean(selectedTaskId),
   });
 
-  const { data: history, isLoading: historyLoading } = useQuery({
+  const {
+    data: history,
+    isLoading: historyLoading,
+    isError: historyIsError,
+    error: historyError,
+    refetch: refetchHistory,
+    isFetching: historyFetching,
+  } = useQuery({
     queryKey: ["exports-history"],
     queryFn: () => apiFetch<TaskExportRecord[]>("/exports"),
   });
@@ -73,7 +95,7 @@ export function ExportPage() {
       queryClient.invalidateQueries({ queryKey: ["tasks-all"] });
     },
     onError: (err) => {
-      setExportError(err instanceof ApiError ? err.message : "Export failed");
+      setExportError(humanizeApiError(err, "Export failed"));
     },
   });
 
@@ -84,6 +106,10 @@ export function ExportPage() {
       const response = await fetch(`/api/v1/exports/${exportId}/download`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+      if (response.status === 401) {
+        notifyUnauthorized();
+        return;
+      }
       if (!response.ok) {
         throw new Error(`Download failed (${response.status})`);
       }
@@ -184,12 +210,30 @@ export function ExportPage() {
 
       {tasksLoading || (selectedTaskId && previewLoading) ? (
         <Skeleton className="h-72 w-full" />
+      ) : tasksIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load tasks"
+            message={humanizeApiError(tasksError, "Failed to load tasks")}
+            onRetry={() => refetchTasks()}
+            retrying={tasksFetching}
+          />
+        </Card>
       ) : !selectedTask ? (
         <Card className="p-6">
           <EmptyState
             icon={<FileArchive className="h-5 w-5" strokeWidth={1.5} />}
             title="No tasks available yet"
             description="Generate, implement, and validate a task before building an export package."
+          />
+        </Card>
+      ) : previewIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load export preview"
+            message={humanizeApiError(previewError, "Failed to inspect export package")}
+            onRetry={() => refetchPreview()}
+            retrying={previewFetching}
           />
         </Card>
       ) : preview ? (
@@ -280,6 +324,13 @@ export function ExportPage() {
         <div className="p-5">
           {historyLoading ? (
             <Skeleton className="h-24 w-full" />
+          ) : historyIsError ? (
+            <ErrorState
+              title="Unable to load export history"
+              message={humanizeApiError(historyError, "Failed to load export records")}
+              onRetry={() => refetchHistory()}
+              retrying={historyFetching}
+            />
           ) : !history || history.length === 0 ? (
             <EmptyState
               icon={<FileArchive className="h-5 w-5" strokeWidth={1.5} />}

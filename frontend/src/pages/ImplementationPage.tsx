@@ -9,7 +9,7 @@ import {
   ShieldAlert,
   Wrench,
 } from "lucide-react";
-import { apiFetch, ApiError } from "../lib/api";
+import { apiFetch, humanizeApiError } from "../lib/api";
 import type { ReferenceImplementation, TaskRecord } from "../types/api";
 import {
   Badge,
@@ -18,6 +18,7 @@ import {
   CardHeader,
   Checkbox,
   EmptyState,
+  ErrorState,
   Input,
   Select,
   Skeleton,
@@ -48,7 +49,14 @@ export function ImplementationPage() {
   const [manualTestContent, setManualTestContent] = useState("");
   const [manualSummary, setManualSummary] = useState("");
 
-  const { data: tasks, isLoading: tasksLoading } = useQuery({
+  const {
+    data: tasks,
+    isLoading: tasksLoading,
+    isError: tasksIsError,
+    error: tasksError,
+    refetch: refetchTasks,
+    isFetching: tasksFetching,
+  } = useQuery({
     queryKey: ["tasks-all"],
     queryFn: () => apiFetch<TaskRecord[]>("/tasks"),
   });
@@ -61,7 +69,14 @@ export function ImplementationPage() {
   const selectedTaskId = taskId || eligibleTasks[0]?.id || "";
   const selectedTask = eligibleTasks.find((t) => t.id === selectedTaskId) || null;
 
-  const { data: implementations, isLoading: implLoading } = useQuery({
+  const {
+    data: implementations,
+    isLoading: implLoading,
+    isError: implIsError,
+    error: implError,
+    refetch: refetchImpl,
+    isFetching: implFetching,
+  } = useQuery({
     queryKey: ["implementations", selectedTaskId],
     queryFn: () => apiFetch<ReferenceImplementation[]>(`/tasks/${selectedTaskId}/implementations`),
     enabled: Boolean(selectedTaskId),
@@ -81,7 +96,7 @@ export function ImplementationPage() {
       queryClient.invalidateQueries({ queryKey: ["implementations", selectedTaskId] });
     },
     onError: (err) => {
-      setErrorBanner(err instanceof ApiError ? err.message : "Implementation failed");
+      setErrorBanner(humanizeApiError(err, "Implementation failed"));
     },
   });
 
@@ -303,12 +318,30 @@ export function ImplementationPage() {
 
       {tasksLoading || (selectedTaskId && implLoading) ? (
         <Skeleton className="h-72 w-full" />
+      ) : tasksIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load tasks"
+            message={humanizeApiError(tasksError, "Failed to load tasks")}
+            onRetry={() => refetchTasks()}
+            retrying={tasksFetching}
+          />
+        </Card>
       ) : !selectedTask ? (
         <Card className="p-6">
           <EmptyState
             icon={<FileDiff className="h-5 w-5" strokeWidth={1.5} />}
             title="No tasks available yet"
             description="Generate and approve a task in Task Studio before building a reference implementation."
+          />
+        </Card>
+      ) : implIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load reference implementations"
+            message={humanizeApiError(implError, "Failed to load implementations")}
+            onRetry={() => refetchImpl()}
+            retrying={implFetching}
           />
         </Card>
       ) : !latestImpl ? (

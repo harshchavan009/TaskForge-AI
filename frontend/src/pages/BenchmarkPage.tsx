@@ -17,7 +17,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { apiFetch, ApiError } from "../lib/api";
+import { apiFetch, humanizeApiError } from "../lib/api";
 import type {
   BenchmarkLeaderboardEntry,
   BenchmarkRun,
@@ -28,6 +28,7 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  ErrorState,
   Input,
   Select,
   Skeleton,
@@ -54,7 +55,13 @@ export function BenchmarkPage() {
   const [selectedLogRunId, setSelectedLogRunId] = useState<string | null>(null);
   const [benchError, setBenchError] = useState<string | null>(null);
 
-  const { data: tasks } = useQuery({
+  const {
+    data: tasks,
+    isError: tasksIsError,
+    error: tasksError,
+    refetch: refetchTasks,
+    isFetching: tasksFetching,
+  } = useQuery({
     queryKey: ["tasks-all"],
     queryFn: () => apiFetch<TaskRecord[]>("/tasks"),
   });
@@ -66,17 +73,38 @@ export function BenchmarkPage() {
 
   const activeTaskId = selectedTaskId || validatedTasks[0]?.id || "";
 
-  const { data: runs, isLoading: runsLoading } = useQuery({
+  const {
+    data: runs,
+    isLoading: runsLoading,
+    isError: runsIsError,
+    error: runsError,
+    refetch: refetchRuns,
+    isFetching: runsFetching,
+  } = useQuery({
     queryKey: ["benchmarks"],
     queryFn: () => apiFetch<BenchmarkRun[]>("/benchmarks"),
   });
 
-  const { data: leaderboard, isLoading: boardLoading } = useQuery({
+  const {
+    data: leaderboard,
+    isLoading: boardLoading,
+    isError: boardIsError,
+    error: boardError,
+    refetch: refetchBoard,
+    isFetching: boardFetching,
+  } = useQuery({
     queryKey: ["benchmark-leaderboard"],
     queryFn: () => apiFetch<BenchmarkLeaderboardEntry[]>("/benchmarks/leaderboard"),
   });
 
-  const { data: runLog, isLoading: logLoading } = useQuery({
+  const {
+    data: runLog,
+    isLoading: logLoading,
+    isError: logIsError,
+    error: logError,
+    refetch: refetchLog,
+    isFetching: logFetching,
+  } = useQuery({
     queryKey: ["benchmark-log", selectedLogRunId],
     queryFn: () =>
       apiFetch<{ benchmark_id: string; content: string }>(`/benchmarks/${selectedLogRunId}/log`),
@@ -96,7 +124,7 @@ export function BenchmarkPage() {
       queryClient.invalidateQueries({ queryKey: ["benchmark-leaderboard"] });
     },
     onError: (err) => {
-      setBenchError(err instanceof ApiError ? err.message : "Benchmark run failed");
+      setBenchError(humanizeApiError(err, "Benchmark run failed"));
     },
   });
 
@@ -286,6 +314,17 @@ export function BenchmarkPage() {
         </Card>
       ) : null}
 
+      {tasksIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load validated tasks"
+            message={humanizeApiError(tasksError, "Failed to load tasks")}
+            onRetry={() => refetchTasks()}
+            retrying={tasksFetching}
+          />
+        </Card>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader
@@ -295,6 +334,13 @@ export function BenchmarkPage() {
           <div className="p-5">
             {boardLoading ? (
               <Skeleton className="h-48 w-full" />
+            ) : boardIsError ? (
+              <ErrorState
+                title="Unable to load leaderboard"
+                message={humanizeApiError(boardError, "Failed to load leaderboard")}
+                onRetry={() => refetchBoard()}
+                retrying={boardFetching}
+              />
             ) : !leaderboard || leaderboard.length === 0 ? (
               <EmptyState
                 icon={<Trophy className="h-5 w-5" strokeWidth={1.5} />}
@@ -340,7 +386,16 @@ export function BenchmarkPage() {
             description="Verified sandbox pass percentage by agent and model"
           />
           <div className="h-72 p-4">
-            {chartData.length === 0 ? (
+            {boardLoading ? (
+              <Skeleton className="h-full w-full" />
+            ) : boardIsError ? (
+              <ErrorState
+                title="Unable to load comparison chart"
+                message={humanizeApiError(boardError, "Failed to load benchmark leaderboard")}
+                onRetry={() => refetchBoard()}
+                retrying={boardFetching}
+              />
+            ) : chartData.length === 0 ? (
               <EmptyState
                 icon={<BarChart3 className="h-5 w-5" strokeWidth={1.5} />}
                 title="No chart data available"
@@ -377,8 +432,19 @@ export function BenchmarkPage() {
         <div className="p-5">
           {runsLoading ? (
             <Skeleton className="h-32 w-full" />
+          ) : runsIsError ? (
+            <ErrorState
+              title="Unable to load benchmark runs"
+              message={humanizeApiError(runsError, "Failed to load benchmark execution history")}
+              onRetry={() => refetchRuns()}
+              retrying={runsFetching}
+            />
           ) : !runs || runs.length === 0 ? (
-            <p className="text-[14px] text-ink-secondary">No benchmark runs executed yet.</p>
+            <EmptyState
+              icon={<Trophy className="h-5 w-5" strokeWidth={1.5} />}
+              title="No benchmark runs executed yet"
+              description="Execute an evaluation run above to populate execution history and logs."
+            />
           ) : (
             <div className="space-y-4">
               <div className="overflow-x-auto">
@@ -438,6 +504,13 @@ export function BenchmarkPage() {
               {selectedLogRunId ? (
                 logLoading ? (
                   <Skeleton className="h-40 w-full" />
+                ) : logIsError ? (
+                  <ErrorState
+                    title="Unable to load execution log"
+                    message={humanizeApiError(logError, "Failed to load benchmark log")}
+                    onRetry={() => refetchLog()}
+                    retrying={logFetching}
+                  />
                 ) : (
                   <pre className="max-h-72 overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
                     {runLog?.content || "Empty log"}

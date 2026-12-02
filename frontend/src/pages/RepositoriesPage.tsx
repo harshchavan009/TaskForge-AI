@@ -10,7 +10,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { apiFetch, ApiError } from "../lib/api";
+import { apiFetch, humanizeApiError } from "../lib/api";
 import type { Repository } from "../types/api";
 import {
   Badge,
@@ -18,6 +18,7 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  ErrorState,
   Input,
   Skeleton,
   StatusChip,
@@ -37,7 +38,14 @@ export function RepositoriesPage() {
 
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
-  const { data: repositories, isLoading, isError, error } = useQuery({
+  const {
+    data: repositories,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
     queryKey: ["repositories"],
     queryFn: () => apiFetch<Repository[]>("/repositories"),
   });
@@ -57,11 +65,7 @@ export function RepositoriesPage() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
     },
     onError: (err) => {
-      if (err instanceof ApiError) {
-        setFormError(err.message);
-      } else {
-        setFormError("Failed to ingest repository");
-      }
+      setFormError(humanizeApiError(err, "Failed to ingest repository"));
     },
   });
 
@@ -173,10 +177,12 @@ export function RepositoriesPage() {
               <Skeleton className="h-20 w-full" />
             </div>
           ) : isError ? (
-            <div className="flex items-center gap-2 text-[14px] text-danger">
-              <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-              <span>{error instanceof Error ? error.message : "Failed to load repositories"}</span>
-            </div>
+            <ErrorState
+              title="Unable to load repositories"
+              message={humanizeApiError(error, "Failed to load repositories")}
+              onRetry={() => refetch()}
+              retrying={isFetching}
+            />
           ) : !repositories || repositories.length === 0 ? (
             <EmptyState
               icon={<FolderGit2 className="h-5 w-5" strokeWidth={1.5} />}

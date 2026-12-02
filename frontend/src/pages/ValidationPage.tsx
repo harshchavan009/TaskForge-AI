@@ -20,13 +20,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { apiFetch, ApiError } from "../lib/api";
+import { apiFetch, humanizeApiError } from "../lib/api";
 import type { TaskRecord, ValidationLog, ValidationRun, ValidationStageResult } from "../types/api";
 import {
   Button,
   Card,
   CardHeader,
   EmptyState,
+  ErrorState,
   Input,
   Select,
   Skeleton,
@@ -127,7 +128,14 @@ export function ValidationPage() {
   const [showRawLog, setShowRawLog] = useState(false);
   const [valError, setValError] = useState<string | null>(null);
 
-  const { data: tasks, isLoading: tasksLoading } = useQuery({
+  const {
+    data: tasks,
+    isLoading: tasksLoading,
+    isError: tasksIsError,
+    error: tasksError,
+    refetch: refetchTasks,
+    isFetching: tasksFetching,
+  } = useQuery({
     queryKey: ["tasks-all"],
     queryFn: () => apiFetch<TaskRecord[]>("/tasks"),
   });
@@ -140,7 +148,14 @@ export function ValidationPage() {
   const selectedTaskId = taskId || eligibleTasks[0]?.id || "";
   const selectedTask = eligibleTasks.find((t) => t.id === selectedTaskId) || null;
 
-  const { data: validations, isLoading: valsLoading } = useQuery({
+  const {
+    data: validations,
+    isLoading: valsLoading,
+    isError: valsIsError,
+    error: valsError,
+    refetch: refetchVals,
+    isFetching: valsFetching,
+  } = useQuery({
     queryKey: ["validations", selectedTaskId],
     queryFn: () => apiFetch<ValidationRun[]>(`/tasks/${selectedTaskId}/validations`),
     enabled: Boolean(selectedTaskId),
@@ -154,7 +169,14 @@ export function ValidationPage() {
     [validations, selectedValidationId],
   );
 
-  const { data: rawLog, isLoading: logLoading } = useQuery({
+  const {
+    data: rawLog,
+    isLoading: logLoading,
+    isError: logIsError,
+    error: logError,
+    refetch: refetchLog,
+    isFetching: logFetching,
+  } = useQuery({
     queryKey: ["validation-log", activeRun?.id],
     queryFn: () => apiFetch<ValidationLog>(`/validations/${activeRun!.id}/log`),
     enabled: Boolean(showRawLog && activeRun?.has_raw_log),
@@ -176,7 +198,7 @@ export function ValidationPage() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
     },
     onError: (err) => {
-      setValError(err instanceof ApiError ? err.message : "Validation run failed to start");
+      setValError(humanizeApiError(err, "Validation run failed to start"));
     },
   });
 
@@ -190,7 +212,7 @@ export function ValidationPage() {
       queryClient.invalidateQueries({ queryKey: ["validations", selectedTaskId] });
     },
     onError: (err) => {
-      setValError(err instanceof ApiError ? err.message : "Mutation testing failed");
+      setValError(humanizeApiError(err, "Mutation testing failed"));
     },
   });
 
@@ -287,12 +309,30 @@ export function ValidationPage() {
 
       {tasksLoading || (selectedTaskId && valsLoading) ? (
         <Skeleton className="h-72 w-full" />
+      ) : tasksIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load tasks"
+            message={humanizeApiError(tasksError, "Failed to load tasks")}
+            onRetry={() => refetchTasks()}
+            retrying={tasksFetching}
+          />
+        </Card>
       ) : !selectedTask ? (
         <Card className="p-6">
           <EmptyState
             icon={<FlaskConical className="h-5 w-5" strokeWidth={1.5} />}
             title="No tasks available yet"
             description="Create a task and reference implementation before running sandbox validation."
+          />
+        </Card>
+      ) : valsIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load validation runs"
+            message={humanizeApiError(valsError, "Failed to load validation runs")}
+            onRetry={() => refetchVals()}
+            retrying={valsFetching}
           />
         </Card>
       ) : !validations || validations.length === 0 ? (
@@ -448,6 +488,13 @@ export function ValidationPage() {
                   {showRawLog ? (
                     logLoading ? (
                       <Skeleton className="h-48 w-full" />
+                    ) : logIsError ? (
+                      <ErrorState
+                        title="Unable to load execution log"
+                        message={humanizeApiError(logError, "Failed to load raw log")}
+                        onRetry={() => refetchLog()}
+                        retrying={logFetching}
+                      />
                     ) : (
                       <pre className="max-h-96 overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
                         {rawLog?.content || "Empty log"}

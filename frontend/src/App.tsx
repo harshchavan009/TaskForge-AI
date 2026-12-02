@@ -1,60 +1,67 @@
 import React, { Suspense, lazy } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiError } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { ThemeProvider } from "./lib/theme";
 import { PreferencesProvider } from "./lib/preferences";
-import { Skeleton } from "./components/ui/EmptyState";
+import { ErrorBoundary, Skeleton } from "./components/ui";
 import { MarketingPage } from "./pages/MarketingPage";
 
 const AppShell = lazy(() =>
-  import("./components/layout/AppShell").then((m) => ({ default: m.AppShell }))
+  import("./components/layout/AppShell").then((m) => ({ default: m.AppShell })),
 );
 const DocsPage = lazy(() =>
-  import("./pages/DocsPage").then((m) => ({ default: m.DocsPage }))
+  import("./pages/DocsPage").then((m) => ({ default: m.DocsPage })),
 );
 const PrivacyPage = lazy(() =>
-  import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage }))
+  import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })),
 );
 const TermsPage = lazy(() =>
-  import("./pages/TermsPage").then((m) => ({ default: m.TermsPage }))
+  import("./pages/TermsPage").then((m) => ({ default: m.TermsPage })),
 );
 const LoginPage = lazy(() =>
-  import("./pages/LoginPage").then((m) => ({ default: m.LoginPage }))
+  import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })),
 );
 const OverviewPage = lazy(() =>
-  import("./pages/OverviewPage").then((m) => ({ default: m.OverviewPage }))
+  import("./pages/OverviewPage").then((m) => ({ default: m.OverviewPage })),
 );
 const RepositoriesPage = lazy(() =>
-  import("./pages/RepositoriesPage").then((m) => ({ default: m.RepositoriesPage }))
+  import("./pages/RepositoriesPage").then((m) => ({ default: m.RepositoriesPage })),
 );
 const ExplorerPage = lazy(() =>
-  import("./pages/ExplorerPage").then((m) => ({ default: m.ExplorerPage }))
+  import("./pages/ExplorerPage").then((m) => ({ default: m.ExplorerPage })),
 );
 const TaskStudioPage = lazy(() =>
-  import("./pages/TaskStudioPage").then((m) => ({ default: m.TaskStudioPage }))
+  import("./pages/TaskStudioPage").then((m) => ({ default: m.TaskStudioPage })),
 );
 const ImplementationPage = lazy(() =>
-  import("./pages/ImplementationPage").then((m) => ({ default: m.ImplementationPage }))
+  import("./pages/ImplementationPage").then((m) => ({ default: m.ImplementationPage })),
 );
 const ValidationPage = lazy(() =>
-  import("./pages/ValidationPage").then((m) => ({ default: m.ValidationPage }))
+  import("./pages/ValidationPage").then((m) => ({ default: m.ValidationPage })),
 );
 const ExportPage = lazy(() =>
-  import("./pages/ExportPage").then((m) => ({ default: m.ExportPage }))
+  import("./pages/ExportPage").then((m) => ({ default: m.ExportPage })),
 );
 const WorkflowStudioPage = lazy(() =>
-  import("./pages/WorkflowStudioPage").then((m) => ({ default: m.WorkflowStudioPage }))
+  import("./pages/WorkflowStudioPage").then((m) => ({ default: m.WorkflowStudioPage })),
 );
 const BenchmarkPage = lazy(() =>
-  import("./pages/BenchmarkPage").then((m) => ({ default: m.BenchmarkPage }))
+  import("./pages/BenchmarkPage").then((m) => ({ default: m.BenchmarkPage })),
 );
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
+      retry: (failureCount, error) => {
+        if (error instanceof ApiError && [401, 403, 404, 422].includes(error.status)) {
+          return false;
+        }
+        return failureCount < 1;
+      },
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
     },
   },
 });
@@ -71,12 +78,17 @@ function RouteFallback() {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionNotice } = useAuth();
+  const location = useLocation();
+
   if (loading) {
     return <RouteFallback />;
   }
   if (!user) {
-    return <Navigate to="/login" replace />;
+    const target = `${location.pathname}${location.search}`;
+    const redirectParam = encodeURIComponent(target);
+    const reasonParam = sessionNotice ? "&reason=expired" : "";
+    return <Navigate to={`/login?redirect=${redirectParam}${reasonParam}`} replace />;
   }
   return <>{children}</>;
 }
@@ -88,38 +100,40 @@ export function App() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <BrowserRouter>
-              <Suspense fallback={<RouteFallback />}>
-                <Routes>
-                  <Route path="/" element={<MarketingPage />} />
-                  <Route path="/docs" element={<DocsPage />} />
-                  <Route path="/privacy" element={<PrivacyPage />} />
-                  <Route path="/terms" element={<TermsPage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route
-                    path="/app"
-                    element={
-                      <ProtectedRoute>
-                        <AppShell />
-                      </ProtectedRoute>
-                    }
-                  >
-                    <Route index element={<OverviewPage />} />
-                    <Route path="repositories" element={<RepositoriesPage />} />
-                    <Route path="explorer" element={<ExplorerPage />} />
-                    <Route path="explorer/:repositoryId" element={<ExplorerPage />} />
-                    <Route path="tasks" element={<TaskStudioPage />} />
-                    <Route path="workflows" element={<WorkflowStudioPage />} />
-                    <Route path="implementations" element={<ImplementationPage />} />
-                    <Route path="implementations/:taskId" element={<ImplementationPage />} />
-                    <Route path="validations" element={<ValidationPage />} />
-                    <Route path="validations/:taskId" element={<ValidationPage />} />
-                    <Route path="exports" element={<ExportPage />} />
-                    <Route path="exports/:taskId" element={<ExportPage />} />
-                    <Route path="benchmarks" element={<BenchmarkPage />} />
-                  </Route>
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
+              <ErrorBoundary>
+                <Suspense fallback={<RouteFallback />}>
+                  <Routes>
+                    <Route path="/" element={<MarketingPage />} />
+                    <Route path="/docs" element={<DocsPage />} />
+                    <Route path="/privacy" element={<PrivacyPage />} />
+                    <Route path="/terms" element={<TermsPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route
+                      path="/app"
+                      element={
+                        <ProtectedRoute>
+                          <AppShell />
+                        </ProtectedRoute>
+                      }
+                    >
+                      <Route index element={<OverviewPage />} />
+                      <Route path="repositories" element={<RepositoriesPage />} />
+                      <Route path="explorer" element={<ExplorerPage />} />
+                      <Route path="explorer/:repositoryId" element={<ExplorerPage />} />
+                      <Route path="tasks" element={<TaskStudioPage />} />
+                      <Route path="workflows" element={<WorkflowStudioPage />} />
+                      <Route path="implementations" element={<ImplementationPage />} />
+                      <Route path="implementations/:taskId" element={<ImplementationPage />} />
+                      <Route path="validations" element={<ValidationPage />} />
+                      <Route path="validations/:taskId" element={<ValidationPage />} />
+                      <Route path="exports" element={<ExportPage />} />
+                      <Route path="exports/:taskId" element={<ExportPage />} />
+                      <Route path="benchmarks" element={<BenchmarkPage />} />
+                    </Route>
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </Suspense>
+              </ErrorBoundary>
             </BrowserRouter>
           </AuthProvider>
         </QueryClientProvider>

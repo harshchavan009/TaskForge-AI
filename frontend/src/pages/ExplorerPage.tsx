@@ -20,7 +20,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { apiFetch, ApiError } from "../lib/api";
+import { apiFetch, ApiError, humanizeApiError } from "../lib/api";
 import type { RepoAnalysis, RepoFileContent, Repository } from "../types/api";
 import {
   Badge,
@@ -29,6 +29,7 @@ import {
   CardHeader,
   CopyButton,
   EmptyState,
+  ErrorState,
   Select,
   Skeleton,
   StatusChip,
@@ -55,7 +56,14 @@ export function ExplorerPage() {
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
 
-  const { data: repositories, isLoading: reposLoading } = useQuery({
+  const {
+    data: repositories,
+    isLoading: reposLoading,
+    isError: reposIsError,
+    error: reposError,
+    refetch: refetchRepos,
+    isFetching: reposFetching,
+  } = useQuery({
     queryKey: ["repositories"],
     queryFn: () => apiFetch<Repository[]>("/repositories"),
   });
@@ -80,7 +88,10 @@ export function ExplorerPage() {
   const {
     data: analysis,
     isLoading: analysisLoading,
+    isError: analysisIsError,
     error: fetchError,
+    refetch: refetchAnalysis,
+    isFetching: analysisFetching,
   } = useQuery({
     queryKey: ["repo-analysis", selectedRepoId],
     queryFn: () => apiFetch<RepoAnalysis>(`/repositories/${selectedRepoId}/analysis`),
@@ -88,7 +99,14 @@ export function ExplorerPage() {
     retry: false,
   });
 
-  const { data: fileContent, isLoading: fileLoading } = useQuery({
+  const {
+    data: fileContent,
+    isLoading: fileLoading,
+    isError: fileIsError,
+    error: fileError,
+    refetch: refetchFile,
+    isFetching: fileFetching,
+  } = useQuery({
     queryKey: ["repo-file", selectedRepoId, selectedFilePath],
     queryFn: () =>
       apiFetch<RepoFileContent>(
@@ -201,6 +219,15 @@ export function ExplorerPage() {
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-80 w-full" />
         </div>
+      ) : reposIsError ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load repositories"
+            message={humanizeApiError(reposError, "Failed to load repositories")}
+            onRetry={() => refetchRepos()}
+            retrying={reposFetching}
+          />
+        </Card>
       ) : !selectedRepo ? (
         <Card className="p-6">
           <EmptyState
@@ -212,6 +239,15 @@ export function ExplorerPage() {
                 Go to Repositories
               </Button>
             }
+          />
+        </Card>
+      ) : analysisIsError && !notAnalyzedYet ? (
+        <Card className="p-6">
+          <ErrorState
+            title="Unable to load repository analysis"
+            message={humanizeApiError(fetchError, "Failed to load static analysis")}
+            onRetry={() => refetchAnalysis()}
+            retrying={analysisFetching}
           />
         </Card>
       ) : notAnalyzedYet || !analysis ? (
@@ -423,12 +459,23 @@ export function ExplorerPage() {
                     </p>
                   ) : fileLoading ? (
                     <Skeleton className="h-80 w-full" />
+                  ) : fileIsError ? (
+                    <ErrorState
+                      title="Unable to load file preview"
+                      message={humanizeApiError(fileError, "Failed to read repository file")}
+                      onRetry={() => refetchFile()}
+                      retrying={fileFetching}
+                    />
                   ) : fileContent ? (
                     <pre className="max-h-[520px] overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
                       {fileContent.content}
                     </pre>
                   ) : (
-                    <p className="text-[14px] text-danger">Unable to load file preview.</p>
+                    <EmptyState
+                      icon={<FileCode2 className="h-5 w-5" strokeWidth={1.5} />}
+                      title="Empty file response"
+                      description="The file returned no inspectable text content."
+                    />
                   )}
                 </div>
               </Card>

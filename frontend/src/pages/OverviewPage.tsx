@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Activity,
-  AlertTriangle,
   BarChart3,
   CheckCircle2,
   FolderGit2,
@@ -20,13 +19,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { apiFetch } from "../lib/api";
+import { apiFetch, humanizeApiError } from "../lib/api";
 import type { DashboardSummary } from "../types/api";
 import {
   Button,
   Card,
   CardHeader,
   EmptyState,
+  ErrorState,
   Skeleton,
   StatusChip,
 } from "../components/ui";
@@ -35,7 +35,7 @@ import { formatTimestamp, shortSha } from "../lib/utils";
 
 export function OverviewPage() {
   const palette = useChartPalette();
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["dashboard-summary"],
     queryFn: () => apiFetch<DashboardSummary>("/dashboard/summary"),
   });
@@ -67,10 +67,12 @@ export function OverviewPage() {
   if (isError || !data) {
     return (
       <Card className="p-6">
-        <div className="flex items-center gap-2.5 text-[14px] text-danger">
-          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-          <span>{error instanceof Error ? error.message : "Failed to load dashboard metrics"}</span>
-        </div>
+        <ErrorState
+          title="Unable to load Overview metrics"
+          message={humanizeApiError(error, "Failed to load dashboard metrics")}
+          onRetry={() => refetch()}
+          retrying={isFetching}
+        />
       </Card>
     );
   }
