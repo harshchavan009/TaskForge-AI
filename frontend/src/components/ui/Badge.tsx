@@ -1,24 +1,36 @@
 import React from "react";
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  XCircle,
+} from "lucide-react";
 
-type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
+export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info" | "ember";
 
 const TONE_MAP: Record<BadgeTone, string> = {
-  neutral: "bg-slate-800 text-slate-300 border-slate-700",
-  success: "bg-emerald-950/70 text-emerald-300 border-emerald-800/70",
-  warning: "bg-amber-950/70 text-amber-300 border-amber-800/70",
-  danger: "bg-red-950/70 text-red-300 border-red-800/70",
-  info: "bg-sky-950/70 text-sky-300 border-sky-800/70",
+  neutral: "bg-surface-2 text-ink-secondary border-border-strong",
+  success: "bg-verified-soft text-verified border-verified/30",
+  warning: "bg-warning-soft text-warning border-warning/30",
+  danger: "bg-danger-soft text-danger border-danger/30",
+  info: "bg-tungsten-soft text-tungsten border-tungsten/30",
+  ember: "bg-ember-soft text-ember-text border-ember/30",
 };
 
 export function statusTone(status: string): BadgeTone {
   const normalized = status.toLowerCase();
-  if (["ready", "passed", "validated", "completed", "exported"].includes(normalized)) {
+  if (["ready", "passed", "validated", "completed", "exported", "ok"].includes(normalized)) {
     return "success";
   }
-  if (["cloning", "pending", "running", "queued", "incomplete"].includes(normalized)) {
+  if (["running", "cloning", "queued", "implementing", "validating"].includes(normalized)) {
+    return "ember";
+  }
+  if (["pending", "incomplete", "draft"].includes(normalized)) {
     return "warning";
   }
-  if (["failed", "blocked", "rejected"].includes(normalized)) {
+  if (["failed", "blocked", "rejected", "degraded"].includes(normalized)) {
     return "danger";
   }
   return "neutral";
@@ -26,16 +38,54 @@ export function statusTone(status: string): BadgeTone {
 
 export function Badge({
   tone = "neutral",
+  className = "",
   children,
 }: {
   tone?: BadgeTone;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide ${TONE_MAP[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2 py-0.5 font-mono text-[11.5px] font-medium uppercase tracking-wide tabular-nums ${TONE_MAP[tone]} ${className}`}
     >
       {children}
     </span>
+  );
+}
+
+export type CanonicalStatus =
+  | "PENDING"
+  | "RUNNING"
+  | "PASSED"
+  | "FAILED"
+  | "BLOCKED"
+  | "INCOMPLETE";
+
+export function StatusChip({ status }: { status: string }) {
+  const upper = status.toUpperCase();
+  const tone = statusTone(upper);
+
+  let Icon = Clock;
+  let iconClass = "h-3.5 w-3.5 shrink-0";
+
+  if (["PASSED", "READY", "VALIDATED", "COMPLETED", "EXPORTED"].includes(upper)) {
+    Icon = CheckCircle2;
+  } else if (["RUNNING", "CLONING", "QUEUED", "IMPLEMENTING", "VALIDATING"].includes(upper)) {
+    Icon = Loader2;
+    iconClass = "h-3.5 w-3.5 shrink-0 animate-spin";
+  } else if (["FAILED", "REJECTED"].includes(upper)) {
+    Icon = XCircle;
+  } else if (upper === "BLOCKED") {
+    Icon = Ban;
+  } else if (upper === "INCOMPLETE") {
+    Icon = AlertTriangle;
+  }
+
+  return (
+    <Badge tone={tone}>
+      <Icon className={iconClass} strokeWidth={1.75} aria-hidden="true" />
+      <span>{upper}</span>
+    </Badge>
   );
 }

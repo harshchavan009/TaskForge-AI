@@ -1,8 +1,8 @@
 import React from "react";
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "danger" | "ghost";
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 }
 
 export function Button({
@@ -13,22 +13,30 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-50 disabled:cursor-not-allowed";
+    "inline-flex items-center justify-center gap-2 rounded-[8px] font-medium transition-colors duration-150 ease-forge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-50 disabled:cursor-not-allowed select-none";
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
-    primary: "bg-sky-500 text-slate-950 hover:bg-sky-400",
-    secondary: "bg-elevated text-slate-200 border border-slate-700 hover:bg-slate-800",
-    danger: "bg-red-950/70 text-red-200 border border-red-800/80 hover:bg-red-900/70",
-    ghost: "text-slate-300 hover:bg-slate-800/70 hover:text-slate-100",
+    primary:
+      "bg-ember text-ember-fg hover:bg-ember-hover active:bg-ember-pressed border border-transparent shadow-card",
+    secondary:
+      "bg-surface-2 text-ink-primary border border-border-strong hover:bg-surface-3 shadow-card",
+    danger:
+      "bg-danger-soft text-danger border border-danger/35 hover:bg-danger/20",
+    ghost:
+      "text-ink-secondary hover:bg-surface-2 hover:text-ink-primary border border-transparent",
   };
 
   const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
-    sm: "px-2.5 py-1.5 text-xs",
-    md: "px-3.5 py-2 text-sm",
+    sm: "h-8 px-3 text-[13px] leading-5",
+    md: "h-9 px-4 text-[14px] leading-5",
+    lg: "h-10 px-5 text-[15px] leading-6",
   };
 
   return (
-    <button className={`${base} ${variants[variant]} ${sizes[size]} ${className}`} {...props}>
+    <button
+      className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
+      {...props}
+    >
       {children}
     </button>
   );

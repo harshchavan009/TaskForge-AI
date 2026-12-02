@@ -1,0 +1,126 @@
+/* TaskForge AI: "The Forge" Design Token System */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces (Foundry) */
+  --bg-base: #0B0D0F;
+  --surface-1: #12161A;
+  --surface-2: #181D22;
+  --surface-3: #20262C;
+
+  /* Borders & Hairlines */
+  --border-hairline: rgba(236, 228, 214, 0.08);
+  --border-strong: rgba(236, 228, 214, 0.16);
+  --highlight-top: rgba(236, 228, 214, 0.06);
+
+  /* Typography */
+  --text-primary: #ECE6DA;
+  --text-secondary: #A39E93;
+  --text-tertiary: #8B857B;
+  --text-muted-deco: #6F6B63;
+
+  /* Brand & Semantic Accents */
+  --accent-ember: #E8863A;
+  --accent-ember-hover: #F29A52;
+  --accent-ember-pressed: #CC7229;
+  --accent-ember-text: #E8863A;
+  --accent-ember-fg: #0B0D0F;
+  --accent-ember-soft: rgba(232, 134, 58, 0.14);
+
+  --accent-verified: #4FB89A;
+  --accent-verified-soft: rgba(79, 184, 154, 0.14);
+  --accent-tungsten: #8FA3B8;
+  --accent-tungsten-soft: rgba(143, 163, 184, 0.14);
+
+  --danger: #E5604D;
+  --danger-soft: rgba(229, 96, 77, 0.14);
+  --warning: #E3B341;
+  --warning-soft: rgba(227, 179, 65, 0.14);
+  --success: #4FB89A;
+  --success-soft: rgba(79, 184, 154, 0.14);
+
+  /* Depth & Glow */
+  --glow-copper: radial-gradient(ellipse at 65% 20%, rgba(232, 134, 58, 0.09), transparent 62%);
+  --scrim-backdrop: rgba(11, 13, 15, 0.78);
+
+  /* Unified Diff Viewer Overrides */
+  --diff-background-color: #0B0D0F;
+  --diff-text-color: #ECE6DA;
+  --diff-gutter-insert-background-color: rgba(79, 184, 154, 0.18);
+  --diff-gutter-insert-text-color: #4FB89A;
+  --diff-gutter-delete-background-color: rgba(229, 96, 77, 0.18);
+  --diff-gutter-delete-text-color: #E5604D;
+  --diff-code-insert-background-color: rgba(79, 184, 154, 0.11);
+  --diff-code-delete-background-color: rgba(229, 96, 77, 0.11);
+  --diff-code-insert-edit-background-color: rgba(79, 184, 154, 0.24);
+  --diff-code-delete-edit-background-color: rgba(229, 96, 77, 0.24);
+  --diff-gutter-selected-background-color: #20262C;
+  --diff-code-selected-background-color: rgba(232, 134, 58, 0.12);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces (Stone and Ink: zero #FFFFFF surfaces) */
+  --bg-base: #E9E4DA;
+  --surface-1: #F1EDE4;
+  --surface-2: #F6F3EC;
+  --surface-3: #DDD7CB;
+
+  /* Borders & Hairlines */
+  --border-hairline: rgba(30, 26, 20, 0.12);
+  --border-strong: rgba(30, 26, 20, 0.24);
+  --highlight-top: rgba(246, 243, 236, 0.75);
+
+  /* Typography */
+  --text-primary: #1C1A16;
+  --text-secondary: #5A554B;
+  --text-tertiary: #6E685D;
+  --text-muted-deco: #8A8477;
+
+  /* Brand & Semantic Accents (WCAG AA tuned for Stone surfaces) */
+  --accent-ember: #B05212;
+  --accent-ember-hover: #99440D;
+  --accent-ember-pressed: #7E3608;
+  --accent-ember-text: #A44A0E;
+  --accent-ember-fg: #F6F3EC;
+  --accent-ember-soft: rgba(196, 98, 28, 0.13);
+
+  --accent-verified: #1B6E59;
+  --accent-verified-soft: rgba(31, 122, 99, 0.13);
+  --accent-tungsten: #4B5F74;
+  --accent-tungsten-soft: rgba(81, 101, 122, 0.13);
+
+  --danger: #B43726;
+  --danger-soft: rgba(180, 55, 38, 0.12);
+  --warning: #8C640B;
+  --warning-soft: rgba(176, 127, 16, 0.14);
+  --success: #1B6E59;
+  --success-soft: rgba(31, 122, 99, 0.13);
+
+  /* Depth & Glow */
+  --glow-copper: radial-gradient(ellipse at 65% 20%, rgba(196, 98, 28, 0.08), transparent 62%);
+  --scrim-backdrop: rgba(28, 26, 22, 0.56);
+
+  /* Unified Diff Viewer Overrides */
+  --diff-background-color: #E9E4DA;
+  --diff-text-color: #1C1A16;
+  --diff-gutter-insert-background-color: rgba(31, 122, 99, 0.16);
+  --diff-gutter-insert-text-color: #1B6E59;
+  --diff-gutter-delete-background-color: rgba(180, 55, 38, 0.16);
+  --diff-gutter-delete-text-color: #B43726;
+  --diff-code-insert-background-color: rgba(31, 122, 99, 0.1);
+  --diff-code-delete-background-color: rgba(180, 55, 38, 0.1);
+  --diff-code-insert-edit-background-color: rgba(31, 122, 99, 0.22);
+  --diff-code-delete-edit-background-color: rgba(180, 55, 38, 0.22);
+  --diff-gutter-selected-background-color: #DDD7CB;
+  --diff-code-selected-background-color: rgba(196, 98, 28, 0.12);
+}
+
+:root {
+  --ease-forge: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 140ms;
+  --duration-ui: 180ms;
+}
