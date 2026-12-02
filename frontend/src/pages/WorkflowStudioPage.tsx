@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -9,6 +9,7 @@ import {
   Clock,
   Play,
   RotateCcw,
+  ShieldAlert,
   TerminalSquare,
   XCircle,
 } from "lucide-react";
@@ -19,16 +20,35 @@ import type {
   WorkflowRun,
   WorkflowStageState,
 } from "../types/api";
-import { Badge, statusTone } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
-import { Card, CardHeader } from "../components/ui/Card";
-import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  Checkbox,
+  EmptyState,
+  Select,
+  Skeleton,
+  StatusChip,
+} from "../components/ui";
 import { formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
+import { usePreferences } from "../lib/preferences";
+
+function canonicalStageLabel(status: string): string {
+  const s = status.toLowerCase();
+  if (s === "completed" || s === "passed") return "PASSED";
+  if (s === "running") return "RUNNING";
+  if (s === "failed") return "FAILED";
+  if (s === "blocked") return "BLOCKED";
+  if (s === "skipped" || s === "incomplete") return "INCOMPLETE";
+  return "PENDING";
+}
 
 export function WorkflowStudioPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { activeRepoId, setActiveRepoId } = usePreferences();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
   const [selectedRepoId, setSelectedRepoId] = useState("");
@@ -42,6 +62,7 @@ export function WorkflowStudioPage() {
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [logsExpanded, setLogsExpanded] = useState(true);
   const [wfError, setWfError] = useState<string | null>(null);
+  const logViewportRef = useRef<HTMLDivElement>(null);
 
   const { data: repositories } = useQuery({
     queryKey: ["repositories"],
@@ -50,14 +71,21 @@ export function WorkflowStudioPage() {
 
   const readyRepos = useMemo(
     () => (repositories || []).filter((r) => r.status === "ready"),
-    [repositories]
+    [repositories],
   );
 
   useEffect(() => {
-    if (!selectedRepoId && readyRepos.length > 0) {
+    if (readyRepos.length === 0) return;
+    if (activeRepoId && readyRepos.some((r) => r.id === activeRepoId)) {
+      if (selectedRepoId !== activeRepoId) {
+        setSelectedRepoId(activeRepoId);
+      }
+      return;
+    }
+    if (!selectedRepoId) {
       setSelectedRepoId(readyRepos[0].id);
     }
-  }, [readyRepos, selectedRepoId]);
+  }, [readyRepos, selectedRepoId, activeRepoId]);
 
   const { data: workflows, isLoading: workflowsLoading } = useQuery({
     queryKey: ["workflows"],
@@ -69,7 +97,7 @@ export function WorkflowStudioPage() {
       (workflows || []).find((w) => w.id === selectedWorkflowId) ||
       (workflows || [])[0] ||
       null,
-    [workflows, selectedWorkflowId]
+    [workflows, selectedWorkflowId],
   );
 
   // Subscribe to Server-Sent Events for the active workflow
@@ -90,7 +118,8 @@ export function WorkflowStudioPage() {
     }
 
     const controller = new AbortController();
-    const streamedLogs: WorkflowLogEntry[] = [];
+    const streamedLogs: WorkflowLogEntry[] = [...(activeWorkflow.logs || [])];
+    const seenKeys = new Set(streamedLogs.map((l) => `${l.ts}:${l.stage}:${l.message}`));
 
     const connectSse = async () => {
       const token = getStoredToken();
@@ -127,8 +156,12 @@ export function WorkflowStudioPage() {
             try {
               const parsed = JSON.parse(dataStr);
               if (eventType === "log") {
-                streamedLogs.push(parsed);
-                setLiveLogs([...streamedLogs]);
+                const key = `${parsed.ts}:${parsed.stage}:${parsed.message}`;
+                if (!seenKeys.has(key)) {
+                  seenKeys.add(key);
+                  streamedLogs.push(parsed);
+                  setLiveLogs([...streamedLogs]);
+                }
               } else if (eventType === "status" || eventType === "done") {
                 setLiveStages(parsed.stages);
                 setLiveStatus(parsed.status);
@@ -192,15 +225,40 @@ export function WorkflowStudioPage() {
   const displayedLogs = liveLogs || activeWorkflow?.logs || [];
   const displayedStatus = liveStatus || activeWorkflow?.status || "queued";
 
+  useEffect(() => {
+    if (logsExpanded && logViewportRef.current) {
+      logViewportRef.current.scrollTop = logViewportRef.current.scrollHeight;
+    }
+  }, [displayedLogs.length, logsExpanded]);
+
+  const repoOptions = readyRepos.map((r) => ({
+    value: r.id,
+    label: `${r.owner_name}/${r.repo_name}`,
+    hint: shortSha(r.resolved_commit_sha),
+  }));
+
+  const modeOptions = [
+    { value: "auto", label: "auto" },
+    { value: "llm", label: "llm" },
+    { value: "static", label: "static" },
+  ];
+
+  const providerOptions = [
+    { value: "openai", label: "openai" },
+    { value: "anthropic", label: "anthropic" },
+    { value: "gemini", label: "gemini" },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
+          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
             Agent Workflow Studio
           </h1>
-          <p className="mt-1 text-xs text-slate-400">
-            Stateful LangGraph pipeline execution with bounded retries, real token tracking, and live Server-Sent Events log streaming.
+          <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+            Stateful LangGraph pipeline execution with bounded retries, real token tracking, and
+            live Server-Sent Events log streaming.
           </p>
         </div>
       </div>
@@ -211,51 +269,46 @@ export function WorkflowStudioPage() {
             title="Launch Pipeline Run"
             description="Executes analysis, planning, generation, implementation, tests, review, validation, and export"
           />
-          <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-5">
             <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-300">Repository</label>
-              <select
+              <span className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                Repository
+              </span>
+              <Select
+                aria-label="Repository"
                 value={selectedRepoId}
-                onChange={(e) => setSelectedRepoId(e.target.value)}
+                onChange={(val) => {
+                  setSelectedRepoId(val);
+                  setActiveRepoId(val);
+                }}
+                options={repoOptions}
                 disabled={readyRepos.length === 0}
-                className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
-              >
-                {readyRepos.length === 0 ? (
-                  <option value="">No ready repositories</option>
-                ) : (
-                  readyRepos.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.owner_name}/{r.repo_name} ({shortSha(r.resolved_commit_sha)})
-                    </option>
-                  ))
-                )}
-              </select>
+                placeholder="No ready repositories"
+              />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Mode</label>
-              <select
+              <span className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                Mode
+              </span>
+              <Select
+                aria-label="Mode"
                 value={mode}
-                onChange={(e) => setMode(e.target.value as "auto" | "llm" | "static")}
-                className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
-              >
-                <option value="auto">auto</option>
-                <option value="llm">llm</option>
-                <option value="static">static</option>
-              </select>
+                onChange={(v) => setMode(v as "auto" | "llm" | "static")}
+                options={modeOptions}
+              />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Provider</label>
-              <select
+              <span className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
+                Provider
+              </span>
+              <Select
+                aria-label="Provider"
                 value={provider}
-                onChange={(e) => setProvider(e.target.value as "openai" | "anthropic" | "gemini")}
-                className="w-full rounded-md border border-slate-700 bg-canvas px-3 py-2 font-mono text-xs text-slate-100"
-              >
-                <option value="openai">openai</option>
-                <option value="anthropic">anthropic</option>
-                <option value="gemini">gemini</option>
-              </select>
+                onChange={(v) => setProvider(v as "openai" | "anthropic" | "gemini")}
+                options={providerOptions}
+              />
             </div>
 
             <div className="flex items-end">
@@ -264,36 +317,33 @@ export function WorkflowStudioPage() {
                 disabled={!selectedRepoId || startMutation.isPending}
                 onClick={() => startMutation.mutate()}
               >
-                <Play className="h-4 w-4" />
+                <Play className="h-4 w-4" strokeWidth={1.5} />
                 <span>{startMutation.isPending ? "Starting..." : "Run Pipeline"}</span>
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 text-xs text-slate-300 md:col-span-5">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={runMutationTesting}
-                  onChange={(e) => setRunMutationTesting(e.target.checked)}
-                />
-                <span>Run AST mutation testing after validation</span>
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={autoExport}
-                  onChange={(e) => setAutoExport(e.target.checked)}
-                />
-                <span>Auto-export verified ZIP package</span>
-              </label>
+            <div className="flex flex-wrap items-center gap-6 pt-1 md:col-span-5">
+              <Checkbox
+                checked={runMutationTesting}
+                onChange={setRunMutationTesting}
+                label="Run AST mutation testing after validation"
+              />
+              <Checkbox
+                checked={autoExport}
+                onChange={setAutoExport}
+                label="Auto-export verified ZIP package"
+              />
             </div>
           </div>
         </Card>
       ) : null}
 
       {wfError ? (
-        <div className="flex items-start gap-2 rounded-md border border-red-800/80 bg-red-950/60 p-3 text-xs text-red-200">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-[8px] border border-danger/40 bg-danger-soft p-3 text-[13px] text-ink-primary"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
           <span>{wfError}</span>
         </div>
       ) : null}
@@ -303,7 +353,7 @@ export function WorkflowStudioPage() {
       ) : !workflows || workflows.length === 0 ? (
         <Card className="p-6">
           <EmptyState
-            icon={<Activity className="h-5 w-5" />}
+            icon={<Activity className="h-5 w-5" strokeWidth={1.5} />}
             title="No workflow runs executed yet"
             description="Launch a LangGraph pipeline above to stream real stage transitions and execution logs."
           />
@@ -312,25 +362,29 @@ export function WorkflowStudioPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-4">
             <CardHeader title="Workflow Runs" description="Persisted LangGraph executions" />
-            <div className="max-h-[520px] space-y-2 overflow-y-auto p-3">
+            <div className="max-h-[540px] space-y-2 overflow-y-auto p-3.5">
               {workflows.map((wf) => (
                 <button
                   key={wf.id}
                   type="button"
                   onClick={() => setSelectedWorkflowId(wf.id)}
-                  className={`w-full rounded-md border p-3 text-left transition-colors ${
+                  className={`w-full rounded-[8px] border p-3.5 text-left transition-colors duration-150 ${
                     activeWorkflow?.id === wf.id
-                      ? "border-accent bg-elevated"
-                      : "border-border bg-canvas/70 hover:border-slate-700"
+                      ? "border-ember bg-surface-3"
+                      : "border-border bg-surface-2 hover:border-border-strong"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-slate-200">{wf.id.slice(0, 8)}</span>
-                    <Badge tone={statusTone(wf.status)}>{wf.status}</Badge>
+                    <span className="font-mono text-[13px] font-medium text-ink-primary">
+                      {wf.id.slice(0, 8)}
+                    </span>
+                    <StatusChip status={wf.status} />
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="mt-1.5 flex items-center justify-between text-[12px] text-ink-secondary">
                     <span>{wf.current_stage || "finished"}</span>
-                    <span>{formatTimestamp(wf.created_at)}</span>
+                    <span className="font-mono tabular-nums">
+                      {formatTimestamp(wf.created_at)}
+                    </span>
                   </div>
                 </button>
               ))}
@@ -341,11 +395,11 @@ export function WorkflowStudioPage() {
             <div className="space-y-6 lg:col-span-8">
               <Card>
                 <CardHeader
-                  title={`Pipeline Stages (${activeWorkflow.id.slice(0, 8)})`}
+                  title={`Pipeline Rail (${activeWorkflow.id.slice(0, 8)})`}
                   description={`Tokens: ${activeWorkflow.token_usage?.total_tokens ?? 0} total`}
                   action={
                     <div className="flex items-center gap-2">
-                      <Badge tone={statusTone(displayedStatus)}>{displayedStatus}</Badge>
+                      <StatusChip status={displayedStatus} />
                       {canMutate && displayedStatus === "failed" ? (
                         <Button
                           size="sm"
@@ -353,47 +407,122 @@ export function WorkflowStudioPage() {
                           onClick={() => retryMutation.mutate(activeWorkflow.id)}
                           disabled={retryMutation.isPending}
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
+                          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
                           <span>Re-run</span>
                         </Button>
                       ) : null}
                     </div>
                   }
                 />
-                <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
-                  {displayedStages.map((stage) => (
-                    <div
-                      key={stage.name}
-                      className="rounded-md border border-border bg-canvas/80 p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2 font-mono font-medium uppercase text-slate-100">
-                          {stage.status === "completed" ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                          ) : stage.status === "failed" ? (
-                            <XCircle className="h-3.5 w-3.5 text-red-400" />
-                          ) : (
-                            <Clock className="h-3.5 w-3.5 text-slate-400" />
-                          )}
-                          {stage.name}
-                        </span>
-                        <Badge tone={statusTone(stage.status)}>{stage.status}</Badge>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-slate-400">
-                        <span>Retries: {stage.retries}</span>
-                        <span>
-                          {stage.completed_at
-                            ? formatTimestamp(stage.completed_at)
-                            : stage.started_at
-                              ? `Started ${formatTimestamp(stage.started_at)}`
-                              : "Waiting"}
-                        </span>
-                      </div>
-                      {stage.error ? (
-                        <p className="mt-1.5 text-[11px] text-red-300">{stage.error}</p>
-                      ) : null}
-                    </div>
-                  ))}
+
+                {/* Depth-styled pipeline rail synced to live SSE stage states */}
+                <div className="relative p-5">
+                  <div
+                    className="pointer-events-none absolute inset-x-8 top-10 hidden h-[2px] bg-border sm:block"
+                    aria-hidden="true"
+                  />
+                  <div className="relative z-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {displayedStages.map((stage, idx) => {
+                      const label = canonicalStageLabel(stage.status);
+                      const isRunning = label === "RUNNING";
+                      const isPassed = label === "PASSED";
+                      const isFailed = label === "FAILED";
+                      const isBlocked = label === "BLOCKED";
+
+                      return (
+                        <div
+                          key={stage.name}
+                          className={`relative overflow-hidden rounded-[8px] border p-3.5 shadow-card transition-colors duration-150 ${
+                            isRunning
+                              ? "border-ember bg-surface-3"
+                              : isPassed
+                                ? "border-verified/40 bg-surface-2"
+                                : isFailed
+                                  ? "border-danger/50 bg-danger-soft/40"
+                                  : isBlocked
+                                    ? "border-warning/40 bg-warning-soft/30"
+                                    : "border-border bg-canvas"
+                          }`}
+                        >
+                          {/* Traveling copper pulse rail for RUNNING stages */}
+                          {isRunning ? (
+                            <div
+                              className="absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-ember-soft"
+                              aria-hidden="true"
+                            >
+                              <div className="h-full w-1/2 bg-ember animate-forge-pulse" />
+                            </div>
+                          ) : isPassed ? (
+                            <div
+                              className="absolute inset-x-0 top-0 h-[2px] bg-verified"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-2 font-mono text-[12.5px] font-semibold uppercase text-ink-primary">
+                              {isPassed ? (
+                                <CheckCircle2
+                                  className="h-4 w-4 text-verified"
+                                  strokeWidth={1.5}
+                                />
+                              ) : isFailed ? (
+                                <XCircle className="h-4 w-4 text-danger" strokeWidth={1.5} />
+                              ) : isBlocked ? (
+                                <ShieldAlert
+                                  className="h-4 w-4 text-warning"
+                                  strokeWidth={1.5}
+                                />
+                              ) : isRunning ? (
+                                <Activity
+                                  className="h-4 w-4 text-ember-text"
+                                  strokeWidth={1.75}
+                                />
+                              ) : (
+                                <Clock
+                                  className="h-4 w-4 text-ink-tertiary"
+                                  strokeWidth={1.5}
+                                />
+                              )}
+                              <span>
+                                {String(idx + 1).padStart(2, "0")} {stage.name}
+                              </span>
+                            </span>
+                            <Badge
+                              tone={
+                                isPassed
+                                  ? "success"
+                                  : isRunning
+                                    ? "ember"
+                                    : isFailed
+                                      ? "danger"
+                                      : isBlocked
+                                        ? "warning"
+                                        : "neutral"
+                              }
+                            >
+                              {label}
+                            </Badge>
+                          </div>
+
+                          <div className="mt-2.5 flex items-center justify-between font-mono text-[11.5px] tabular-nums text-ink-secondary">
+                            <span>Retries: {stage.retries}</span>
+                            <span>
+                              {stage.completed_at
+                                ? formatTimestamp(stage.completed_at)
+                                : stage.started_at
+                                  ? `Started ${formatTimestamp(stage.started_at)}`
+                                  : "Waiting"}
+                            </span>
+                          </div>
+
+                          {stage.error ? (
+                            <p className="mt-2 text-[12.5px] text-danger">{stage.error}</p>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </Card>
 
@@ -402,39 +531,43 @@ export function WorkflowStudioPage() {
                   title={`Live SSE Execution Logs (${displayedLogs.length})`}
                   description="Streaming real pipeline stage events"
                   action={
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setLogsExpanded((prev) => !prev)}
-                      className="inline-flex items-center gap-1 text-xs text-slate-300 hover:text-accent"
+                      aria-expanded={logsExpanded}
                     >
                       {logsExpanded ? (
-                        <ChevronDown className="h-4 w-4" />
+                        <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
                       ) : (
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
                       )}
                       <span>{logsExpanded ? "Collapse" : "Expand"}</span>
-                    </button>
+                    </Button>
                   }
                 />
                 {logsExpanded ? (
-                  <div className="max-h-80 space-y-1.5 overflow-y-auto bg-canvas p-4 font-mono text-[11px]">
+                  <div
+                    ref={logViewportRef}
+                    className="max-h-80 space-y-2 overflow-y-auto bg-canvas p-4 font-mono text-[12.5px] leading-[20px]"
+                  >
                     {displayedLogs.length === 0 ? (
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <TerminalSquare className="h-4 w-4" />
+                      <div className="flex items-center gap-2 text-ink-secondary">
+                        <TerminalSquare className="h-4 w-4" strokeWidth={1.5} />
                         <span>Waiting for log entries...</span>
                       </div>
                     ) : (
                       displayedLogs.map((entry, idx) => (
                         <div key={`${entry.ts}-${idx}`} className="flex items-start gap-2.5">
-                          <span className="shrink-0 text-slate-500">
+                          <span className="shrink-0 tabular-nums text-ink-tertiary">
                             {new Date(entry.ts).toLocaleTimeString()}
                           </span>
-                          <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] uppercase text-sky-300">
+                          <Badge tone={entry.level === "error" ? "danger" : "info"}>
                             {entry.stage}
-                          </span>
+                          </Badge>
                           <span
                             className={
-                              entry.level === "error" ? "text-red-300" : "text-slate-200"
+                              entry.level === "error" ? "text-danger" : "text-ink-primary"
                             }
                           >
                             {entry.message}

@@ -22,14 +22,23 @@ import {
 } from "recharts";
 import { apiFetch, ApiError } from "../lib/api";
 import type { RepoAnalysis, RepoFileContent, Repository } from "../types/api";
-import { Badge, statusTone } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
-import { Card, CardHeader } from "../components/ui/Card";
-import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  CopyButton,
+  EmptyState,
+  Select,
+  Skeleton,
+  StatusChip,
+} from "../components/ui";
 import { FileTreeView } from "../components/explorer/FileTreeView";
 import { ModuleGraphView } from "../components/explorer/ModuleGraphView";
+import { useChartPalette } from "../lib/chartTheme";
 import { formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
+import { usePreferences } from "../lib/preferences";
 
 type ExplorerTab = "overview" | "files" | "graph" | "endpoints" | "tests";
 
@@ -37,7 +46,9 @@ export function ExplorerPage() {
   const { repositoryId } = useParams<{ repositoryId?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const palette = useChartPalette();
   const { user } = useAuth();
+  const { activeRepoId, setActiveRepoId } = usePreferences();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
   const [activeTab, setActiveTab] = useState<ExplorerTab>("overview");
@@ -51,10 +62,14 @@ export function ExplorerPage() {
 
   const readyRepos = useMemo(
     () => (repositories || []).filter((r) => r.status === "ready"),
-    [repositories]
+    [repositories],
   );
 
-  const selectedRepoId = repositoryId || readyRepos[0]?.id || "";
+  const selectedRepoId =
+    repositoryId ||
+    (activeRepoId && readyRepos.some((r) => r.id === activeRepoId) ? activeRepoId : "") ||
+    readyRepos[0]?.id ||
+    "";
   const selectedRepo = readyRepos.find((r) => r.id === selectedRepoId) || null;
 
   useEffect(() => {
@@ -77,7 +92,7 @@ export function ExplorerPage() {
     queryKey: ["repo-file", selectedRepoId, selectedFilePath],
     queryFn: () =>
       apiFetch<RepoFileContent>(
-        `/repositories/${selectedRepoId}/file?path=${encodeURIComponent(selectedFilePath!)}`
+        `/repositories/${selectedRepoId}/file?path=${encodeURIComponent(selectedFilePath!)}`,
       ),
     enabled: Boolean(selectedRepoId && selectedFilePath),
   });
@@ -102,54 +117,63 @@ export function ExplorerPage() {
       .map(([language, files]) => ({ language, files }));
   }, [analysis]);
 
-  const notAnalyzedYet =
-    fetchError instanceof ApiError && fetchError.status === 404;
+  const notAnalyzedYet = fetchError instanceof ApiError && fetchError.status === 404;
 
   const tabs: Array<{ id: ExplorerTab; label: string; icon: typeof Cpu }> = [
     { id: "overview", label: "Architecture & Stack", icon: Cpu },
     { id: "files", label: "File Tree & Code", icon: FolderTree },
     { id: "graph", label: "Module Graph", icon: Network },
-    { id: "endpoints", label: `API Inventory (${analysis?.api_endpoints.length ?? 0})`, icon: RouteIcon },
-    { id: "tests", label: `Test Inventory (${analysis?.test_inventory.length ?? 0})`, icon: FlaskConical },
+    {
+      id: "endpoints",
+      label: `API Inventory (${analysis?.api_endpoints.length ?? 0})`,
+      icon: RouteIcon,
+    },
+    {
+      id: "tests",
+      label: `Test Inventory (${analysis?.test_inventory.length ?? 0})`,
+      icon: FlaskConical,
+    },
   ];
+
+  const repoOptions = readyRepos.map((repo) => ({
+    value: repo.id,
+    label: `${repo.owner_name}/${repo.repo_name}`,
+    hint: shortSha(repo.resolved_commit_sha),
+  }));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
+          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
             Repository Intelligence Explorer
           </h1>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
             Static AST, Tree-sitter, and manifest analysis executed against immutable snapshots.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            aria-label="Select repository"
-            value={selectedRepoId}
-            onChange={(e) => navigate(`/app/explorer/${e.target.value}`)}
-            disabled={reposLoading || readyRepos.length === 0}
-            className="rounded-md border border-slate-700 bg-surface px-3 py-2 font-mono text-xs text-slate-100 focus:border-accent focus:outline-none"
-          >
-            {readyRepos.length === 0 ? (
-              <option value="">No ready repositories</option>
-            ) : (
-              readyRepos.map((repo) => (
-                <option key={repo.id} value={repo.id}>
-                  {repo.owner_name}/{repo.repo_name} ({shortSha(repo.resolved_commit_sha)})
-                </option>
-              ))
-            )}
-          </select>
+          <div className="w-64">
+            <Select
+              aria-label="Select repository"
+              value={selectedRepoId}
+              onChange={(val) => {
+                setActiveRepoId(val);
+                navigate(`/app/explorer/${val}`);
+              }}
+              options={repoOptions}
+              disabled={reposLoading || readyRepos.length === 0}
+              placeholder="No ready repositories"
+            />
+          </div>
 
           {canMutate && selectedRepo ? (
             <Button
               onClick={() => analyzeMutation.mutate(selectedRepo.id)}
               disabled={analyzeMutation.isPending}
             >
-              <Play className="h-4 w-4" />
+              <Play className="h-4 w-4" strokeWidth={1.5} />
               <span>
                 {analyzeMutation.isPending
                   ? "Analyzing..."
@@ -163,8 +187,11 @@ export function ExplorerPage() {
       </div>
 
       {analysisError ? (
-        <div className="flex items-start gap-2 rounded-md border border-red-800/80 bg-red-950/60 p-3 text-xs text-red-200">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-[8px] border border-danger/40 bg-danger-soft p-3 text-[13px] text-ink-primary"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
           <span>{analysisError}</span>
         </div>
       ) : null}
@@ -177,7 +204,7 @@ export function ExplorerPage() {
       ) : !selectedRepo ? (
         <Card className="p-6">
           <EmptyState
-            icon={<FileCode2 className="h-5 w-5" />}
+            icon={<FileCode2 className="h-5 w-5" strokeWidth={1.5} />}
             title="No ready repositories available"
             description="Connect and clone a repository in Repository Workspace before inspecting its architecture."
             action={
@@ -190,7 +217,7 @@ export function ExplorerPage() {
       ) : notAnalyzedYet || !analysis ? (
         <Card className="p-6">
           <EmptyState
-            icon={<Cpu className="h-5 w-5" />}
+            icon={<Cpu className="h-5 w-5" strokeWidth={1.5} />}
             title="No analysis run yet for this repository"
             description={`Run static analysis on ${selectedRepo.owner_name}/${selectedRepo.repo_name} (${shortSha(selectedRepo.resolved_commit_sha)}) to inspect its file tree, module graph, APIs, and test suite.`}
             action={
@@ -200,7 +227,7 @@ export function ExplorerPage() {
                   onClick={() => analyzeMutation.mutate(selectedRepo.id)}
                   disabled={analyzeMutation.isPending}
                 >
-                  <Play className="h-3.5 w-3.5" />
+                  <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
                   <span>{analyzeMutation.isPending ? "Analyzing..." : "Run Static Analysis"}</span>
                 </Button>
               ) : undefined
@@ -209,7 +236,11 @@ export function ExplorerPage() {
         </Card>
       ) : (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+          <div
+            className="flex flex-wrap items-center gap-2 border-b border-border pb-3"
+            role="tablist"
+            aria-label="Explorer sections"
+          >
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -217,14 +248,16 @@ export function ExplorerPage() {
                 <button
                   key={tab.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-2 rounded-[8px] border px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
                     active
-                      ? "border-sky-700 bg-elevated text-accent"
-                      : "border-transparent text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                      ? "border-ember/50 bg-surface-3 text-ember-text"
+                      : "border-transparent text-ink-secondary hover:bg-surface-2 hover:text-ink-primary"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-4 w-4" strokeWidth={1.5} />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -238,8 +271,8 @@ export function ExplorerPage() {
                   title="Architecture Summary"
                   description={`Commit ${analysis.commit_sha.slice(0, 12)} analyzed ${formatTimestamp(analysis.created_at)}`}
                 />
-                <div className="space-y-4 p-4">
-                  <p className="text-sm leading-relaxed text-slate-200">
+                <div className="space-y-4 p-5">
+                  <p className="text-[14px] leading-[22px] text-ink-primary">
                     {analysis.architecture_summary}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -259,24 +292,35 @@ export function ExplorerPage() {
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <Card>
-                  <CardHeader title="Language Breakdown" description="Source files grouped by extension" />
+                  <CardHeader
+                    title="Language Breakdown"
+                    description="Source files grouped by extension"
+                  />
                   <div className="h-64 p-4">
                     {languageChartData.length === 0 ? (
-                      <p className="text-xs text-slate-400">No source language files counted.</p>
+                      <p className="text-[14px] text-ink-secondary">
+                        No source language files counted.
+                      </p>
                     ) : (
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={languageChartData}>
-                          <CartesianGrid stroke="#1F2937" strokeDasharray="3 3" />
-                          <XAxis dataKey="language" stroke="#94A3B8" fontSize={11} />
-                          <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
+                          <CartesianGrid stroke={palette.gridStroke} strokeDasharray="3 3" />
+                          <XAxis dataKey="language" stroke={palette.axisStroke} fontSize={12} />
+                          <YAxis
+                            stroke={palette.axisStroke}
+                            fontSize={12}
+                            allowDecimals={false}
+                          />
                           <Tooltip
                             contentStyle={{
-                              backgroundColor: "#111827",
-                              borderColor: "#334155",
-                              fontSize: "12px",
+                              backgroundColor: palette.tooltipBg,
+                              borderColor: palette.tooltipBorder,
+                              color: palette.tooltipText,
+                              borderRadius: "8px",
+                              fontSize: "12.5px",
                             }}
                           />
-                          <Bar dataKey="files" fill="#38BDF8" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="files" fill={palette.ember} radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     )}
@@ -288,19 +332,19 @@ export function ExplorerPage() {
                     title="Detected Commands"
                     description="Commands inferred directly from repository configuration"
                   />
-                  <div className="space-y-2 p-4">
+                  <div className="space-y-2 p-5">
                     {Object.keys(analysis.detected_commands).length === 0 ? (
-                      <p className="text-xs text-slate-400">
+                      <p className="text-[14px] text-ink-secondary">
                         No build, lint, or test commands declared in repository manifests.
                       </p>
                     ) : (
                       Object.entries(analysis.detected_commands).map(([key, cmd]) => (
                         <div
                           key={key}
-                          className="flex items-center justify-between gap-3 rounded border border-slate-800 bg-canvas px-3 py-2 font-mono text-xs"
+                          className="flex items-center justify-between gap-3 rounded-[6px] border border-border bg-canvas px-3 py-2 font-mono text-[12.5px]"
                         >
-                          <span className="text-slate-400">{key}</span>
-                          <span className="text-sky-300">{cmd}</span>
+                          <span className="text-ink-secondary">{key}</span>
+                          <span className="text-tungsten">{cmd}</span>
                         </div>
                       ))
                     )}
@@ -313,28 +357,28 @@ export function ExplorerPage() {
                   title={`Dependencies (${analysis.dependencies.length})`}
                   description="Parsed from pyproject.toml, requirements.txt, and package.json"
                 />
-                <div className="max-h-72 overflow-y-auto p-4">
+                <div className="max-h-72 overflow-y-auto p-5">
                   {analysis.dependencies.length === 0 ? (
-                    <p className="text-xs text-slate-400">No declared dependencies found.</p>
+                    <p className="text-[14px] text-ink-secondary">No declared dependencies found.</p>
                   ) : (
-                    <table className="w-full text-left font-mono text-xs">
-                      <thead className="border-b border-border text-slate-400">
+                    <table className="w-full text-left font-mono text-[13px]">
+                      <thead className="border-b border-border text-ink-tertiary">
                         <tr>
-                          <th className="py-2 pr-4">Package</th>
-                          <th className="py-2 pr-4">Version</th>
-                          <th className="py-2 pr-4">Group</th>
-                          <th className="py-2">Manifest</th>
+                          <th className="py-2 pr-4 font-medium">Package</th>
+                          <th className="py-2 pr-4 font-medium">Version</th>
+                          <th className="py-2 pr-4 font-medium">Group</th>
+                          <th className="py-2 font-medium">Manifest</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/70 text-slate-200">
+                      <tbody className="divide-y divide-border text-ink-primary">
                         {analysis.dependencies.map((dep, idx) => (
                           <tr key={`${dep.name}-${dep.source}-${idx}`}>
                             <td className="py-2 pr-4 font-medium">{dep.name}</td>
-                            <td className="py-2 pr-4 text-slate-400">{dep.version_spec}</td>
+                            <td className="py-2 pr-4 text-ink-secondary">{dep.version_spec}</td>
                             <td className="py-2 pr-4">
-                              <Badge tone={statusTone(dep.group)}>{dep.group}</Badge>
+                              <StatusChip status={dep.group} />
                             </td>
-                            <td className="py-2 text-slate-400">{dep.source}</td>
+                            <td className="py-2 text-ink-tertiary">{dep.source}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -366,20 +410,25 @@ export function ExplorerPage() {
                       ? `${fileContent.size_bytes} bytes`
                       : "Select a file from the tree to inspect its contents"
                   }
+                  action={
+                    fileContent?.content ? (
+                      <CopyButton value={fileContent.content} label="Copy File" />
+                    ) : undefined
+                  }
                 />
-                <div className="p-4">
+                <div className="p-5">
                   {!selectedFilePath ? (
-                    <p className="text-xs text-slate-400">
+                    <p className="text-[14px] text-ink-secondary">
                       Click any file on the left to read it directly from the immutable snapshot.
                     </p>
                   ) : fileLoading ? (
                     <Skeleton className="h-80 w-full" />
                   ) : fileContent ? (
-                    <pre className="max-h-[520px] overflow-auto rounded-md border border-slate-800 bg-canvas p-4 font-mono text-xs leading-relaxed text-slate-200">
+                    <pre className="max-h-[520px] overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
                       {fileContent.content}
                     </pre>
                   ) : (
-                    <p className="text-xs text-red-300">Unable to load file preview.</p>
+                    <p className="text-[14px] text-danger">Unable to load file preview.</p>
                   )}
                 </div>
               </Card>
@@ -392,10 +441,17 @@ export function ExplorerPage() {
                 title="Module Dependency Graph"
                 description="Built from real Python AST and Tree-sitter import statements"
               />
-              <div className="p-4">
+              <div className="p-5">
                 <ModuleGraphView
                   nodes={analysis.module_graph.nodes || []}
                   edges={analysis.module_graph.edges || []}
+                  apiEndpoints={analysis.api_endpoints}
+                  testInventory={analysis.test_inventory}
+                  fileTree={analysis.file_tree}
+                  onInspectFile={(filePath) => {
+                    setSelectedFilePath(filePath);
+                    setActiveTab("files");
+                  }}
                 />
               </div>
             </Card>
@@ -407,37 +463,37 @@ export function ExplorerPage() {
                 title="API Endpoint Inventory"
                 description="HTTP routes extracted from decorators and router calls"
               />
-              <div className="p-4">
+              <div className="p-5">
                 {analysis.api_endpoints.length === 0 ? (
                   <EmptyState
-                    icon={<RouteIcon className="h-5 w-5" />}
+                    icon={<RouteIcon className="h-5 w-5" strokeWidth={1.5} />}
                     title="No HTTP endpoints detected"
                     description="FastAPI, Flask, Express, and Fastify routes appear here when present in source files."
                   />
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left font-mono text-xs">
-                      <thead className="border-b border-border text-slate-400">
+                    <table className="w-full text-left font-mono text-[13px] tabular-nums">
+                      <thead className="border-b border-border text-ink-tertiary">
                         <tr>
-                          <th className="py-2 pr-4">Method</th>
-                          <th className="py-2 pr-4">Path</th>
-                          <th className="py-2 pr-4">Handler</th>
-                          <th className="py-2 pr-4">Location</th>
-                          <th className="py-2">Framework</th>
+                          <th className="py-2 pr-4 font-medium">Method</th>
+                          <th className="py-2 pr-4 font-medium">Path</th>
+                          <th className="py-2 pr-4 font-medium">Handler</th>
+                          <th className="py-2 pr-4 font-medium">Location</th>
+                          <th className="py-2 font-medium">Framework</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/70 text-slate-200">
+                      <tbody className="divide-y divide-border text-ink-primary">
                         {analysis.api_endpoints.map((ep, idx) => (
                           <tr key={`${ep.method}-${ep.path}-${idx}`}>
-                            <td className="py-2 pr-4">
+                            <td className="py-2.5 pr-4">
                               <Badge tone="info">{ep.method}</Badge>
                             </td>
-                            <td className="py-2 pr-4 text-sky-300">{ep.path}</td>
-                            <td className="py-2 pr-4">{ep.handler}</td>
-                            <td className="py-2 pr-4 text-slate-400">
+                            <td className="py-2.5 pr-4 text-tungsten">{ep.path}</td>
+                            <td className="py-2.5 pr-4">{ep.handler}</td>
+                            <td className="py-2.5 pr-4 text-ink-secondary">
                               {ep.file_path}:{ep.line_number}
                             </td>
-                            <td className="py-2 text-slate-400">{ep.framework}</td>
+                            <td className="py-2.5 text-ink-tertiary">{ep.framework}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -454,31 +510,31 @@ export function ExplorerPage() {
                 title="Test Inventory"
                 description="Test functions, classes, and specs discovered across the snapshot"
               />
-              <div className="p-4">
+              <div className="p-5">
                 {analysis.test_inventory.length === 0 ? (
                   <EmptyState
-                    icon={<FlaskConical className="h-5 w-5" />}
+                    icon={<FlaskConical className="h-5 w-5" strokeWidth={1.5} />}
                     title="No tests discovered"
                     description="Pytest functions, unittest classes, and Jest/Vitest specs appear here when detected."
                   />
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left font-mono text-xs">
-                      <thead className="border-b border-border text-slate-400">
+                    <table className="w-full text-left font-mono text-[13px] tabular-nums">
+                      <thead className="border-b border-border text-ink-tertiary">
                         <tr>
-                          <th className="py-2 pr-4">Test Name</th>
-                          <th className="py-2 pr-4">Framework</th>
-                          <th className="py-2 pr-4">Kind</th>
-                          <th className="py-2">File Location</th>
+                          <th className="py-2 pr-4 font-medium">Test Name</th>
+                          <th className="py-2 pr-4 font-medium">Framework</th>
+                          <th className="py-2 pr-4 font-medium">Kind</th>
+                          <th className="py-2 font-medium">File Location</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/70 text-slate-200">
+                      <tbody className="divide-y divide-border text-ink-primary">
                         {analysis.test_inventory.map((test, idx) => (
                           <tr key={`${test.file_path}-${test.test_name}-${idx}`}>
-                            <td className="py-2 pr-4 text-emerald-300">{test.test_name}</td>
-                            <td className="py-2 pr-4 text-slate-300">{test.framework}</td>
-                            <td className="py-2 pr-4 text-slate-400">{test.kind}</td>
-                            <td className="py-2 text-slate-400">
+                            <td className="py-2.5 pr-4 text-verified">{test.test_name}</td>
+                            <td className="py-2.5 pr-4 text-ink-secondary">{test.framework}</td>
+                            <td className="py-2.5 pr-4 text-ink-tertiary">{test.kind}</td>
+                            <td className="py-2.5 text-ink-secondary">
                               {test.file_path}:{test.line_number}
                             </td>
                           </tr>
