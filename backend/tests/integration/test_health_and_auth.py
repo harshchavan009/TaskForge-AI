@@ -4,6 +4,9 @@ def test_health_and_security_headers(client) -> None:
     body = res.json()
     assert body["status"] == "ok"
     assert body["database_ok"] is True
+    assert body["version"] == "0.1.0"
+    assert "sandbox_isolation" in body
+    assert body["snapshot_mode_verified"] is True
     assert res.headers["X-Content-Type-Options"] == "nosniff"
     assert res.headers["X-Frame-Options"] == "DENY"
     assert "Content-Security-Policy" in res.headers
@@ -100,3 +103,16 @@ def test_auth_signup_login_and_rbac(client) -> None:
     )
     assert good_login.status_code == 200
     assert good_login.json()["user"]["role"] == "viewer"
+    assert "tf_refresh" in good_login.cookies
+
+    # Refresh token rotation via httpOnly cookie issues a new access token
+    refresh_res = client.post("/api/v1/auth/refresh")
+    assert refresh_res.status_code == 200
+    assert refresh_res.json()["user"]["email"] == "eng@example.com"
+    assert refresh_res.json()["access_token"]
+
+    # Logout clears httpOnly cookie so subsequent refresh fails with 401
+    logout_res = client.post("/api/v1/auth/logout")
+    assert logout_res.status_code == 204
+    expired_refresh = client.post("/api/v1/auth/refresh")
+    assert expired_refresh.status_code == 401

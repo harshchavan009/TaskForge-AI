@@ -10,7 +10,13 @@ import {
   PackageCheck,
   ShieldAlert,
 } from "lucide-react";
-import { apiFetch, getStoredToken, humanizeApiError, notifyUnauthorized } from "../lib/api";
+import {
+  apiFetch,
+  getStoredToken,
+  humanizeApiError,
+  notifyUnauthorized,
+  refreshAccessToken,
+} from "../lib/api";
 import type { ExportPreview, TaskExportRecord, TaskRecord } from "../types/api";
 import {
   Badge,
@@ -110,9 +116,19 @@ export function ExportPage() {
     setExportError(null);
     try {
       const token = getStoredToken();
-      const response = await fetch(`/api/v1/exports/${exportId}/download`, {
+      let response = await fetch(`/api/v1/exports/${exportId}/download`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "same-origin",
       });
+      if (response.status === 401) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed?.access_token) {
+          response = await fetch(`/api/v1/exports/${exportId}/download`, {
+            headers: { Authorization: `Bearer ${refreshed.access_token}` },
+            credentials: "same-origin",
+          });
+        }
+      }
       if (response.status === 401) {
         notifyUnauthorized();
         return;

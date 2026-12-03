@@ -1,3 +1,4 @@
+import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -27,7 +28,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
+    )
 
     bootstrap_admin_email: str = "admin@taskforge.local"
     bootstrap_admin_password: str = ""
@@ -53,8 +56,8 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
 
-    rate_limit_requests_per_minute: int = 120
-    auth_rate_limit_per_minute: int = 20
+    rate_limit_requests_per_minute: int = 600
+    auth_rate_limit_per_minute: int = 60
 
     sandbox_cpu_limit: float = 1.0
     sandbox_memory_limit: str = "1g"
@@ -74,6 +77,29 @@ class Settings(BaseSettings):
         if info.data.get("app_env") == "production" and "change-me" in value:
             raise ValueError("SECRET_KEY must be changed in production")
         return value
+
+    @property
+    def jwt_signing_key(self) -> str:
+        """
+        Use explicit SECRET_KEY when configured; in local development without .env,
+        persist a stable random key under STORAGE_ROOT so tokens survive reloads.
+        """
+        default_prefix = "dev-only-insecure-change-me"
+        if not self.secret_key.startswith(default_prefix):
+            return self.secret_key
+        key_file = self.resolved_storage_root / ".dev_jwt_secret"
+        try:
+            key_file.parent.mkdir(parents=True, exist_ok=True)
+            if key_file.exists():
+                existing = key_file.read_text(encoding="utf-8").strip()
+                if len(existing) >= 32:
+                    return existing
+            generated = secrets.token_urlsafe(48)
+            key_file.write_text(generated, encoding="utf-8")
+            key_file.chmod(0o600)
+            return generated
+        except OSError:
+            return self.secret_key
 
     @property
     def cors_origin_list(self) -> list[str]:

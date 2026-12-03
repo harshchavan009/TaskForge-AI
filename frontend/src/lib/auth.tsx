@@ -3,6 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   apiFetch,
   getStoredToken,
+  hasSessionHint,
+  refreshAccessToken,
+  setSessionHint,
   setStoredToken,
   subscribeUnauthorized,
 } from "./api";
@@ -24,7 +27,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(Boolean(getStoredToken()));
+  const [loading, setLoading] = useState<boolean>(true);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   const handleExpired = useCallback(() => {
@@ -39,18 +42,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [handleExpired]);
 
   useEffect(() => {
-    const token = getStoredToken();
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-    apiFetch<User>("/auth/me")
-      .then((me) => setUser(me))
-      .catch(() => {
-        setStoredToken(null);
-        setUser(null);
-      })
-      .finally(() => setLoading(false));
+    let active = true;
+    const bootstrap = async () => {
+      try {
+        if (getStoredToken()) {
+          const me = await apiFetch<User>("/auth/me");
+          if (active) setUser(me);
+          return;
+        }
+        if (!hasSessionHint()) {
+          if (active) setUser(null);
+          return;
+        }
+        const refreshed = await refreshAccessToken();
+        if (refreshed?.user && active) {
+          setUser(refreshed.user);
+        } else {
+          setSessionHint(false);
+          if (active) setUser(null);
+        }
+      } catch {
+        if (active) {
+          setStoredToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    bootstrap();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email: string, password: string) => {
@@ -59,6 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ email, password }),
     });
     setStoredToken(res.access_token);
+    setSessionHint(true);
     setUser(res.user);
     setSessionNotice(null);
   };
@@ -69,12 +93,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ email, full_name: fullName, password }),
     });
     setStoredToken(res.access_token);
+    setSessionHint(true);
     setUser(res.user);
     setSessionNotice(null);
   };
 
   const logout = () => {
+    apiFetch<void>("/auth/logout", { method: "POST" }).catch(() => {});
     setStoredToken(null);
+    setSessionHint(false);
     setUser(null);
     setSessionNotice(null);
     queryClient.clear();

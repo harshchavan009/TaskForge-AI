@@ -19,3 +19,7 @@ class HealthResponse(BaseModel):
     app_name: str
     environment: str
     database_ok: bool
+    version: str = Field(default="0.1.0")
+    sandbox_available: bool = False
+    sandbox_isolation: str = Field(default="docker_unavailable")
+    snapshot_mode_verified: bool = True

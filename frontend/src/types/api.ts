@@ -5,6 +5,10 @@ export interface HealthResponse {
   app_name: string;
   environment: string;
   database_ok: boolean;
+  version?: string;
+  sandbox_available?: boolean;
+  sandbox_isolation?: string;
+  snapshot_mode_verified?: boolean;
 }
 
 export interface User {

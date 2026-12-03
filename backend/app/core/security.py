@@ -53,7 +53,27 @@ def create_access_token(
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
     }
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
+    return jwt.encode(payload, settings.jwt_signing_key, algorithm=settings.jwt_algorithm)
+
+
+def create_refresh_token(
+    subject: str,
+    role: str,
+    expires_delta: timedelta | None = None,
+) -> str:
+    """Create a signed JWT refresh token for httpOnly cookie rotation."""
+    settings = get_settings()
+    now = datetime.now(UTC)
+    expire = now + (expires_delta or timedelta(days=7))
+    payload = {
+        "sub": subject,
+        "role": role,
+        "type": "refresh",
+        "jti": str(uuid.uuid4()),
+        "iat": int(now.timestamp()),
+        "exp": int(expire.timestamp()),
+    }
+    return jwt.encode(payload, settings.jwt_signing_key, algorithm=settings.jwt_algorithm)
 
 
 def decode_access_token(token: str) -> dict:
@@ -62,7 +82,7 @@ def decode_access_token(token: str) -> dict:
     try:
         payload = jwt.decode(
             token,
-            settings.secret_key,
+            settings.jwt_signing_key,
             algorithms=[settings.jwt_algorithm],
             options={"require": ["sub", "role", "exp", "iat", "type"]},
         )
@@ -70,5 +90,23 @@ def decode_access_token(token: str) -> dict:
         raise ValueError("Invalid or expired authentication token") from exc
 
     if payload.get("type") != "access":
+        raise ValueError("Invalid token type")
+    return payload
+
+
+def decode_refresh_token(token: str) -> dict:
+    """Decode and validate a JWT refresh token from httpOnly cookie."""
+    settings = get_settings()
+    try:
+        payload = jwt.decode(
+            token,
+            settings.jwt_signing_key,
+            algorithms=[settings.jwt_algorithm],
+            options={"require": ["sub", "role", "exp", "iat", "type"]},
+        )
+    except InvalidTokenError as exc:
+        raise ValueError("Session expired") from exc
+
+    if payload.get("type") != "refresh":
         raise ValueError("Invalid token type")
     return payload

@@ -464,7 +464,12 @@ export function AppShell() {
                   <span className="text-border-strong">|</span>
                   {health ? (
                     <span className="text-ink-secondary">
-                      {health.environment} | DB {health.database_ok ? "OK" : "Down"}
+                      {health.environment}
+                      {health.version ? ` v${health.version}` : ""} | DB{" "}
+                      {health.database_ok ? "OK" : "Down"}
+                      {typeof health.sandbox_available === "boolean"
+                        ? ` | Sandbox ${health.sandbox_available ? "OK" : "Standby"}`
+                        : ""}
                     </span>
                   ) : healthError ? (
                     <span className="text-ink-tertiary">Backend unreachable</span>

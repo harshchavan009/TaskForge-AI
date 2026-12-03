@@ -1,10 +1,18 @@
+import uuid
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.exceptions import ConflictError, NotFoundError, TaskForgeError
 from app.core.logging import get_logger
-from app.core.security import UserRole, create_access_token, hash_password, verify_password
+from app.core.security import (
+    UserRole,
+    create_access_token,
+    decode_refresh_token,
+    hash_password,
+    verify_password,
+)
 from app.db.models.user import User
 from app.schemas.auth import AuthTokenResponse, LoginRequest, RegisterRequest, UpdateUserRoleRequest, UserResponse
 
@@ -42,6 +50,33 @@ def register_user(db: Session, payload: RegisterRequest) -> AuthTokenResponse:
     )
 
 
+def refresh_user_session(db: Session, refresh_token: str | None) -> AuthTokenResponse:
+    """Validate httpOnly refresh token cookie and mint a fresh short-lived access token."""
+    if not refresh_token:
+        raise TaskForgeError("Session expired", status_code=401, code="session_expired")
+
+    try:
+        payload = decode_refresh_token(refresh_token)
+        user_id = uuid.UUID(str(payload["sub"]))
+    except (ValueError, KeyError, TypeError) as exc:
+        raise TaskForgeError("Session expired", status_code=401, code="session_expired") from exc
+
+    user = db.get(User, user_id)
+    if user is None:
+        raise TaskForgeError("Session expired", status_code=401, code="session_expired")
+    if not user.is_active:
+        raise TaskForgeError("Account is disabled", status_code=403, code="account_disabled")
+
+    settings = get_settings()
+    token = create_access_token(subject=str(user.id), role=user.role)
+    logger.info("user_session_refreshed", user_id=str(user.id))
+    return AuthTokenResponse(
+        access_token=token,
+        expires_in_minutes=settings.access_token_expire_minutes,
+        user=UserResponse.model_validate(user),
+    )
+
+
 def authenticate_user(db: Session, payload: LoginRequest) -> AuthTokenResponse:
     """Authenticate an existing active user with email and password."""
     email = payload.email.lower().strip()
@@ -54,6 +89,33 @@ def authenticate_user(db: Session, payload: LoginRequest) -> AuthTokenResponse:
     settings = get_settings()
     token = create_access_token(subject=str(user.id), role=user.role)
     logger.info("user_authenticated", user_id=str(user.id))
+    return AuthTokenResponse(
+        access_token=token,
+        expires_in_minutes=settings.access_token_expire_minutes,
+        user=UserResponse.model_validate(user),
+    )
+
+
+def refresh_user_session(db: Session, refresh_token: str | None) -> AuthTokenResponse:
+    """Validate httpOnly refresh token cookie and mint a fresh short-lived access token."""
+    if not refresh_token:
+        raise TaskForgeError("Session expired", status_code=401, code="session_expired")
+
+    try:
+        payload = decode_refresh_token(refresh_token)
+        user_id = uuid.UUID(str(payload["sub"]))
+    except (ValueError, KeyError, TypeError) as exc:
+        raise TaskForgeError("Session expired", status_code=401, code="session_expired") from exc
+
+    user = db.get(User, user_id)
+    if user is None:
+        raise TaskForgeError("Session expired", status_code=401, code="session_expired")
+    if not user.is_active:
+        raise TaskForgeError("Account is disabled", status_code=403, code="account_disabled")
+
+    settings = get_settings()
+    token = create_access_token(subject=str(user.id), role=user.role)
+    logger.info("user_session_refreshed", user_id=str(user.id))
     return AuthTokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_expire_minutes,

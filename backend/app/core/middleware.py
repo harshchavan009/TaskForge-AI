@@ -27,8 +27,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "default-src 'self'; "
             "script-src 'self'; "
             "style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; "
-            "font-src 'self' data:; "
+            "img-src 'self' data: blob:; "
+            "font-src 'self'; "
+            "media-src 'self'; "
             "connect-src 'self'; "
             "frame-ancestors 'none'; "
             "base-uri 'self'; "
@@ -73,7 +74,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next) -> Response:
         settings = get_settings()
-        if request.url.path in {"/api/v1/health", "/health"}:
+        if request.method == "OPTIONS" or request.url.path in {"/api/v1/health", "/health"}:
             return await call_next(request)
 
         client_ip = request.client.host if request.client else "unknown"

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { getStoredToken, notifyUnauthorized } from "./api";
+import { getStoredToken, notifyUnauthorized, refreshAccessToken } from "./api";
 import { usePageVisible } from "./live";
 
 export type StreamConnectionState = "idle" | "live" | "reconnecting" | "offline";
@@ -118,7 +118,7 @@ export function useWorkflowSseStream<TLog, TStatus>({
       });
 
       try {
-        const res = await fetch(`/api/v1/workflows/${workflowId}/events`, {
+        let res = await fetch(`/api/v1/workflows/${workflowId}/events`, {
           headers: {
             Accept: "text/event-stream",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -126,6 +126,20 @@ export function useWorkflowSseStream<TLog, TStatus>({
           credentials: "same-origin",
           signal: activeController.signal,
         });
+
+        if (res.status === 401) {
+          const refreshed = await refreshAccessToken();
+          if (refreshed?.access_token) {
+            res = await fetch(`/api/v1/workflows/${workflowId}/events`, {
+              headers: {
+                Accept: "text/event-stream",
+                Authorization: `Bearer ${refreshed.access_token}`,
+              },
+              credentials: "same-origin",
+              signal: activeController.signal,
+            });
+          }
+        }
 
         if (res.status === 401) {
           notifyUnauthorized();
