@@ -34,11 +34,12 @@ import {
   Skeleton,
   StatusChip,
   Textarea,
+  Timestamp,
   useToast,
 } from "../components/ui";
 import { useVisibleRefetchInterval } from "../lib/live";
 import { useChartPalette } from "../lib/chartTheme";
-import { formatTimestamp, shortSha } from "../lib/utils";
+import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 
 export function BenchmarkPage() {
@@ -493,7 +494,7 @@ export function BenchmarkPage() {
                           {run.duration_seconds !== null ? `${run.duration_seconds.toFixed(2)}s` : "N/A"}
                         </td>
                         <td className="py-2.5 pr-4 text-ink-secondary">
-                          {formatTimestamp(run.created_at)}
+                          <Timestamp value={run.created_at} />
                         </td>
                         <td className="py-2.5">
                           {run.has_execution_log ? (

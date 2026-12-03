@@ -33,12 +33,13 @@ import {
   Select,
   Skeleton,
   StatusChip,
+  Timestamp,
   useToast,
 } from "../components/ui";
 import { FileTreeView } from "../components/explorer/FileTreeView";
 import { ModuleGraphView } from "../components/explorer/ModuleGraphView";
 import { useChartPalette } from "../lib/chartTheme";
-import { formatTimestamp, shortSha } from "../lib/utils";
+import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
 
@@ -313,7 +314,12 @@ export function ExplorerPage() {
               <Card>
                 <CardHeader
                   title="Architecture Summary"
-                  description={`Commit ${analysis.commit_sha.slice(0, 12)} analyzed ${formatTimestamp(analysis.created_at)}`}
+                  description={
+                    <>
+                      Commit {analysis.commit_sha.slice(0, 12)} analyzed{" "}
+                      <Timestamp value={analysis.created_at} />
+                    </>
+                  }
                 />
                 <div className="space-y-4 p-5">
                   <p className="text-[14px] leading-[22px] text-ink-primary">

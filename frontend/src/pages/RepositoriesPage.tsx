@@ -24,9 +24,10 @@ import {
   Input,
   Skeleton,
   StatusChip,
+  Timestamp,
   useToast,
 } from "../components/ui";
-import { formatBytes, formatTimestamp, safeExternalHttpsUrl, shortSha } from "../lib/utils";
+import { formatBytes, safeExternalHttpsUrl, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
 
@@ -304,7 +305,7 @@ export function RepositoriesPage() {
                           {repo.default_branch ? <span>Branch: {repo.default_branch}</span> : null}
                           <span>{repo.file_count} files</span>
                           <span>{formatBytes(repo.size_bytes)}</span>
-                          <span>Added {formatTimestamp(repo.created_at)}</span>
+                          <Timestamp value={repo.created_at} prefix="Added " />
                         </div>
                       </div>
 

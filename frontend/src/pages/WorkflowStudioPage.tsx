@@ -35,9 +35,10 @@ import {
   Select,
   Skeleton,
   StatusChip,
+  Timestamp,
   useToast,
 } from "../components/ui";
-import { formatTimestamp, shortSha } from "../lib/utils";
+import { formatUtcIso, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
 import { useVisibleRefetchInterval } from "../lib/live";
@@ -264,7 +265,7 @@ export function WorkflowStudioPage() {
     const text = filteredLogs
       .map(
         (entry) =>
-          `[${new Date(entry.ts).toISOString()}] [${entry.stage}] [${entry.level}] ${entry.message}`,
+          `[${formatUtcIso(entry.ts)}] [${entry.stage}] [${entry.level}] ${entry.message}`,
       )
       .join("\n");
     try {
@@ -438,7 +439,7 @@ export function WorkflowStudioPage() {
                   <div className="mt-1.5 flex items-center justify-between text-[12px] text-ink-secondary">
                     <span>{wf.current_stage || "finished"}</span>
                     <span className="font-mono tabular-nums">
-                      {formatTimestamp(wf.created_at)}
+                      <Timestamp value={wf.created_at} />
                     </span>
                   </div>
                 </button>
@@ -578,11 +579,13 @@ export function WorkflowStudioPage() {
                           <div className="mt-2.5 flex items-center justify-between font-mono text-[11.5px] tabular-nums text-ink-secondary">
                             <span>Retries: {stage.retries}</span>
                             <span>
-                              {stage.completed_at
-                                ? formatTimestamp(stage.completed_at)
-                                : stage.started_at
-                                  ? `Started ${formatTimestamp(stage.started_at)}`
-                                  : "Waiting"}
+                              {stage.completed_at ? (
+                                <Timestamp value={stage.completed_at} />
+                              ) : stage.started_at ? (
+                                <Timestamp value={stage.started_at} prefix="Started " />
+                              ) : (
+                                "Waiting"
+                              )}
                             </span>
                           </div>
 
@@ -692,7 +695,7 @@ export function WorkflowStudioPage() {
                         filteredLogs.map((entry, idx) => (
                           <div key={`${entry.ts}-${idx}`} className="flex items-start gap-2.5">
                             <span className="shrink-0 tabular-nums text-ink-tertiary">
-                              {new Date(entry.ts).toLocaleTimeString()}
+                              <Timestamp value={entry.ts} mode="time" />
                             </span>
                             <Badge tone={entry.level === "error" ? "danger" : "info"}>
                               {entry.stage}

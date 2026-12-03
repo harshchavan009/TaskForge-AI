@@ -13,4 +13,6 @@ export type { SelectOption, SelectProps } from "./Select";
 export { Checkbox, Switch } from "./Checkbox";
 export { EmptyState, ErrorState, Skeleton } from "./EmptyState";
 export { ErrorBoundary } from "./ErrorBoundary";
+export { Timestamp } from "./Timestamp";
+export type { TimestampMode } from "./Timestamp";
 export { ToastProvider, useToast } from "./Toast";

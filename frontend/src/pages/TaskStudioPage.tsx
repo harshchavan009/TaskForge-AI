@@ -32,9 +32,10 @@ import {
   Skeleton,
   StatusChip,
   Textarea,
+  Timestamp,
   useToast,
 } from "../components/ui";
-import { formatTimestamp, shortSha } from "../lib/utils";
+import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
 
@@ -622,7 +623,12 @@ export function TaskStudioPage() {
                 <Card>
                   <CardHeader
                     title="Specification Editor & Review"
-                    description={`Commit ${shortSha(selectedTask.starting_commit_sha)} | Updated ${formatTimestamp(selectedTask.updated_at)}`}
+                    description={
+                      <>
+                        Commit {shortSha(selectedTask.starting_commit_sha)} | Updated{" "}
+                        <Timestamp value={selectedTask.updated_at} />
+                      </>
+                    }
                     action={<StatusChip status={selectedTask.status} />}
                   />
                   <div className="space-y-4 p-4">

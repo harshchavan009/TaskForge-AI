@@ -32,6 +32,14 @@ export function parseApiTimestamp(iso: string | number | Date | null | undefined
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+/**
+ * Returns normalized epoch milliseconds for sorting/comparing timestamps safely.
+ */
+export function toEpochMs(iso: string | number | Date | null | undefined): number {
+  const date = parseApiTimestamp(iso);
+  return date ? date.getTime() : 0;
+}
+
 const LOCAL_SHORT_FORMATTER = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
   month: "short",
@@ -96,11 +104,6 @@ export function formatRelativeAge(
   if (diffDay < 7) return `${diffDay}d ago`;
   return formatLocalShort(date);
 }
-
-/**
- * Alias retained for Stage 3 cleanup sweep.
- */
-export const formatTimestamp = formatLocalShort;
 
 /**
  * Validates outbound repository links returned from API responses, blocking

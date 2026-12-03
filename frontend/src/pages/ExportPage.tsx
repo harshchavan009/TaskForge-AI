@@ -29,9 +29,10 @@ import {
   Select,
   Skeleton,
   StatusChip,
+  Timestamp,
   useToast,
 } from "../components/ui";
-import { formatBytes, formatTimestamp, shortSha } from "../lib/utils";
+import { formatBytes, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 
 export function ExportPage() {
@@ -397,7 +398,7 @@ export function ExportPage() {
                         <StatusChip status={item.package_valid ? "ready" : "failed"} />
                       </td>
                       <td className="py-2.5 pr-4 text-ink-secondary">
-                        {formatTimestamp(item.created_at)}
+                        <Timestamp value={item.created_at} />
                       </td>
                       <td className="py-2.5">
                         <Button

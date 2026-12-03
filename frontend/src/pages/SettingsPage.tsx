@@ -15,9 +15,9 @@ import {
   Select,
   Skeleton,
   Switch,
+  Timestamp,
   useToast,
 } from "../components/ui";
-import { formatTimestamp } from "../lib/utils";
 
 export function SettingsPage() {
   const { user } = useAuth();
@@ -97,7 +97,7 @@ export function SettingsPage() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 font-mono text-[12px] text-ink-tertiary">
                 <span>Status: {user.is_active ? "Active" : "Disabled"}</span>
-                <span>Joined {formatTimestamp(user.created_at)}</span>
+                <Timestamp value={user.created_at} prefix="Joined " />
               </div>
             </div>
           ) : null}
@@ -238,7 +238,7 @@ export function SettingsPage() {
                           {member.email}
                         </td>
                         <td className="py-3 pr-4 font-mono text-[12px] text-ink-tertiary">
-                          {formatTimestamp(member.created_at)}
+                          <Timestamp value={member.created_at} />
                         </td>
                         <td className="w-40 py-2">
                           <Select

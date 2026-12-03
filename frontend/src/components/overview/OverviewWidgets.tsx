@@ -1,38 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, Clock, Lock, type LucideIcon } from "lucide-react";
-import { Badge, Button, Card, EmptyState } from "../ui";
-import { usePageVisible } from "../../lib/live";
-
-export function useTickingClock(intervalMs = 5000): number {
-  const visible = usePageVisible();
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!visible) return;
-    setNowMs(Date.now());
-    const id = window.setInterval(() => setNowMs(Date.now()), intervalMs);
-    return () => window.clearInterval(id);
-  }, [intervalMs, visible]);
-
-  return nowMs;
-}
-
-export function formatRelativeAge(iso: string | null | undefined, nowMs: number): string {
-  if (!iso) return "unknown";
-  const parsed = Date.parse(iso);
-  if (Number.isNaN(parsed)) return iso;
-  const diffSec = Math.max(0, Math.floor((nowMs - parsed) / 1000));
-  if (diffSec < 10) return "just now";
-  if (diffSec < 60) return `${diffSec}s ago`;
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 7) return `${diffDay}d ago`;
-  return new Date(parsed).toLocaleDateString();
-}
+import { Badge, Button, Card, EmptyState, Timestamp } from "../ui";
 
 export function useCountUp(target: number): { displayValue: number; delta: number | null } {
   const [displayValue, setDisplayValue] = useState(target);
@@ -324,7 +293,9 @@ export function LiveActivityFeed({
             <p className="truncate font-mono text-[12px] text-ink-secondary">{item.detail}</p>
           </div>
           <div className="shrink-0 text-right font-mono text-[11.5px] tabular-nums text-ink-tertiary">
-            <div>{formatRelativeAge(item.timestamp, nowMs)}</div>
+            <div>
+              <Timestamp value={item.timestamp} mode="relative" nowMs={nowMs} />
+            </div>
             {item.route ? (
               <Link to={item.route} className="text-ember-text hover:underline">
                 View

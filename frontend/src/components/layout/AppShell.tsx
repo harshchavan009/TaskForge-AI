@@ -31,8 +31,8 @@ import { apiFetch } from "../../lib/api";
 import { useVisibleRefetchInterval } from "../../lib/live";
 import { useStreamStatus } from "../../lib/stream";
 import type { Repository, WorkflowRun } from "../../types/api";
-import { formatLocalShort, shortSha } from "../../lib/utils";
-import { Badge, Button, Select } from "../ui";
+import { shortSha } from "../../lib/utils";
+import { Badge, Button, Select, Timestamp } from "../ui";
 import { AmbientBackground } from "../three/AmbientBackground";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
@@ -681,7 +681,7 @@ export function AppShell() {
                       <div className="flex justify-between gap-2">
                         <dt className="text-ink-tertiary">Last Event</dt>
                         <dd className="text-ink-secondary">
-                          {formatLocalShort(new Date(streamStatus.lastEventAt).toISOString())}
+                          <Timestamp value={streamStatus.lastEventAt} />
                         </dd>
                       </div>
                     ) : null}

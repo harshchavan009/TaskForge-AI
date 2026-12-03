@@ -24,10 +24,11 @@ import {
   Skeleton,
   StatusChip,
   Textarea,
+  Timestamp,
   useToast,
 } from "../components/ui";
 import { UnifiedDiffViewer } from "../components/diff/UnifiedDiffViewer";
-import { formatTimestamp, shortSha } from "../lib/utils";
+import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 
 export function ImplementationPage() {
@@ -363,7 +364,12 @@ export function ImplementationPage() {
             <Card className="lg:col-span-2">
               <CardHeader
                 title="Implementation Summary"
-                description={`Pinned commit ${shortSha(selectedTask.starting_commit_sha)} | Created ${formatTimestamp(latestImpl.created_at)}`}
+                description={
+                  <>
+                    Pinned commit {shortSha(selectedTask.starting_commit_sha)} | Created{" "}
+                    <Timestamp value={latestImpl.created_at} />
+                  </>
+                }
                 action={<StatusChip status={selectedTask.status} />}
               />
               <div className="space-y-4 p-5">

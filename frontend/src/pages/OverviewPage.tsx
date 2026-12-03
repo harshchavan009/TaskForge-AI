@@ -20,7 +20,6 @@ import {
   YAxis,
 } from "recharts";
 import { apiFetch, humanizeApiError } from "../lib/api";
-import { useVisibleRefetchInterval } from "../lib/live";
 import type {
   DashboardSummary,
   Repository,
@@ -43,10 +42,11 @@ import {
   type ChecklistStep,
   GuidedChecklist,
   LiveActivityFeed,
-  useTickingClock,
 } from "../components/overview/OverviewWidgets";
+import { Timestamp } from "../components/ui";
 import { useChartPalette } from "../lib/chartTheme";
-import { formatTimestamp, shortSha } from "../lib/utils";
+import { useTickingClock, useVisibleRefetchInterval } from "../lib/live";
+import { shortSha, toEpochMs } from "../lib/utils";
 
 function isRepoAnalyzed(repo: Repository): boolean {
   const meta = repo.detected_metadata || {};
@@ -107,11 +107,11 @@ export function OverviewPage() {
 
   const sparklines = useMemo(() => {
     const repoPoints = [...(repositories || [])]
-      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+      .sort((a, b) => toEpochMs(a.created_at) - toEpochMs(b.created_at))
       .map((_, idx) => idx + 1);
 
     const taskPoints = [...(tasks || [])]
-      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+      .sort((a, b) => toEpochMs(a.created_at) - toEpochMs(b.created_at))
       .map((_, idx) => idx + 1);
 
     const validationPoints = [...(data?.validation_history || [])]
@@ -119,7 +119,7 @@ export function OverviewPage() {
       .map((v) => Math.max(0.1, Number((v.duration_seconds ?? 0).toFixed(2))));
 
     const workflowPoints = [...(workflows || [])]
-      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+      .sort((a, b) => toEpochMs(a.created_at) - toEpochMs(b.created_at))
       .map((wf) => {
         if (!wf.stages?.length) return 0;
         const done = wf.stages.filter((s) => s.status === "completed").length;
@@ -288,7 +288,7 @@ export function OverviewPage() {
     });
 
     return items
-      .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+      .sort((a, b) => toEpochMs(b.timestamp) - toEpochMs(a.timestamp))
       .slice(0, 10);
   }, [repositories, data, tasks, exportsList]);
 
@@ -527,7 +527,7 @@ export function OverviewPage() {
                         {run.duration_seconds !== null
                           ? `${run.duration_seconds.toFixed(1)}s`
                           : "Pending"}{" "}
-                        | {formatTimestamp(run.created_at)}
+                        | <Timestamp value={run.created_at} />
                       </p>
                     </div>
                     <StatusChip status={run.overall_state} />

@@ -32,11 +32,12 @@ import {
   Select,
   Skeleton,
   StatusChip,
+  Timestamp,
   useToast,
 } from "../components/ui";
 import { useVisibleRefetchInterval } from "../lib/live";
 import { useChartPalette } from "../lib/chartTheme";
-import { formatTimestamp, shortSha } from "../lib/utils";
+import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 
 function StageResultCard({
@@ -372,7 +373,7 @@ export function ValidationPage() {
                     : "border-border bg-surface-1 text-ink-secondary hover:text-ink-primary"
                 }`}
               >
-                <span>{formatTimestamp(run.created_at)}</span>
+                <Timestamp value={run.created_at} />
                 <StatusChip status={run.overall_state} />
               </button>
             ))}
