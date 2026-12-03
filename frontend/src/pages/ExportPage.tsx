@@ -17,6 +17,7 @@ import {
   Button,
   Card,
   CardHeader,
+  CopyButton,
   EmptyState,
   ErrorState,
   Select,
@@ -149,12 +150,12 @@ export function ExportPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
             Task Export Center
           </h1>
-          <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
             Inspect package contents, validate completeness against the task interface adapter, and
             download reproducible ZIP archives.
           </p>
@@ -188,7 +189,7 @@ export function ExportPage() {
             </Button>
           ) : null}
         </div>
-      </div>
+      </Card>
 
       {/* Explicit Adapter Notice (truthfulness requirement) */}
       <div className="flex items-start gap-2.5 rounded-[8px] border border-tungsten/35 bg-tungsten-soft p-3.5 text-[13px] leading-[20px] text-ink-primary">
@@ -367,7 +368,14 @@ export function ExportPage() {
                         {item.adapter_name} ({item.adapter_version})
                       </td>
                       <td className="py-2.5 pr-4 text-ink-tertiary">
-                        {item.checksum_sha256 ? `${item.checksum_sha256.slice(0, 16)}...` : "N/A"}
+                        {item.checksum_sha256 ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <span>{`${item.checksum_sha256.slice(0, 16)}...`}</span>
+                            <CopyButton value={item.checksum_sha256} label="Copy SHA-256" />
+                          </div>
+                        ) : (
+                          "N/A"
+                        )}
                       </td>
                       <td className="py-2.5 pr-4">
                         <StatusChip status={item.package_valid ? "ready" : "failed"} />

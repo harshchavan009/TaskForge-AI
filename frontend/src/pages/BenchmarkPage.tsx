@@ -180,15 +180,15 @@ export function BenchmarkPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <Card className="px-6 py-5">
         <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
           Benchmarking Workspace
         </h1>
-        <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+        <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
           Evaluate external coding agents against validated tasks inside the isolated sandbox and
           compare real pass rates, latency, and failure categories.
         </p>
-      </div>
+      </Card>
 
       {canMutate ? (
         <Card>

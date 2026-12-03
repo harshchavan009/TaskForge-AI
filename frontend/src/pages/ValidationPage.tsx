@@ -256,12 +256,12 @@ export function ValidationPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
             Testing and Validation Center
           </h1>
-          <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
             Execute baseline, feature, and regression test suites inside an isolated Docker sandbox
             (non-root, network disabled).
           </p>
@@ -307,7 +307,7 @@ export function ValidationPage() {
             </>
           ) : null}
         </div>
-      </div>
+      </Card>
 
       {valError ? (
         <div

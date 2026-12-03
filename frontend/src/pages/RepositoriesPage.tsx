@@ -18,6 +18,7 @@ import {
   Button,
   Card,
   CardHeader,
+  CopyButton,
   EmptyState,
   ErrorState,
   Input,
@@ -28,6 +29,36 @@ import {
 import { formatBytes, formatTimestamp, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
+
+const LANGUAGE_BAR_COLORS = ["#E8863A", "#8FA3B8", "#4FB89A", "#E3B341", "#6C7A89"];
+
+function validateGithubHttpsUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return "Enter a valid URL starting with https://github.com/<owner>/<repo>.";
+  }
+  if (parsed.protocol !== "https:") {
+    return "Only HTTPS URLs are accepted (no ssh:// or http://).";
+  }
+  if (parsed.username || parsed.password) {
+    return "Embedded credentials in repository URLs are not allowed.";
+  }
+  if (parsed.hostname.toLowerCase() !== "github.com") {
+    return "Host must be public github.com.";
+  }
+  if (parsed.search || parsed.hash) {
+    return "Remove query parameters or URL fragments from the repository URL.";
+  }
+  const parts = parsed.pathname.replace(/\.git$/i, "").split("/").filter(Boolean);
+  if (parts.length !== 2 || !/^[A-Za-z0-9_.-]+$/.test(parts[0]) || !/^[A-Za-z0-9_.-]+$/.test(parts[1])) {
+    return "Use exact format https://github.com/<owner>/<repo>.";
+  }
+  return null;
+}
 
 export function RepositoriesPage() {
   const { user } = useAuth();
@@ -93,8 +124,14 @@ export function RepositoriesPage() {
     },
   });
 
+  const inlineUrlError = validateGithubHttpsUrl(githubUrl);
+
   const handleIngest = (event: React.FormEvent) => {
     event.preventDefault();
+    if (inlineUrlError) {
+      setFormError(inlineUrlError);
+      return;
+    }
     setFormError(null);
     ingestMutation.mutate({
       github_url: githubUrl.trim(),
@@ -104,15 +141,15 @@ export function RepositoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <Card className="px-6 py-5">
         <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
           Repository Workspace
         </h1>
-        <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+        <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
           Connect public HTTPS GitHub repositories. TaskForge clones into an immutable snapshot and
           pins the exact commit SHA.
         </p>
-      </div>
+      </Card>
 
       {canMutate ? (
         <Card>
@@ -144,10 +181,23 @@ export function RepositoriesPage() {
                   type="url"
                   required
                   value={githubUrl}
-                  onChange={(e) => setGithubUrl(e.target.value)}
+                  onChange={(e) => {
+                    setGithubUrl(e.target.value);
+                    if (formError) setFormError(null);
+                  }}
                   placeholder="https://github.com/pallets/flask"
                   className="font-mono"
+                  aria-invalid={Boolean(inlineUrlError)}
                 />
+                {inlineUrlError ? (
+                  <p role="status" className="mt-1.5 font-mono text-[11.5px] text-danger">
+                    {inlineUrlError}
+                  </p>
+                ) : (
+                  <p className="mt-1.5 font-mono text-[11.5px] text-ink-tertiary">
+                    Format: https://github.com/&lt;owner&gt;/&lt;repo&gt;
+                  </p>
+                )}
               </div>
 
               <div>
@@ -169,7 +219,10 @@ export function RepositoriesPage() {
             </div>
 
             <div className="flex items-center justify-end">
-              <Button type="submit" disabled={ingestMutation.isPending}>
+              <Button
+                type="submit"
+                disabled={ingestMutation.isPending || Boolean(inlineUrlError) || !githubUrl.trim()}
+              >
                 <Plus className="h-4 w-4" strokeWidth={1.5} />
                 <span>
                   {ingestMutation.isPending ? "Cloning Snapshot..." : "Clone and Capture SHA"}
@@ -207,8 +260,11 @@ export function RepositoriesPage() {
           ) : (
             <div className="space-y-3">
               {repositories.map((repo) => {
-                const topLanguages = Object.entries(repo.languages).slice(0, 4);
+                const langEntries = Object.entries(repo.languages || {}).sort((a, b) => b[1] - a[1]);
+                const totalLangFiles = langEntries.reduce((sum, [, count]) => sum + count, 0);
+                const topLanguages = langEntries.slice(0, 5);
                 const manifests = repo.detected_metadata?.manifests || [];
+                const isCloning = repo.status === "pending" || repo.status === "cloning";
                 return (
                   <div
                     key={repo.id}
@@ -224,7 +280,7 @@ export function RepositoriesPage() {
                           <a
                             href={repo.github_url}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-[13px] text-tungsten hover:underline"
                           >
                             <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -232,10 +288,15 @@ export function RepositoriesPage() {
                           </a>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-4 font-mono text-[12px] tabular-nums text-ink-secondary">
+                        <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] tabular-nums text-ink-secondary">
                           <span className="inline-flex items-center gap-1.5">
                             <GitCommitHorizontal className="h-3.5 w-3.5 text-ember-text" strokeWidth={1.5} />
-                            SHA: {repo.resolved_commit_sha ? shortSha(repo.resolved_commit_sha) : "unresolved"}
+                            <span>
+                              SHA: {repo.resolved_commit_sha ? shortSha(repo.resolved_commit_sha) : "resolving"}
+                            </span>
+                            {repo.resolved_commit_sha ? (
+                              <CopyButton value={repo.resolved_commit_sha} label="Copy SHA" />
+                            ) : null}
                           </span>
                           {repo.default_branch ? <span>Branch: {repo.default_branch}</span> : null}
                           <span>{repo.file_count} files</span>
@@ -272,6 +333,22 @@ export function RepositoriesPage() {
                       </div>
                     </div>
 
+                    {isCloning ? (
+                      <div className="mt-3 space-y-1.5 rounded-[6px] border border-ember/35 bg-ember-soft/35 p-3">
+                        <div className="flex items-center justify-between font-mono text-[11.5px] text-ember-text">
+                          <span>
+                            {repo.status === "pending"
+                              ? "Queued for snapshot ingestion..."
+                              : "Cloning repository and pinning immutable commit SHA..."}
+                          </span>
+                          <span className="uppercase">{repo.status}</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-canvas">
+                          <div className="h-full w-1/2 bg-ember animate-forge-pulse" />
+                        </div>
+                      </div>
+                    ) : null}
+
                     {repo.error_message ? (
                       <div className="mt-3 flex items-start gap-2 rounded-[6px] border border-danger/40 bg-danger-soft px-3 py-2 text-[13px] text-ink-primary">
                         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" strokeWidth={1.5} />
@@ -279,15 +356,45 @@ export function RepositoriesPage() {
                       </div>
                     ) : null}
 
+                    {topLanguages.length > 0 && totalLangFiles > 0 ? (
+                      <div className="mt-3 space-y-2 border-t border-border pt-3">
+                        <div
+                          className="flex h-2 w-full overflow-hidden rounded-[4px] bg-canvas"
+                          aria-label="Language breakdown bar"
+                        >
+                          {topLanguages.map(([lang, count], idx) => (
+                            <div
+                              key={lang}
+                              style={{
+                                width: `${Math.max(3, (count / totalLangFiles) * 100)}%`,
+                                backgroundColor: LANGUAGE_BAR_COLORS[idx % LANGUAGE_BAR_COLORS.length],
+                              }}
+                              title={`${lang}: ${((count / totalLangFiles) * 100).toFixed(1)}% (${count} files)`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+
                     {topLanguages.length > 0 ||
                     manifests.length > 0 ||
                     (repo.detected_metadata?.frameworks?.length ?? 0) > 0 ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                        {topLanguages.map(([lang, count]) => (
-                          <Badge key={lang} tone="neutral">
-                            {lang}: {count}
-                          </Badge>
-                        ))}
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        {topLanguages.map(([lang, count], idx) => {
+                          const pct = totalLangFiles > 0 ? Math.round((count / totalLangFiles) * 100) : 0;
+                          return (
+                            <Badge key={lang} tone="neutral">
+                              <span
+                                className="mr-1.5 inline-block h-2 w-2 rounded-[2px]"
+                                style={{
+                                  backgroundColor: LANGUAGE_BAR_COLORS[idx % LANGUAGE_BAR_COLORS.length],
+                                }}
+                                aria-hidden="true"
+                              />
+                              {lang}: {count} ({pct}%)
+                            </Badge>
+                          );
+                        })}
                         {(repo.detected_metadata?.frameworks || []).map((fw) => (
                           <Badge key={fw} tone="success">
                             {fw}

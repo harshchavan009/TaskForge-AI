@@ -268,12 +268,12 @@ export function TaskStudioPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
             Task Generation Studio
           </h1>
-          <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
             Discover codebase opportunities, configure task constraints, review specifications, and
             verify uniqueness.
           </p>
@@ -307,7 +307,7 @@ export function TaskStudioPage() {
             </Button>
           ) : null}
         </div>
-      </div>
+      </Card>
 
       {studioError ? (
         <div

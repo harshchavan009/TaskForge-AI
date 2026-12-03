@@ -3,12 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   AlertCircle,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
+  Copy,
+  Pause,
   Play,
   RotateCcw,
+  Search,
   ShieldAlert,
   TerminalSquare,
   XCircle,
@@ -66,6 +70,9 @@ export function WorkflowStudioPage() {
   const [liveLogs, setLiveLogs] = useState<WorkflowLogEntry[] | null>(null);
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [logsExpanded, setLogsExpanded] = useState(true);
+  const [logSearch, setLogSearch] = useState("");
+  const [scrollPaused, setScrollPaused] = useState(false);
+  const [copiedLogs, setCopiedLogs] = useState(false);
   const [wfError, setWfError] = useState<string | null>(null);
   const logViewportRef = useRef<HTMLDivElement>(null);
 
@@ -236,11 +243,39 @@ export function WorkflowStudioPage() {
   const displayedLogs = liveLogs || activeWorkflow?.logs || [];
   const displayedStatus = liveStatus || activeWorkflow?.status || "queued";
 
+  const filteredLogs = useMemo(() => {
+    const q = logSearch.trim().toLowerCase();
+    if (!q) return displayedLogs;
+    return displayedLogs.filter(
+      (entry) =>
+        entry.message.toLowerCase().includes(q) ||
+        entry.stage.toLowerCase().includes(q) ||
+        entry.level.toLowerCase().includes(q),
+    );
+  }, [displayedLogs, logSearch]);
+
   useEffect(() => {
-    if (logsExpanded && logViewportRef.current) {
+    if (logsExpanded && !scrollPaused && logViewportRef.current) {
       logViewportRef.current.scrollTop = logViewportRef.current.scrollHeight;
     }
-  }, [displayedLogs.length, logsExpanded]);
+  }, [displayedLogs.length, logsExpanded, scrollPaused]);
+
+  const handleCopyLogs = async () => {
+    const text = filteredLogs
+      .map(
+        (entry) =>
+          `[${new Date(entry.ts).toISOString()}] [${entry.stage}] [${entry.level}] ${entry.message}`,
+      )
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedLogs(true);
+      toast.success("Logs copied", `${filteredLogs.length} log line(s) copied to clipboard.`);
+      window.setTimeout(() => setCopiedLogs(false), 1800);
+    } catch {
+      toast.error("Copy failed", "Clipboard access was blocked by the browser.");
+    }
+  };
 
   const repoOptions = readyRepos.map((r) => ({
     value: r.id,
@@ -262,17 +297,17 @@ export function WorkflowStudioPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
             Agent Workflow Studio
           </h1>
-          <p className="mt-1 text-[14px] leading-[22px] text-ink-secondary">
+          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
             Stateful LangGraph pipeline execution with bounded retries, real token tracking, and
             live Server-Sent Events log streaming.
           </p>
         </div>
-      </div>
+      </Card>
 
       {canMutate ? (
         <Card>
@@ -416,7 +451,14 @@ export function WorkflowStudioPage() {
               <Card>
                 <CardHeader
                   title={`Pipeline Rail (${activeWorkflow.id.slice(0, 8)})`}
-                  description={`Tokens: ${activeWorkflow.token_usage?.total_tokens ?? 0} total`}
+                  description={
+                    activeWorkflow.token_usage &&
+                    (activeWorkflow.token_usage.total_tokens ||
+                      activeWorkflow.token_usage.prompt_tokens ||
+                      activeWorkflow.token_usage.completion_tokens)
+                      ? `Tokens: ${activeWorkflow.token_usage.total_tokens ?? 0} total (${activeWorkflow.token_usage.prompt_tokens ?? 0} prompt / ${activeWorkflow.token_usage.completion_tokens ?? 0} completion)`
+                      : "Token usage: awaiting LLM stage telemetry"
+                  }
                   action={
                     <div className="flex items-center gap-2">
                       <StatusChip status={displayedStatus} />
@@ -435,13 +477,21 @@ export function WorkflowStudioPage() {
                   }
                 />
 
-                {/* Depth-styled pipeline rail synced to live SSE stage states */}
-                <div className="relative p-5">
+                {/* 3D-depth perspective pipeline rail synced to live SSE stage states */}
+                <div className="relative p-5 [perspective:1200px]">
                   <div
                     className="pointer-events-none absolute inset-x-8 top-10 hidden h-[2px] bg-border sm:block"
                     aria-hidden="true"
                   />
-                  <div className="relative z-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {displayedStages.some((s) => canonicalStageLabel(s.status) === "RUNNING") ? (
+                    <div
+                      className="pointer-events-none absolute inset-x-8 top-10 hidden h-[2px] overflow-hidden sm:block"
+                      aria-hidden="true"
+                    >
+                      <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-ember to-transparent animate-forge-pulse" />
+                    </div>
+                  ) : null}
+                  <div className="relative z-10 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                     {displayedStages.map((stage, idx) => {
                       const label = canonicalStageLabel(stage.status);
                       const isRunning = label === "RUNNING";
@@ -452,16 +502,16 @@ export function WorkflowStudioPage() {
                       return (
                         <div
                           key={stage.name}
-                          className={`relative overflow-hidden rounded-[8px] border p-3.5 shadow-card transition-colors duration-150 ${
+                          className={`relative overflow-hidden rounded-[8px] border p-3.5 transition-all duration-150 ${
                             isRunning
-                              ? "border-ember bg-surface-3"
+                              ? "-translate-y-1 border-ember bg-surface-3/90 shadow-card-active"
                               : isPassed
-                                ? "border-verified/40 bg-surface-2"
+                                ? "border-verified/40 bg-surface-2/85 shadow-card"
                                 : isFailed
-                                  ? "border-danger/50 bg-danger-soft/40"
+                                  ? "border-danger/50 bg-danger-soft/45 shadow-card"
                                   : isBlocked
-                                    ? "border-warning/40 bg-warning-soft/30"
-                                    : "border-border bg-canvas"
+                                    ? "border-warning/40 bg-warning-soft/35 shadow-card"
+                                    : "border-border bg-canvas/80"
                           }`}
                         >
                           {/* Traveling copper pulse rail for RUNNING stages */}
@@ -548,53 +598,116 @@ export function WorkflowStudioPage() {
 
               <Card>
                 <CardHeader
-                  title={`Live SSE Execution Logs (${displayedLogs.length})`}
-                  description="Streaming real pipeline stage events"
+                  title={`Live SSE Execution Logs (${filteredLogs.length}${
+                    logSearch.trim() ? ` of ${displayedLogs.length}` : ""
+                  })`}
+                  description="Streaming pipeline stage events with auto-scroll pause lock and search"
                   action={
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setLogsExpanded((prev) => !prev)}
-                      aria-expanded={logsExpanded}
-                    >
-                      {logsExpanded ? (
-                        <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
-                      ) : (
-                        <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-                      )}
-                      <span>{logsExpanded ? "Collapse" : "Expand"}</span>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant={scrollPaused ? "secondary" : "ghost"}
+                        size="sm"
+                        onClick={() => setScrollPaused((p) => !p)}
+                        aria-pressed={scrollPaused}
+                      >
+                        {scrollPaused ? (
+                          <Play className="h-3.5 w-3.5 text-ember-text" strokeWidth={1.5} />
+                        ) : (
+                          <Pause className="h-3.5 w-3.5 text-verified" strokeWidth={1.5} />
+                        )}
+                        <span>{scrollPaused ? "Resume Scroll" : "Pause Scroll"}</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleCopyLogs}
+                        disabled={filteredLogs.length === 0}
+                      >
+                        {copiedLogs ? (
+                          <Check className="h-3.5 w-3.5 text-verified" strokeWidth={1.5} />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        )}
+                        <span>{copiedLogs ? "Copied" : "Copy"}</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setLogsExpanded((prev) => !prev)}
+                        aria-expanded={logsExpanded}
+                      >
+                        {logsExpanded ? (
+                          <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+                        )}
+                        <span>{logsExpanded ? "Collapse" : "Expand"}</span>
+                      </Button>
+                    </div>
                   }
                 />
                 {logsExpanded ? (
-                  <div
-                    ref={logViewportRef}
-                    className="max-h-80 space-y-2 overflow-y-auto bg-canvas p-4 font-mono text-[12.5px] leading-[20px]"
-                  >
-                    {displayedLogs.length === 0 ? (
-                      <div className="flex items-center gap-2 text-ink-secondary">
-                        <TerminalSquare className="h-4 w-4" strokeWidth={1.5} />
-                        <span>Waiting for log entries...</span>
-                      </div>
-                    ) : (
-                      displayedLogs.map((entry, idx) => (
-                        <div key={`${entry.ts}-${idx}`} className="flex items-start gap-2.5">
-                          <span className="shrink-0 tabular-nums text-ink-tertiary">
-                            {new Date(entry.ts).toLocaleTimeString()}
-                          </span>
-                          <Badge tone={entry.level === "error" ? "danger" : "info"}>
-                            {entry.stage}
-                          </Badge>
-                          <span
-                            className={
-                              entry.level === "error" ? "text-danger" : "text-ink-primary"
-                            }
-                          >
-                            {entry.message}
+                  <div>
+                    <div className="flex items-center gap-2 border-b border-border bg-surface-2/75 px-4 py-2">
+                      <Search className="h-3.5 w-3.5 text-ink-tertiary" strokeWidth={1.5} />
+                      <input
+                        type="text"
+                        value={logSearch}
+                        onChange={(e) => setLogSearch(e.target.value)}
+                        aria-label="Search execution logs"
+                        placeholder="Search logs by stage, level, or message..."
+                        className="w-full bg-transparent font-mono text-[12.5px] text-ink-primary placeholder:text-ink-tertiary focus:outline-none"
+                      />
+                      {logSearch ? (
+                        <button
+                          type="button"
+                          onClick={() => setLogSearch("")}
+                          className="font-mono text-[11px] text-ink-tertiary hover:text-ink-primary"
+                        >
+                          Clear
+                        </button>
+                      ) : null}
+                    </div>
+                    <div
+                      ref={logViewportRef}
+                      onScroll={(e) => {
+                        const el = e.currentTarget;
+                        const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 20;
+                        if (!atBottom && !scrollPaused) {
+                          setScrollPaused(true);
+                        }
+                      }}
+                      className="max-h-80 space-y-2 overflow-y-auto bg-canvas/90 p-4 font-mono text-[12.5px] leading-[20px]"
+                    >
+                      {filteredLogs.length === 0 ? (
+                        <div className="flex items-center gap-2 text-ink-secondary">
+                          <TerminalSquare className="h-4 w-4" strokeWidth={1.5} />
+                          <span>
+                            {logSearch.trim()
+                              ? "No log entries match your search filter."
+                              : "Waiting for log entries..."}
                           </span>
                         </div>
-                      ))
-                    )}
+                      ) : (
+                        filteredLogs.map((entry, idx) => (
+                          <div key={`${entry.ts}-${idx}`} className="flex items-start gap-2.5">
+                            <span className="shrink-0 tabular-nums text-ink-tertiary">
+                              {new Date(entry.ts).toLocaleTimeString()}
+                            </span>
+                            <Badge tone={entry.level === "error" ? "danger" : "info"}>
+                              {entry.stage}
+                            </Badge>
+                            <span
+                              className={
+                                entry.level === "error" ? "text-danger" : "text-ink-primary"
+                              }
+                            >
+                              {entry.message}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
                   </div>
                 ) : null}
               </Card>
