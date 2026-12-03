@@ -52,6 +52,7 @@ import {
   PipelineStepper,
 } from "../components/overview/OverviewWidgets";
 import { StructuredErrorCard } from "../components/workflow/StructuredErrorCard";
+import { SystemReadinessPanel } from "../components/system/SystemReadinessPanel";
 
 function isRepoAnalyzed(repo: Repository): boolean {
   const meta = repo.detected_metadata || {};
@@ -460,6 +461,13 @@ export function OverviewPage() {
       <PipelineStepper
         steps={checklistSteps}
         ctaVariant={checklistSteps[0]?.state === "current" ? "secondary" : "primary"}
+      />
+
+      {/* Row 2.5: Live System Readiness (collapsed when all verified) */}
+      <SystemReadinessPanel
+        hasMissingLlmEvidence={Boolean(latestRunError && /no llm api key/i.test(latestRunError))}
+        activeTaskId={latestRun?.task_id ?? null}
+        activeRepoId={activeRepoId}
       />
 
       {/* Row 3: Live Activity Vertical Timeline + Active Workflow Rail */}

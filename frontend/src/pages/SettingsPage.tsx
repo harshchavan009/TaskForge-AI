@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cpu, KeyRound, ShieldCheck, Sliders, User as UserIcon, Users } from "lucide-react";
+import { Sliders, User as UserIcon, Users } from "lucide-react";
 import { apiFetch, humanizeApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { useLiveHealth } from "../lib/health";
 import { usePreferences } from "../lib/preferences";
 import { ThemeToggle } from "../components/layout/ThemeToggle";
+import { SystemReadinessPanel } from "../components/system/SystemReadinessPanel";
 import type { User, UserRole } from "../types/api";
 import {
   Badge,
@@ -23,8 +23,7 @@ export function SettingsPage() {
   const { user } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const { ambientEnabled, setAmbientEnabled } = usePreferences();
-  const { state: healthState, health, latencyMs } = useLiveHealth(15000);
+  const { ambientEnabled, setAmbientEnabled, activeRepoId } = usePreferences();
 
   const isAdmin = user?.role === "admin";
 
@@ -68,7 +67,7 @@ export function SettingsPage() {
         <Card className="lg:col-span-6">
           <CardHeader
             title="Authenticated Profile"
-            description="Persisted identity returned by /api/v1/auth/me"
+            description="Current signed-in workspace account details"
             action={<UserIcon className="h-4 w-4 text-ember-text" strokeWidth={1.5} />}
           />
           {user ? (
@@ -141,70 +140,15 @@ export function SettingsPage() {
         </Card>
       </div>
 
-      {/* Read-only System & Provider Telemetry */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-6">
-          <CardHeader
-            title="Backend & Sandbox Status"
-            description="Live values read directly from /api/v1/health"
-            action={<ShieldCheck className="h-4 w-4 text-verified" strokeWidth={1.5} />}
-          />
-          <div className="grid grid-cols-2 gap-3 p-5 font-mono text-[12.5px]">
-            <div className="rounded-[8px] border border-border bg-surface-2 p-3.5">
-              <div className="text-[11px] uppercase text-ink-tertiary">API State</div>
-              <div className="mt-1 font-semibold uppercase text-ink-primary">{healthState}</div>
-            </div>
-            <div className="rounded-[8px] border border-border bg-surface-2 p-3.5">
-              <div className="text-[11px] uppercase text-ink-tertiary">Measured RTT</div>
-              <div className="mt-1 font-semibold tabular-nums text-ink-primary">
-                {latencyMs !== null ? `${latencyMs} ms` : "Pending"}
-              </div>
-            </div>
-            <div className="rounded-[8px] border border-border bg-surface-2 p-3.5">
-              <div className="text-[11px] uppercase text-ink-tertiary">Environment</div>
-              <div className="mt-1 text-ink-primary">
-                {health?.environment || "Unknown"}
-                {health?.version ? ` v${health.version}` : ""}
-              </div>
-            </div>
-            <div className="rounded-[8px] border border-border bg-surface-2 p-3.5">
-              <div className="text-[11px] uppercase text-ink-tertiary">Docker Sandbox</div>
-              <div className="mt-1 text-ink-primary">
-                {health?.sandbox_isolation || "docker_unavailable"}
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="lg:col-span-6">
-          <CardHeader
-            title="Server LLM Provider Configuration"
-            description="Keys stay strictly in backend environment variables, never in the browser"
-            action={<KeyRound className="h-4 w-4 text-ink-tertiary" strokeWidth={1.5} />}
-          />
-          <div className="space-y-3 p-5 text-[14px]">
-            <div className="flex items-start gap-2.5 rounded-[8px] border border-border bg-surface-2 p-4 text-[13px] leading-[20px] text-ink-secondary">
-              <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-ember-text" strokeWidth={1.5} />
-              <span>
-                API keys are never stored or accepted in the web client. The current OpenAPI contract
-                does not expose per-provider readiness (`openai`, `anthropic`, `gemini`) cleanly; see{" "}
-                <code className="font-mono text-[12px] text-ink-primary">
-                  docs/BACKEND_REQUESTS.md
-                </code>
-                . Set provider keys in <code className="font-mono text-[12px]">backend/.env</code>{" "}
-                or run static mode and Manual Edit workflows.
-              </span>
-            </div>
-          </div>
-        </Card>
-      </div>
+      {/* Live System Readiness Panel */}
+      <SystemReadinessPanel defaultExpanded activeRepoId={activeRepoId} />
 
       {/* Admin-only User Role Controls */}
       {isAdmin ? (
         <Card>
           <CardHeader
-            title="Workspace Members (Admin)"
-            description="Manage user roles via /api/v1/admin/users"
+            title="Workspace Members"
+            description="Manage team roles and workspace access permissions"
             action={<Users className="h-4 w-4 text-ember-text" strokeWidth={1.5} />}
           />
           <div className="p-5">

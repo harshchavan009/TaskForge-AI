@@ -4,10 +4,13 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Clock,
   FileText,
   FlaskConical,
   Play,
+  RefreshCw,
   ShieldAlert,
   Terminal,
 } from "lucide-react";
@@ -38,6 +41,7 @@ import {
   useToast,
 } from "../components/ui";
 import { useVisibleRefetchInterval } from "../lib/live";
+import { useLiveHealth } from "../lib/health";
 import { useChartPalette } from "../lib/chartTheme";
 import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
@@ -134,6 +138,9 @@ export function ValidationPage() {
   const [selectedValidationId, setSelectedValidationId] = useState<string | null>(null);
   const [showRawLog, setShowRawLog] = useState(false);
   const [valError, setValError] = useState<string | null>(null);
+  const [sandboxFixOpen, setSandboxFixOpen] = useState(false);
+  const { health, refresh: refreshHealth } = useLiveHealth(8000);
+  const sandboxUnavailable = health !== null && health.sandbox_available === false;
 
   const {
     data: tasks,
@@ -302,7 +309,12 @@ export function ValidationPage() {
                 </div>
                 <Button
                   onClick={() => runValidationMutation.mutate()}
-                  disabled={runValidationMutation.isPending}
+                  disabled={runValidationMutation.isPending || sandboxUnavailable}
+                  title={
+                    sandboxUnavailable
+                      ? "Container sandbox is unavailable on the server"
+                      : undefined
+                  }
                 >
                   <Play className="h-4 w-4" strokeWidth={1.5} />
                   <span>
@@ -314,6 +326,55 @@ export function ValidationPage() {
           </div>
         }
       />
+
+      {sandboxUnavailable ? (
+        <div
+          role="status"
+          className="rounded-[10px] border border-warning/45 bg-warning-soft/50 p-4 text-[13.5px] leading-5 text-ink-primary"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
+              <div className="space-y-1">
+                <div className="font-semibold">
+                  Sandbox validation unavailable (container runtime offline)
+                </div>
+                <p className="text-[13px] text-ink-secondary">
+                  TaskForge refuses to execute untrusted patches directly on the host machine, so
+                  sandbox validation is disabled until the container daemon is running.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setSandboxFixOpen((p) => !p)}
+                aria-expanded={sandboxFixOpen}
+              >
+                {sandboxFixOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                )}
+                <span>How to fix</span>
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={refreshHealth}>
+                <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>Recheck</span>
+              </Button>
+            </div>
+          </div>
+          {sandboxFixOpen ? (
+            <ol className="mt-3 list-decimal space-y-1 border-t border-border pt-3 pl-5 text-[13px] text-ink-primary">
+              <li>Start Docker Desktop or the Docker daemon on the machine running the backend.</li>
+              <li>Ensure the backend service user has access to the container socket.</li>
+              <li>Click Recheck above — validation unlocks automatically once online.</li>
+            </ol>
+          ) : null}
+        </div>
+      ) : null}
 
       {valError ? (
         <div

@@ -4,8 +4,12 @@ import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   BarChart3,
+  ChevronDown,
+  ChevronRight,
   FileText,
   Play,
+  RefreshCw,
+  ShieldAlert,
   Trophy,
   Wrench,
 } from "lucide-react";
@@ -40,6 +44,7 @@ import {
   useToast,
 } from "../components/ui";
 import { useVisibleRefetchInterval } from "../lib/live";
+import { useLiveHealth } from "../lib/health";
 import { useChartPalette } from "../lib/chartTheme";
 import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
@@ -70,6 +75,9 @@ export function BenchmarkPage() {
   const [manualContent, setManualContent] = useState("");
   const [selectedLogRunId, setSelectedLogRunId] = useState<string | null>(null);
   const [benchError, setBenchError] = useState<string | null>(null);
+  const [sandboxFixOpen, setSandboxFixOpen] = useState(false);
+  const { health, refresh: refreshHealth } = useLiveHealth(8000);
+  const sandboxUnavailable = health !== null && health.sandbox_available === false;
 
   const {
     data: tasks,
@@ -326,12 +334,55 @@ export function BenchmarkPage() {
               </div>
             ) : null}
 
-            <div className="flex justify-end">
-              <Button type="submit" disabled={!activeTaskId || runMutation.isPending}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {sandboxUnavailable ? (
+                <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-warning">
+                  <ShieldAlert className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                  <span>Disabled while container sandbox is offline.</span>
+                  <button
+                    type="button"
+                    onClick={() => setSandboxFixOpen((p) => !p)}
+                    aria-expanded={sandboxFixOpen}
+                    className="inline-flex items-center gap-0.5 font-mono text-[11.5px] underline underline-offset-2"
+                  >
+                    {sandboxFixOpen ? (
+                      <ChevronDown className="h-3 w-3" strokeWidth={1.5} />
+                    ) : (
+                      <ChevronRight className="h-3 w-3" strokeWidth={1.5} />
+                    )}
+                    <span>How to fix</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={refreshHealth}
+                    className="inline-flex items-center gap-1 font-mono text-[11.5px] text-link underline-offset-2 hover:underline"
+                  >
+                    <RefreshCw className="h-3 w-3" strokeWidth={1.5} />
+                    <span>Recheck</span>
+                  </button>
+                </div>
+              ) : (
+                <span />
+              )}
+              <Button
+                type="submit"
+                disabled={!activeTaskId || runMutation.isPending || sandboxUnavailable}
+                title={
+                  sandboxUnavailable
+                    ? "Container sandbox is unavailable on the server"
+                    : undefined
+                }
+              >
                 <Play className="h-4 w-4" strokeWidth={1.5} />
                 <span>{runMutation.isPending ? "Evaluating..." : "Execute Benchmark Run"}</span>
               </Button>
             </div>
+            {sandboxUnavailable && sandboxFixOpen ? (
+              <ol className="list-decimal space-y-1 rounded-[8px] border border-border bg-surface-2 p-3 pl-6 text-[12.5px] text-ink-primary">
+                <li>Start Docker Desktop or the Docker daemon on the server host.</li>
+                <li>Verify socket access for the backend service process and click Recheck.</li>
+              </ol>
+            ) : null}
           </form>
         </Card>
       ) : null}
