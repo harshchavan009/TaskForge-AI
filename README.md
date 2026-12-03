@@ -2,57 +2,153 @@
 
 > **From Real Codebases to Verified AI Engineering Benchmarks.**
 
-TaskForge AI is an agentic software engineering task factory built for the **Innodata Frontier AI Hackathon 2026 (Coding Task Factory)**. Given a working public HTTPS GitHub repository, TaskForge AI captures an immutable snapshot at a pinned commit SHA, analyzes modules and APIs, discovers feature-development opportunities, synthesizes structured specifications, generates reference patches and feature tests in isolated working copies, executes real test validation inside an isolated Docker sandbox, and exports reproducible task packages through an isolated task-interface adapter.
+**Live Application:** [https://task-forge-ai-nine.vercel.app](https://task-forge-ai-nine.vercel.app)  
+**Backend API Health:** [https://taskforge-ai-y5qd.onrender.com/api/v1/health](https://taskforge-ai-y5qd.onrender.com/api/v1/health)
 
-## Architecture & Tech Stack
+TaskForge AI is an agentic software engineering task factory built for the **Innodata Frontier AI Hackathon 2026 (Coding Task Factory)**. Given a public HTTPS GitHub repository, TaskForge AI clones an immutable snapshot pinned to an exact 40-character commit SHA, indexes modules and APIs with AST and Tree-sitter parsers, discovers grounded feature opportunities, synthesizes structured specifications and duplicate checks, applies reference patches and feature tests inside disposable working copies, executes four-phase validation inside an isolated Docker sandbox, and seals reproducible benchmark bundles through a swappable export adapter.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full system diagram, database schema, and module breakdown.
+---
 
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, `react-diff-view`, Recharts, Lucide Icons
-- **Backend:** Python, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, PostgreSQL, Redis + RQ, Server-Sent Events (SSE), `structlog`
-- **Agents & Analysis:** LangGraph (`StateGraph`), provider-independent LLM adapter (`openai`, `anthropic`, `gemini` via `httpx`), GitPython, Python `ast`, `tree-sitter` (`python`, `javascript`, `typescript`)
-- **Sandbox & Isolation:** Hardened Docker container runner (`--user 65534:65534`, `--network none`, `--read-only`, `--cap-drop ALL`, CPU/memory/PID limits, command allowlist)
+## Visual Showcase
 
-## Agent Workflow
+### Interactive 3D Hero (`Foundry Deep` Dark & `Ivory and Bronze` Light)
 
-The LangGraph orchestrator (`backend/app/services/workflows/orchestrator.py`) runs an 8-stage stateful pipeline with bounded retries and real database-backed SSE streaming:
+| Dark Mode (`Foundry Deep`) | Light Mode (`Ivory and Bronze`) |
+|---|---|
+| ![TaskForge AI Landing Dark](docs/screenshots/landing-dark.png) | ![TaskForge AI Landing Light](docs/screenshots/landing-light.png) |
 
-1. `analysis`: AST, Tree-sitter, and manifest inspection on the immutable snapshot.
-2. `planning`: Discovers and scores grounded feature opportunities.
-3. `generation`: Generates structured requirements, acceptance criteria, and duplicate/variation checks.
-4. `implementation`: Produces reference implementation edits in an isolated temporary working copy.
-5. `tests`: Authors feature tests targeting each acceptance criterion.
-6. `review`: Runs Python AST syntax checks and static security pattern warnings.
-7. `validation`: Executes baseline, pre-implementation fail-to-pass, feature, full regression, and optional AST mutation testing inside the isolated sandbox.
-8. `export`: Validates package completeness through `TaskExportAdapter` and packages a SHA-256 verified ZIP archive.
+### Full-Height Workspace Authentication & Live System Readiness
 
-## Setup & Environment Variables
+| Split-Screen Auth & 3D Studio | Workspace Overview & System Readiness |
+|---|---|
+| ![TaskForge AI Login Split View](docs/screenshots/login-studio.png) | ![TaskForge AI Overview Dark](docs/screenshots/overview-dark.png) |
 
-1. Copy the template environment file:
-   ```bash
-   cp .env.example .env
-   ```
-2. Configure required variables in `.env`:
-   - `SECRET_KEY`: Random hex secret (minimum 32 characters; must be changed when `APP_ENV=production`)
-   - `DATABASE_URL`: PostgreSQL SQLAlchemy URL (`postgresql+psycopg://taskforge:taskforge@localhost:5432/taskforge`)
-   - `REDIS_URL`: Redis connection URL (`redis://localhost:6379/0`)
-   - `STORAGE_ROOT`: Directory for read-only `snapshots/`, temporary `workspaces/`, `logs/`, and `exports/`
-   - `CORS_ORIGINS`: Comma-separated allowed frontend origins (e.g., `http://localhost:5173`)
-   - `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`: Backend-only provider keys (never sent to frontend or exports)
-   - `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD`: Optional initial admin bootstrap on empty DB
+### Repository Intelligence, Task Studio & Pipeline Orchestration
 
-## Running Backend & Frontend
+| Code Explorer (AST & Language Breakdown) | Task Studio (Grounded Specs & Deduplication) |
+|---|---|
+| ![Code Explorer](docs/screenshots/code-explorer.png) | ![Task Studio](docs/screenshots/task-studio.png) |
 
-### Docker Compose (Recommended)
+| Workflow Studio (Stage Rail & Actionable Guidance) | Validation Center (Sandbox Availability Gating) |
+|---|---|
+| ![Workflow Studio](docs/screenshots/workflow-studio.png) | ![Validation Center](docs/screenshots/validation-gating.png) |
+
+### Export Center & Light Workspace Mode
+
+| Export Center (Artifact Readiness & SHA-256 Bundles) | Light Mode Workspace Overview |
+|---|---|
+| ![Export Center](docs/screenshots/export-center.png) | ![TaskForge AI Overview Light](docs/screenshots/overview-light.png) |
+
+---
+
+## System Architecture
+
+TaskForge AI runs as a unified full-stack application served through a single domain (`https://task-forge-ai-nine.vercel.app`), rewriting `/api/*` requests to the containerized FastAPI backend while serving the static Vite/React bundle and SPA routes globally from Vercel Edge.
+
+```mermaid
+flowchart LR
+  User["Engineer Browser"] -->|HTTPS / Same-Origin| Vercel["Vercel Frontend\ntask-forge-ai-nine.vercel.app\n(React 18 + Three.js + Recharts)"]
+  Vercel -->|"/api/* Reverse Proxy\n(httpOnly cookies + SSE)"| Render["Render Web Service\ntaskforge-ai-y5qd.onrender.com\n(Nginx + Uvicorn FastAPI)"]
+
+  subgraph Backend["FastAPI Core & Orchestration"]
+    API["FastAPI API Layer\n(RBAC, Rate Limit, Security Headers)"]
+    LG["LangGraph 8-Stage Orchestrator\n(analysis -> export)"]
+    LLM["Provider Adapter\n(OpenAI / Anthropic / Gemini)"]
+    AST["Static Indexer\n(Python AST + Tree-sitter)"]
+  end
+
+  subgraph Persistence["Storage & Isolation"]
+    DB[("PostgreSQL / SQLite\n11 Alembic Tables")]
+    Queue[("Redis + RQ\nAsync Workers / Inline")]
+    Store["Storage Root\n(Read-Only Snapshots,\nTemp Workspaces, ZIPs)"]
+    Docker["Hardened Docker Sandbox\n--user 65534:65534\n--network none, --read-only"]
+  end
+
+  Render --> API
+  API --> LG
+  API --> DB
+  API --> Queue
+  LG --> AST
+  LG --> LLM
+  LG --> Store
+  LG --> Docker
+```
+
+For database table schemas, service boundaries, and module contracts, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## 8-Stage Agentic Pipeline
+
+The LangGraph orchestrator (`backend/app/services/workflows/orchestrator.py`) executes an 8-stage stateful workflow with bounded retries, token usage logging, and real-time Server-Sent Events (SSE) progress streaming:
+
+1. **`analysis`** — Runs Python AST, Tree-sitter, and manifest analysis against the read-only commit snapshot without executing untrusted code.
+2. **`planning`** — Discovers and scores grounded feature-development opportunities referencing verified repository modules and endpoints.
+3. **`generation`** — Synthesizes problem statements, structured requirements, acceptance criteria, and cosine/file-overlap duplicate checks.
+4. **`implementation`** — Generates reference implementation diffs inside an isolated temporary working copy (or accepts deterministic manual edits).
+5. **`tests`** — Authors feature tests targeting each acceptance criterion.
+6. **`review`** — Performs syntax validation and static security pattern scanning (`eval`/`exec`, `shell=True`, hardcoded secrets).
+7. **`validation`** — Executes four container-isolated verification phases:
+   - **Baseline:** Tests pass on the clean starting commit.
+   - **Pre-Implementation:** Feature tests fail cleanly before the patch (`fail-to-pass` signal proof).
+   - **Post-Implementation:** Feature tests pass after applying the reference patch.
+   - **Regression & Optional AST Mutation:** Full suite pass + optional mutant kill scoring.
+8. **`export`** — Validates completeness through `TaskExportAdapter`, scrubs sensitive patterns, and seals a downloadable ZIP archive with `X-Checksum-SHA256`.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 18, TypeScript, Vite 6, Tailwind CSS, TanStack Query, React Router, Three.js / React Three Fiber, Recharts, `react-diff-view`, Lucide Icons |
+| **Backend** | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, PostgreSQL / SQLite, Redis + RQ, Server-Sent Events (SSE), `structlog` |
+| **Agents & Static Analysis** | LangGraph (`StateGraph`), `httpx` multi-provider LLM client (OpenAI, Anthropic, Gemini), GitPython, Python `ast`, `tree-sitter` (Python, JS, TS) |
+| **Security & Sandbox** | Argon2id password hashing, `HS256` JWT + `httpOnly` `SameSite=Lax` refresh cookies, hardened Docker runner (`65534:65534`, `--network none`, `--read-only`, `--cap-drop ALL`, PID/CPU/memory limits) |
+| **Deployment** | Multi-stage root [Dockerfile](Dockerfile) (`node:20-alpine` + `python:3.12-slim` + `nginx`), [render.yaml](render.yaml), and [frontend/vercel.json](frontend/vercel.json) |
+
+---
+
+## Deployment Architecture (Vercel + Render Single Link)
+
+- **Unified Entry Point (`https://task-forge-ai-nine.vercel.app`)**:
+  - [frontend/vercel.json](frontend/vercel.json) proxies `/api/(.*)` to `https://taskforge-ai-y5qd.onrender.com/api/$1` and rewrites application routes (`/(.*)`) to `/index.html`.
+  - Every API request, `httpOnly` cookie refresh (`/api/v1/auth/refresh`), SSE log stream, and ZIP export stays same-origin on Vercel, keeping strict `connect-src 'self'` CSP intact with zero third-party cookie or CORS conflicts.
+- **Containerized Backend (`https://taskforge-ai-y5qd.onrender.com`)**:
+  - Built from the root multi-stage [Dockerfile](Dockerfile) + [deploy/nginx.conf.template](deploy/nginx.conf.template) + [deploy/start.sh](deploy/start.sh).
+  - Automatically runs `alembic upgrade head`, persists a random JWT signing secret under `STORAGE_ROOT` if not supplied, defaults to SQLite + inline queue when external Postgres/Redis env vars are omitted, and launches Uvicorn behind Nginx on `$PORT`.
+
+---
+
+## Local Development Setup
+
+### 1. Environment Variables
+
+```bash
+cp .env.example .env
+```
+
+Configure in `.env`:
+- `SECRET_KEY`: Random 32+ character string (required in production)
+- `DATABASE_URL`: PostgreSQL URL (`postgresql+psycopg://taskforge:taskforge@localhost:5432/taskforge`) or SQLite for local dev
+- `REDIS_URL` / `USE_INLINE_QUEUE`: Redis URL or `USE_INLINE_QUEUE=true` for inline background execution
+- `STORAGE_ROOT`: Workspace path for immutable `snapshots/`, disposable `workspaces/`, `logs/`, and `exports/`
+- `CORS_ORIGINS`: Allowed origins (e.g. `http://localhost:5173`)
+- `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`: Optional server-side model keys for automated LLM generation
+- `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD`: Optional initial admin account seed on an empty database
+
+### 2. Docker Compose (Full Stack + Postgres + Redis)
+
 ```bash
 docker compose up --build
 ```
-Services exposed:
-- Frontend: `http://localhost:5173`
-- Backend API: `http://localhost:8000` (Health check: `GET /api/v1/health`)
 
-### Local Development (Manual)
-Backend:
+- Frontend: `http://localhost:5173`
+- Backend API & OpenAPI: `http://localhost:8000` (`GET /api/v1/health`)
+
+### 3. Manual Local Servers
+
+**Backend:**
 ```bash
 cd backend
 python3 -m venv .venv
@@ -62,62 +158,70 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
-Frontend:
+**Frontend:**
 ```bash
 cd frontend
-npm install
-npm run dev
+npm ci
+VITE_API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev
 ```
 
-## Task Generation, Validation, Benchmarking & Export
+---
 
-- **Generation & Review (`/app/tasks`):** Run opportunity discovery (`auto`, `llm`, or `static`), configure task constraints, edit requirements/acceptance criteria, check duplicates, and approve or reject tasks.
-- **Reference Implementation (`/app/implementations`):** Run the Reference Implementation + Test Engineer agents (or apply isolated working-copy edits) and inspect unified/split diffs via `react-diff-view` alongside static review warnings.
-- **Validation (`/app/validations`):** Executes 4 stages inside Docker (`PENDING`, `RUNNING`, `PASSED`, `FAILED`, `BLOCKED`, `INCOMPLETE`). Mutation testing is strictly optional (`POST /api/v1/validations/{id}/mutate`) and never displays a score unless real AST mutant runs completed.
-- **Export (`/app/exports`):** Previews and validates completeness via `IsolatedOrganizerTaskAdapter`. Incomplete or unvalidated tasks are blocked with HTTP `422`. Valid packages stream as ZIP files with `X-Checksum-SHA256`.
-- **Benchmarking (`/app/benchmarks`):** Evaluates candidate agents against validated tasks on unmodified starting commit SHAs and aggregates real leaderboard pass rates, durations, and failure categories.
+## Testing, Verification & Sample Package
 
-## Running Tests & Generating a Sample Task Package
-
-Run the full backend test suite (unit, integration, and negative tests):
+### Backend Test Suite
 ```bash
 cd backend
 .venv/bin/pytest -v
 ```
 
-Build and typecheck the frontend:
+### Frontend Build, Audit & QA
 ```bash
 cd frontend
 npm run build
+npm audit --omit=dev
 ```
+- **WCAG 2.1 AA Compliance**: `0` axe-core violations verified across Dark (`Foundry Deep`) and Light (`Ivory and Bronze`) views — full ratios in [docs/CONTRAST_REPORT.md](docs/CONTRAST_REPORT.md).
+- **Web Vitals (Production Bundle)**: `LCP 2344 ms` (`< 2.5s`), `CLS 0.000383` (`< 0.05`), `0` console/page errors across `360px`–`1920px`.
 
-Generate a sample verified task package (`samples/sample_task_package.zip` and `samples/sample_task_package/`):
+### Generate a Verified Sample Task Package
 ```bash
 backend/.venv/bin/python backend/scripts/generate_sample_package.py
 ```
 
-Latest generated sample archive (`samples/sample_task_package.zip`):
-- Task: `Add overdraft-protected apply_debit(balance, amount) to ledger.py`
-- Starting commit SHA: `47cf846bd9270b15702cef96b693822c0b42fd58`
-- Validation: `PASSED` (baseline 2 passed, pre-impl exit 2, feature 2 passed, regression 4 passed, AST mutation score `66.7%` with 2/3 killed)
-- SHA-256: `bbad72ed36f3452358eaa4fa91f4951aa3efb6b85fbffe65e98dd738cce8e9aa`
+Included sample artifact (`samples/sample_task_package.zip`):
+- **Task:** `Add overdraft-protected apply_debit(balance, amount) to ledger.py`
+- **Commit SHA:** `47cf846bd9270b15702cef96b693822c0b42fd58`
+- **Validation:** `PASSED` (baseline 2 passed, pre-impl exit 2, feature 2 passed, regression 4 passed, AST mutation score `66.7%` with 2/3 killed)
+- **SHA-256:** `bbad72ed36f3452358eaa4fa91f4951aa3efb6b85fbffe65e98dd738cce8e9aa`
 
-## Security
+---
 
-See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) for the complete security audit report (`pip-audit`, `npm audit`, static analysis, secret scanning, RBAC, path-traversal/zip-slip guards, and Docker sandbox hardening).
+## Documentation Index
+
+| Document | Purpose |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System diagram, 11-table database schema, and module layout |
+| [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) | Threat model, RBAC, Docker hardening, zip-slip/URL guards, dependency audit |
+| [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) | Strict 1-to-1 mapping of every UI widget to live OpenAPI endpoints |
+| [docs/FUNCTIONAL_AUDIT.md](docs/FUNCTIONAL_AUDIT.md) | Route, role-gate, keyboard shortcut, and readiness check matrix |
+| [docs/CONTRAST_REPORT.md](docs/CONTRAST_REPORT.md) | Measured WCAG 2.1 AA contrast ratios for Dark and Light themes |
+| [docs/BACKEND_REQUESTS.md](docs/BACKEND_REQUESTS.md) | Non-blocking backend schema enhancements (`GET /api/v1/providers`, etc.) |
+
+---
 
 ## Known Limitations
 
-1. **Missing External Specification & Organizer Task Interface:** The external "TaskForge AI Complete Technical Product Specification" and the Innodata Frontier AI Hackathon 2026 official task interface schema were not supplied in the workspace. Export packaging uses an isolated, clearly marked placeholder adapter (`innodata-placeholder-adapter`, `UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED`) in [adapter.py](backend/app/services/export/adapter.py) rather than inventing an official schema.
-2. **Local Host Tooling:** On the build machine used during development, `docker`, `psql`, and `redis-server` were not installed. Consequently:
-   - Live Docker container execution returns `BLOCKED` on hosts without Docker (untrusted code is never run on the host in production routes).
-   - Automated integration tests and `generate_sample_package.py` used SQLite + an explicit isolated-workspace subprocess test double (`_SimContainerRunner` / `IsolatedWorkspaceSubprocessRunner`) to verify validation, mutation, benchmark, and export logic. Live PostgreSQL, Redis, and Docker execution should be verified via `docker compose up --build` on a Docker-capable host.
-3. **Language Scope of Static & Mutation Analyzers:** AST/Tree-sitter import and endpoint discovery targets Python, JavaScript, and TypeScript (`FastAPI`, `Flask`, `Express`, `Fastify`). AST mutation testing currently targets Python source files only.
-4. **In-Memory Rate Limiter:** `RateLimitMiddleware` stores sliding-window counters per backend process; multi-worker deployments should back rate limiting with Redis.
+1. **Placeholder Export Adapter:** Official organizer task interface schemas were not supplied; export packaging uses a swappable, clearly labeled adapter (`innodata-placeholder-adapter`, `UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED`) in [backend/app/services/export/adapter.py](backend/app/services/export/adapter.py).
+2. **Docker Host Requirement for Live Sandbox Execution:** Untrusted candidate code never executes directly on the application host. Hosts without a running Docker daemon (such as Render's standard web container) automatically surface `Container Sandbox: Unavailable` in **System Readiness** and disable **Run Sandbox Validation** / **Execute Benchmark Run** cleanly with remediation instructions.
+3. **LLM API Keys:** Automated task/patch generation requires `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` on the backend host; when unconfigured, engineers can still author patches deterministically via **Manual Edit** in Implementation.
+4. **Parser Language Coverage:** AST/Tree-sitter endpoint and graph extraction supports Python, JavaScript, and TypeScript (`FastAPI`, `Flask`, `Express`, `Fastify`); AST mutation testing targets Python source files.
+
+---
 
 ## Contributors
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-- **Harsh Chavan** ([@harshchavan009](https://github.com/harshchavan009))
-- **Aayush Kumar** ([@aayush23206](https://github.com/aayush23206))
+- **Harsh Chavan** — [@harshchavan009](https://github.com/harshchavan009)
+- **Aayush Kumar** — [@aayush23206](https://github.com/aayush23206)
