@@ -55,11 +55,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         const refreshed = await refreshAccessToken();
-        if (refreshed?.user && active) {
+        if (!active) return;
+        if (refreshed?.user) {
           setUser(refreshed.user);
         } else {
           setSessionHint(false);
-          if (active) setUser(null);
+          setUser(null);
         }
       } catch {
         if (active) {

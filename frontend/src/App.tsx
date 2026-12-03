@@ -51,6 +51,12 @@ const WorkflowStudioPage = lazy(() =>
 const BenchmarkPage = lazy(() =>
   import("./pages/BenchmarkPage").then((m) => ({ default: m.BenchmarkPage })),
 );
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
+const NotFoundPage = lazy(() =>
+  import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -132,8 +138,9 @@ export function App() {
                           <Route path="exports" element={<ExportPage />} />
                           <Route path="exports/:taskId" element={<ExportPage />} />
                           <Route path="benchmarks" element={<BenchmarkPage />} />
+                          <Route path="settings" element={<SettingsPage />} />
                         </Route>
-                        <Route path="*" element={<Navigate to="/" replace />} />
+                        <Route path="*" element={<NotFoundPage />} />
                       </Routes>
                     </Suspense>
                   </ErrorBoundary>

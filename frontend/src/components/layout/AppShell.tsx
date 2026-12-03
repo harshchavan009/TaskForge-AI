@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   BookOpen,
+  ChevronDown,
   FileArchive,
   FileCode2,
   FileDiff,
@@ -15,69 +16,38 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   Sparkles,
+  SunMoon,
   Trophy,
+  WifiOff,
   X,
 } from "lucide-react";
 import { useAuth } from "../../lib/auth";
 import { usePreferences } from "../../lib/preferences";
+import { useTheme } from "../../lib/theme";
+import { useLiveHealth } from "../../lib/health";
 import { apiFetch } from "../../lib/api";
 import { useVisibleRefetchInterval } from "../../lib/live";
 import { useStreamStatus } from "../../lib/stream";
-import type { HealthResponse, Repository } from "../../types/api";
-import { shortSha } from "../../lib/utils";
+import type { Repository, WorkflowRun } from "../../types/api";
+import { formatLocalShort, shortSha } from "../../lib/utils";
 import { Badge, Button, Select } from "../ui";
 import { AmbientBackground } from "../three/AmbientBackground";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
 
-interface NavGroup {
-  heading: string;
-  items: Array<{
-    to: string;
-    label: string;
-    icon: typeof LayoutDashboard;
-    end?: boolean;
-  }>;
+interface NavItem {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  end?: boolean;
+  badge?: number;
 }
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    heading: "Workspace",
-    items: [
-      { to: "/app", label: "Overview", icon: LayoutDashboard, end: true },
-      { to: "/app/repositories", label: "Repositories", icon: FolderGit2 },
-      { to: "/app/explorer", label: "Code Explorer", icon: FileCode2 },
-    ],
-  },
-  {
-    heading: "Pipeline",
-    items: [
-      { to: "/app/tasks", label: "Task Studio", icon: ListChecks },
-      { to: "/app/workflows", label: "Workflow Studio", icon: Activity },
-      { to: "/app/implementations", label: "Implementation", icon: FileDiff },
-      { to: "/app/validations", label: "Validation", icon: FlaskConical },
-      { to: "/app/exports", label: "Export Center", icon: FileArchive },
-    ],
-  },
-  {
-    heading: "Evaluate",
-    items: [{ to: "/app/benchmarks", label: "Benchmarks", icon: Trophy }],
-  },
-];
-
-function getBreadcrumb(pathname: string): { group: string; page: string } {
-  if (pathname === "/app" || pathname === "/app/") {
-    return { group: "Workspace", page: "Overview" };
-  }
-  for (const grp of NAV_GROUPS) {
-    for (const item of grp.items) {
-      if (item.to !== "/app" && pathname.startsWith(item.to)) {
-        return { group: grp.heading, page: item.label };
-      }
-    }
-  }
-  return { group: "Workspace", page: "Overview" };
+interface NavGroup {
+  heading: string;
+  items: NavItem[];
 }
 
 export function ForgeLogo({ collapsed = false }: { collapsed?: boolean }) {
@@ -111,8 +81,10 @@ export function ForgeLogo({ collapsed = false }: { collapsed?: boolean }) {
 
 export function AppShell() {
   const { user, logout } = useAuth();
+  const { resolvedTheme, cycleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     ambientEnabled,
     toggleAmbient,
@@ -123,30 +95,59 @@ export function AppShell() {
   } = usePreferences();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== "undefined" ? !navigator.onLine : false,
+  );
+  const statusRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMobileOpen(false);
+    setStatusOpen(false);
+    setUserMenuOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setStatusOpen(false);
+        setUserMenuOpen(false);
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (statusRef.current && !statusRef.current.contains(e.target as Node)) {
+        setStatusOpen(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mobileOpen]);
+    window.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onClickOutside);
+    };
+  }, []);
 
-  const healthInterval = useVisibleRefetchInterval(8000);
   const reposInterval = useVisibleRefetchInterval(10000);
+  const wfInterval = useVisibleRefetchInterval(10000);
+  const { state: healthState, health, latencyMs } = useLiveHealth(8000);
   const streamStatus = useStreamStatus();
-
-  const { data: health, isError: healthError } = useQuery({
-    queryKey: ["backend-health"],
-    queryFn: () => apiFetch<HealthResponse>("/health"),
-    refetchInterval: healthInterval,
-    retry: 1,
-  });
 
   const { data: repositories } = useQuery({
     queryKey: ["repositories"],
@@ -155,16 +156,123 @@ export function AppShell() {
     refetchInterval: reposInterval,
   });
 
+  const { data: workflows } = useQuery({
+    queryKey: ["workflows"],
+    queryFn: () => apiFetch<WorkflowRun[]>("/workflows"),
+    enabled: Boolean(user),
+    refetchInterval: wfInterval,
+  });
+
   const readyRepos = useMemo(
     () => (repositories || []).filter((r) => r.status === "ready"),
-    [repositories]
+    [repositories],
   );
 
+  // Sync URL ?repo= <-> activeRepoId cleanly on load / deep-link
+  const urlRepoParam = searchParams.get("repo") || "";
   useEffect(() => {
-    if (!activeRepoId && readyRepos.length > 0) {
-      setActiveRepoId(readyRepos[0].id);
+    if (readyRepos.length === 0) return;
+    if (urlRepoParam && readyRepos.some((r) => r.id === urlRepoParam)) {
+      if (activeRepoId !== urlRepoParam) {
+        setActiveRepoId(urlRepoParam);
+      }
+      return;
     }
-  }, [activeRepoId, readyRepos, setActiveRepoId]);
+    const targetRepoId =
+      activeRepoId && readyRepos.some((r) => r.id === activeRepoId)
+        ? activeRepoId
+        : readyRepos[0].id;
+    if (activeRepoId !== targetRepoId) {
+      setActiveRepoId(targetRepoId);
+    }
+    if (!urlRepoParam && targetRepoId) {
+      const next = new URLSearchParams(searchParams);
+      next.set("repo", targetRepoId);
+      setSearchParams(next, { replace: true });
+    }
+  }, [urlRepoParam, activeRepoId, readyRepos, setActiveRepoId, searchParams, setSearchParams]);
+
+  const activeRepo = useMemo(
+    () => readyRepos.find((r) => r.id === activeRepoId) || readyRepos[0] || null,
+    [readyRepos, activeRepoId],
+  );
+
+  const activeRepoEndpointsCount =
+    typeof activeRepo?.detected_metadata?.endpoints_count === "number" &&
+    activeRepo.detected_metadata.endpoints_count > 0
+      ? activeRepo.detected_metadata.endpoints_count
+      : undefined;
+
+  const runningWorkflowCount = useMemo(() => {
+    const n = (workflows || []).filter((w) => ["queued", "running"].includes(w.status)).length;
+    return n > 0 ? n : undefined;
+  }, [workflows]);
+
+  const navGroups: NavGroup[] = useMemo(
+    () => [
+      {
+        heading: "Workspace",
+        items: [
+          { to: "/app", label: "Overview", icon: LayoutDashboard, end: true },
+          {
+            to: "/app/repositories",
+            label: "Repositories",
+            icon: FolderGit2,
+            badge: repositories?.length ? repositories.length : undefined,
+          },
+          {
+            to: "/app/explorer",
+            label: "Code Explorer",
+            icon: FileCode2,
+            badge: activeRepoEndpointsCount,
+          },
+        ],
+      },
+      {
+        heading: "Pipeline",
+        items: [
+          { to: "/app/tasks", label: "Task Studio", icon: ListChecks },
+          {
+            to: "/app/workflows",
+            label: "Workflow Studio",
+            icon: Activity,
+            badge: runningWorkflowCount,
+          },
+          { to: "/app/implementations", label: "Implementation", icon: FileDiff },
+          { to: "/app/validations", label: "Validation", icon: FlaskConical },
+          { to: "/app/exports", label: "Export Center", icon: FileArchive },
+        ],
+      },
+      {
+        heading: "Evaluate",
+        items: [{ to: "/app/benchmarks", label: "Benchmarks", icon: Trophy }],
+      },
+      {
+        heading: "System",
+        items: [{ to: "/app/settings", label: "Settings", icon: Settings }],
+      },
+    ],
+    [repositories?.length, activeRepoEndpointsCount, runningWorkflowCount],
+  );
+
+  const breadcrumb = useMemo(() => {
+    if (location.pathname === "/app" || location.pathname === "/app/") {
+      return { group: "Workspace", page: "Overview" };
+    }
+    for (const grp of navGroups) {
+      for (const item of grp.items) {
+        if (item.to !== "/app" && location.pathname.startsWith(item.to)) {
+          return { group: grp.heading, page: item.label };
+        }
+      }
+    }
+    return { group: "Workspace", page: "Overview" };
+  }, [location.pathname, navGroups]);
+
+  // Dynamic document title per page
+  useEffect(() => {
+    document.title = `TaskForge AI | ${breadcrumb.page}`;
+  }, [breadcrumb.page]);
 
   const repoOptions = useMemo(
     () =>
@@ -173,14 +281,30 @@ export function AppShell() {
         label: `${r.owner_name}/${r.repo_name}`,
         description: `SHA ${shortSha(r.resolved_commit_sha)}`,
       })),
-    [readyRepos]
+    [readyRepos],
   );
 
   const handleRepoContextChange = (nextRepoId: string) => {
     setActiveRepoId(nextRepoId);
     if (location.pathname.startsWith("/app/explorer")) {
-      navigate(`/app/explorer/${nextRepoId}`);
+      navigate(`/app/explorer/${nextRepoId}?repo=${encodeURIComponent(nextRepoId)}`);
+      return;
     }
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextRepoId) {
+      nextParams.set("repo", nextRepoId);
+    } else {
+      nextParams.delete("repo");
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const withRepoQuery = (baseTo: string) => {
+    if (!activeRepoId) return baseTo;
+    if (baseTo === "/app/explorer") {
+      return `/app/explorer/${activeRepoId}?repo=${encodeURIComponent(activeRepoId)}`;
+    }
+    return `${baseTo}?repo=${encodeURIComponent(activeRepoId)}`;
   };
 
   const handleLogout = () => {
@@ -188,11 +312,38 @@ export function AppShell() {
     navigate("/login");
   };
 
-  const breadcrumb = getBreadcrumb(location.pathname);
+  const effectiveStreamState =
+    streamStatus.state !== "idle"
+      ? streamStatus.state
+      : healthState === "unreachable"
+        ? "offline"
+        : healthState === "degraded"
+          ? "reconnecting"
+          : healthState === "online"
+            ? "live"
+            : "checking";
+
+  const statusLabel =
+    effectiveStreamState === "live"
+      ? "Live"
+      : effectiveStreamState === "reconnecting"
+        ? "Degraded"
+        : effectiveStreamState === "offline"
+          ? "Offline"
+          : "Checking";
+
+  const statusDotClass =
+    effectiveStreamState === "live"
+      ? "bg-verified"
+      : effectiveStreamState === "reconnecting"
+        ? "bg-warning animate-pulse"
+        : effectiveStreamState === "offline"
+          ? "bg-danger"
+          : "bg-ink-tertiary";
 
   const renderNavContent = (isCollapsed: boolean) => (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center justify-between border-b border-border px-3">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-3">
         <Link
           to="/"
           className="flex min-w-0 items-center rounded-[8px] px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
@@ -216,7 +367,7 @@ export function AppShell() {
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4" aria-label="Workspace Navigation">
-        {NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.heading} className="space-y-1">
             {!isCollapsed ? (
               <div className="px-2.5 pb-1 font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
@@ -228,7 +379,7 @@ export function AppShell() {
               return (
                 <NavLink
                   key={item.to}
-                  to={item.to}
+                  to={withRepoQuery(item.to)}
                   end={item.end}
                   title={isCollapsed ? item.label : undefined}
                   className={({ isActive }) =>
@@ -237,7 +388,7 @@ export function AppShell() {
                     } ${
                       isActive
                         ? "bg-surface-2 text-ink-primary shadow-card"
-                        : "text-ink-secondary hover:bg-surface-2/60 hover:text-ink-primary"
+                        : "text-ink-secondary hover:bg-surface-2/70 hover:text-ink-primary"
                     }`
                   }
                 >
@@ -255,7 +406,16 @@ export function AppShell() {
                         }`}
                         strokeWidth={1.5}
                       />
-                      {!isCollapsed ? <span className="truncate">{item.label}</span> : null}
+                      {!isCollapsed ? (
+                        <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                          <span className="truncate">{item.label}</span>
+                          {item.badge !== undefined ? (
+                            <span className="rounded-[5px] border border-border bg-surface-3 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-ink-secondary">
+                              {item.badge}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
                     </>
                   )}
                 </NavLink>
@@ -265,16 +425,19 @@ export function AppShell() {
         ))}
       </nav>
 
-      <div className="border-t border-border p-3">
+      {/* Pinned user block (always visible cleanly inside sticky 100vh rail) */}
+      <div ref={userMenuRef} className="relative shrink-0 border-t border-border p-3">
         {user ? (
           isCollapsed ? (
             <div className="flex flex-col items-center gap-2">
-              <div
-                title={`${user.full_name} (${user.role})`}
-                className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-border-strong bg-surface-2 font-mono text-[12px] font-semibold uppercase text-ink-primary"
+              <button
+                type="button"
+                onClick={() => navigate(withRepoQuery("/app/settings"))}
+                title={`${user.full_name} (${user.role}) - Settings`}
+                className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-border-strong bg-surface-2 font-mono text-[12px] font-semibold uppercase text-ink-primary hover:bg-surface-3"
               >
                 {user.full_name.slice(0, 2)}
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -286,18 +449,55 @@ export function AppShell() {
               </button>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                aria-expanded={userMenuOpen}
+                aria-label="Open account menu"
+                className="flex w-full items-center justify-between gap-2 rounded-[8px] border border-border bg-surface-2 px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
+              >
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium text-ink-primary">
+                  <p className="truncate text-[13.5px] font-medium text-ink-primary">
                     {user.full_name}
                   </p>
                   <p className="truncate font-mono text-[11.5px] text-ink-tertiary">
                     {user.email}
                   </p>
                 </div>
-                <Badge tone="info">{user.role}</Badge>
-              </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Badge tone="info">{user.role}</Badge>
+                  <ChevronDown className="h-3.5 w-3.5 text-ink-tertiary" strokeWidth={1.5} />
+                </div>
+              </button>
+
+              {userMenuOpen ? (
+                <div
+                  role="menu"
+                  aria-label="User menu"
+                  className="absolute bottom-full left-3 right-3 z-40 mb-1.5 space-y-1 rounded-[10px] border border-border-strong bg-surface-1 p-1.5 shadow-card-active"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => navigate(withRepoQuery("/app/settings"))}
+                    className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] text-ink-primary hover:bg-surface-2"
+                  >
+                    <Settings className="h-3.5 w-3.5 text-ink-secondary" strokeWidth={1.5} />
+                    <span>Profile &amp; Settings</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={cycleTheme}
+                    className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] text-ink-primary hover:bg-surface-2"
+                  >
+                    <SunMoon className="h-3.5 w-3.5 text-ink-secondary" strokeWidth={1.5} />
+                    <span>Cycle theme ({resolvedTheme})</span>
+                  </button>
+                </div>
+              ) : null}
+
               <Button
                 variant="secondary"
                 size="sm"
@@ -314,16 +514,22 @@ export function AppShell() {
     </div>
   );
 
-  const apiHealthy = Boolean(health && health.status === "ok" && health.database_ok);
-
   return (
-    <div className="relative flex min-h-screen bg-canvas text-ink-primary">
-      {ambientEnabled ? (
+    <div className="relative flex min-h-screen text-ink-primary">
+      {/* Dark mode subtle backdrop layer only — never dim dark footage on light surfaces */}
+      {ambientEnabled && resolvedTheme === "dark" ? (
         <div
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[0.38] dark:opacity-[0.48]"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[0.42]"
           aria-hidden="true"
         >
           <AmbientBackground variant="dashboard" enabled={ambientEnabled} />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 86% 78%, rgba(11,13,16,0.12) 0%, rgba(11,13,16,0.84) 68%, rgba(11,13,16,0.96) 100%)",
+            }}
+          />
         </div>
       ) : null}
 
@@ -334,11 +540,11 @@ export function AppShell() {
         Skip to main content
       </a>
 
-      {/* Desktop Sidebar */}
+      {/* Desktop Sticky 100vh Sidebar */}
       <aside
-        className={`relative z-10 hidden shrink-0 border-r border-border bg-surface-1/78 backdrop-blur-[20px] transition-[width] duration-150 ease-forge lg:block ${
-          sidebarCollapsed ? "w-16" : "w-64"
-        }`}
+        className={`relative z-20 hidden shrink-0 border-r border-border bg-surface-1 transition-[width] duration-150 ease-forge lg:sticky lg:top-0 lg:block lg:h-screen ${
+          resolvedTheme === "dark" ? "bg-surface-1/82 backdrop-blur-[18px]" : "bg-surface-1"
+        } ${sidebarCollapsed ? "w-16" : "w-64"}`}
       >
         {renderNavContent(sidebarCollapsed)}
       </aside>
@@ -371,7 +577,14 @@ export function AppShell() {
       ) : null}
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-1/76 px-4 py-2 backdrop-blur-[20px] sm:px-6">
+        {/* Frosted Top Bar */}
+        <header
+          className={`sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2 sm:px-6 ${
+            resolvedTheme === "dark"
+              ? "bg-surface-1/82 backdrop-blur-[18px]"
+              : "bg-surface-1/90 backdrop-blur-[18px]"
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -391,10 +604,10 @@ export function AppShell() {
             </nav>
 
             {repoOptions.length > 0 ? (
-              <div className="hidden w-56 xl:block">
+              <div className="w-48 sm:w-60">
                 <Select
-                  aria-label="Active repository context"
-                  value={activeRepoId}
+                  aria-label="Global repository context"
+                  value={activeRepo?.id || ""}
                   onChange={handleRepoContextChange}
                   options={repoOptions}
                   placeholder="Select repository"
@@ -404,89 +617,80 @@ export function AppShell() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Truthful Connection & Backend Health Indicator */}
-            {(() => {
-              const effectiveState =
-                streamStatus.state !== "idle"
-                  ? streamStatus.state
-                  : healthError
-                    ? "offline"
-                    : health && !apiHealthy
-                      ? "reconnecting"
-                      : apiHealthy
-                        ? "live"
-                        : "checking";
-              const stateLabel =
-                effectiveState === "live"
-                  ? "Live"
-                  : effectiveState === "reconnecting"
-                    ? "Reconnecting"
-                    : effectiveState === "offline"
-                      ? "Offline"
-                      : "Checking";
-              const dotClass =
-                effectiveState === "live"
-                  ? "bg-verified"
-                  : effectiveState === "reconnecting"
-                    ? "bg-warning animate-pulse"
-                    : effectiveState === "offline"
-                      ? "bg-danger"
-                      : "bg-ink-tertiary";
-              const lastEventStr = streamStatus.lastEventAt
-                ? new Date(streamStatus.lastEventAt).toLocaleTimeString()
-                : null;
-
-              return (
-                <div
-                  className="hidden items-center gap-2 rounded-[8px] border border-border bg-surface-2 px-2.5 py-1 font-mono text-[11.5px] md:inline-flex"
-                  title={
-                    lastEventStr
-                      ? `Last stream event at ${lastEventStr}`
-                      : "Live status from /api/v1/health and workflow SSE stream"
-                  }
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className={`h-2 w-2 rounded-[2px] ${dotClass}`} aria-hidden="true" />
-                    <span
-                      className={
-                        effectiveState === "live"
-                          ? "text-verified"
-                          : effectiveState === "reconnecting"
-                            ? "text-warning"
-                            : effectiveState === "offline"
-                              ? "text-danger"
-                              : "text-ink-tertiary"
-                      }
-                    >
-                      {stateLabel}
-                    </span>
+            {/* Compact Status Pill expanding cleanly to Telemetry Popover */}
+            <div ref={statusRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setStatusOpen((p) => !p)}
+                aria-expanded={statusOpen}
+                aria-haspopup="dialog"
+                aria-label={`System status: ${statusLabel}`}
+                className="inline-flex h-8 items-center gap-2 rounded-[8px] border border-border-strong bg-surface-2 px-2.5 font-mono text-[11.5px] text-ink-primary transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
+              >
+                <span className={`h-2 w-2 rounded-[2px] ${statusDotClass}`} aria-hidden="true" />
+                <span>{statusLabel}</span>
+                {latencyMs !== null ? (
+                  <span className="hidden tabular-nums text-ink-tertiary md:inline">
+                    {latencyMs}ms
                   </span>
-                  <span className="text-border-strong">|</span>
-                  {health ? (
-                    <span className="text-ink-secondary">
-                      {health.environment}
-                      {health.version ? ` v${health.version}` : ""} | DB{" "}
-                      {health.database_ok ? "OK" : "Down"}
-                      {typeof health.sandbox_available === "boolean"
-                        ? ` | Sandbox ${health.sandbox_available ? "OK" : "Standby"}`
-                        : ""}
-                    </span>
-                  ) : healthError ? (
-                    <span className="text-ink-tertiary">Backend unreachable</span>
-                  ) : (
-                    <span className="text-ink-tertiary">Probing API</span>
-                  )}
-                  {lastEventStr ? (
-                    <>
-                      <span className="text-border-strong">|</span>
-                      <span className="tabular-nums text-ink-tertiary">{lastEventStr}</span>
-                    </>
-                  ) : null}
-                </div>
-              );
-            })()}
+                ) : null}
+              </button>
 
-            <CommandPalette />
+              {statusOpen ? (
+                <div
+                  role="dialog"
+                  aria-label="System telemetry details"
+                  className="absolute right-0 top-full z-40 mt-2 w-72 rounded-[10px] border border-border-strong bg-surface-1 p-4 font-mono text-[12px] shadow-card-active"
+                >
+                  <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
+                    <span className="font-semibold text-ink-primary">System Telemetry</span>
+                    <span className="text-ink-tertiary">{health?.version ? `v${health.version}` : "API"}</span>
+                  </div>
+                  <dl className="space-y-2">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-tertiary">API State</dt>
+                      <dd className="uppercase text-ink-primary">{healthState}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-tertiary">Environment</dt>
+                      <dd className="text-ink-primary">{health?.environment || "unreachable"}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-tertiary">Database</dt>
+                      <dd className={health?.database_ok ? "text-verified" : "text-danger"}>
+                        {health ? (health.database_ok ? "OK" : "Down") : "Unknown"}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-tertiary">Sandbox</dt>
+                      <dd className="text-ink-primary">
+                        {health?.sandbox_isolation || "docker_unavailable"}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-tertiary">Measured RTT</dt>
+                      <dd className="tabular-nums text-ink-primary">
+                        {latencyMs !== null ? `${latencyMs} ms` : "Pending"}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-tertiary">SSE Stream</dt>
+                      <dd className="uppercase text-ink-primary">{streamStatus.state}</dd>
+                    </div>
+                    {streamStatus.lastEventAt ? (
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-ink-tertiary">Last Event</dt>
+                        <dd className="text-ink-secondary">
+                          {formatLocalShort(new Date(streamStatus.lastEventAt).toISOString())}
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                </div>
+              ) : null}
+            </div>
+
+            <CommandPalette onSwitchRepo={handleRepoContextChange} />
 
             <button
               type="button"
@@ -517,8 +721,20 @@ export function AppShell() {
           </div>
         </header>
 
-        <main id="main-content" className="min-w-0 flex-1 p-5 text-[15px] leading-[24px] sm:p-8">
-          <Outlet />
+        {isOffline ? (
+          <div
+            role="alert"
+            className="flex items-center justify-center gap-2 border-b border-danger/35 bg-danger-soft px-4 py-2 text-[13px] font-medium text-danger"
+          >
+            <WifiOff className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span>Your browser is offline. Live polling and actions are paused until reconnected.</span>
+          </div>
+        ) : null}
+
+        <main id="main-content" className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8">
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

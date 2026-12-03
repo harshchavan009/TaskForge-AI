@@ -9,23 +9,29 @@ import {
   FileDiff,
   FlaskConical,
   FolderGit2,
+  GitBranch,
   Home,
   LayoutDashboard,
   ListChecks,
+  Play,
   Plus,
   RefreshCw,
   Search,
+  Settings,
   Sparkles,
   SunMoon,
   Trophy,
 } from "lucide-react";
 import { useTheme } from "../../lib/theme";
 import { usePreferences } from "../../lib/preferences";
+import type { Repository } from "../../types/api";
 import { useToast } from "../ui";
+
+const RECENT_COMMANDS_KEY = "taskforge_cmd_recent";
 
 interface PaletteItem {
   id: string;
-  group: "Navigate" | "Actions";
+  group: "Recent" | "Actions" | "Repositories" | "Navigate";
   label: string;
   shortcut?: string;
   icon: typeof LayoutDashboard;
@@ -37,19 +43,47 @@ function isMacOS(): boolean {
   return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
 }
 
-export function CommandPalette() {
+function readRecentIds(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(RECENT_COMMANDS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string").slice(0, 4) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function CommandPalette({
+  onSwitchRepo,
+}: {
+  onSwitchRepo?: (repoId: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [recentIds, setRecentIds] = useState<string[]>(readRecentIds);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const { cycleTheme, theme } = useTheme();
-  const { toggleAmbient, ambientEnabled, activeRepoId } = usePreferences();
+  const { toggleAmbient, ambientEnabled, activeRepoId, setActiveRepoId } = usePreferences();
 
   const shortcutLabel = useMemo(() => (isMacOS() ? "Cmd+K" : "Ctrl+K"), []);
+  const repositories = queryClient.getQueryData<Repository[]>(["repositories"]) || [];
+  const readyRepos = useMemo(
+    () => repositories.filter((r) => r.status === "ready"),
+    [repositories],
+  );
 
-  const items: PaletteItem[] = useMemo(
+  const navWithRepo = (path: string) => {
+    if (activeRepoId) {
+      return `${path}?repo=${encodeURIComponent(activeRepoId)}`;
+    }
+    return path;
+  };
+
+  const baseItems: PaletteItem[] = useMemo(
     () => [
       {
         id: "action-connect-repo",
@@ -57,7 +91,15 @@ export function CommandPalette() {
         label: "Connect repository",
         shortcut: "Action",
         icon: Plus,
-        run: () => navigate("/app/repositories?connect=1"),
+        run: () => navigate("/app/repositories"),
+      },
+      {
+        id: "action-run-workflow",
+        group: "Actions",
+        label: "Open Workflow Studio and run pipeline",
+        shortcut: "Run",
+        icon: Play,
+        run: () => navigate(navWithRepo("/app/workflows")),
       },
       {
         id: "action-refresh",
@@ -70,18 +112,6 @@ export function CommandPalette() {
           toast.info("Workspace synced", "Refreshing live API telemetry.");
         },
       },
-      ...(activeRepoId
-        ? [
-            {
-              id: "action-open-active-explorer",
-              group: "Actions" as const,
-              label: "Inspect active repository in Code Explorer",
-              shortcut: "Repo",
-              icon: FileCode2,
-              run: () => navigate(`/app/explorer/${activeRepoId}`),
-            },
-          ]
-        : []),
       {
         id: "action-theme",
         group: "Actions",
@@ -98,13 +128,28 @@ export function CommandPalette() {
         icon: Sparkles,
         run: () => toggleAmbient(),
       },
+      ...readyRepos.map((repo) => ({
+        id: `repo-switch-${repo.id}`,
+        group: "Repositories" as const,
+        label: `Switch repository context: ${repo.owner_name}/${repo.repo_name}`,
+        shortcut: repo.id === activeRepoId ? "Active" : "Select",
+        icon: GitBranch,
+        run: () => {
+          if (onSwitchRepo) {
+            onSwitchRepo(repo.id);
+          } else {
+            setActiveRepoId(repo.id);
+          }
+          toast.info("Repository selected", `${repo.owner_name}/${repo.repo_name}`);
+        },
+      })),
       {
         id: "nav-overview",
         group: "Navigate",
         label: "Overview Dashboard",
         shortcut: "G O",
         icon: LayoutDashboard,
-        run: () => navigate("/app"),
+        run: () => navigate(navWithRepo("/app")),
       },
       {
         id: "nav-repos",
@@ -112,7 +157,7 @@ export function CommandPalette() {
         label: "Repositories",
         shortcut: "G R",
         icon: FolderGit2,
-        run: () => navigate("/app/repositories"),
+        run: () => navigate(navWithRepo("/app/repositories")),
       },
       {
         id: "nav-explorer",
@@ -120,7 +165,12 @@ export function CommandPalette() {
         label: "Code Explorer",
         shortcut: "G E",
         icon: FileCode2,
-        run: () => navigate("/app/explorer"),
+        run: () =>
+          navigate(
+            activeRepoId
+              ? `/app/explorer/${activeRepoId}?repo=${encodeURIComponent(activeRepoId)}`
+              : "/app/explorer",
+          ),
       },
       {
         id: "nav-tasks",
@@ -128,7 +178,7 @@ export function CommandPalette() {
         label: "Task Studio",
         shortcut: "G T",
         icon: ListChecks,
-        run: () => navigate("/app/tasks"),
+        run: () => navigate(navWithRepo("/app/tasks")),
       },
       {
         id: "nav-workflows",
@@ -136,7 +186,7 @@ export function CommandPalette() {
         label: "Workflow Studio",
         shortcut: "G W",
         icon: Activity,
-        run: () => navigate("/app/workflows"),
+        run: () => navigate(navWithRepo("/app/workflows")),
       },
       {
         id: "nav-impl",
@@ -144,7 +194,7 @@ export function CommandPalette() {
         label: "Implementation",
         shortcut: "G I",
         icon: FileDiff,
-        run: () => navigate("/app/implementations"),
+        run: () => navigate(navWithRepo("/app/implementations")),
       },
       {
         id: "nav-val",
@@ -152,7 +202,7 @@ export function CommandPalette() {
         label: "Validation Center",
         shortcut: "G V",
         icon: FlaskConical,
-        run: () => navigate("/app/validations"),
+        run: () => navigate(navWithRepo("/app/validations")),
       },
       {
         id: "nav-export",
@@ -160,7 +210,7 @@ export function CommandPalette() {
         label: "Export Center",
         shortcut: "G X",
         icon: FileArchive,
-        run: () => navigate("/app/exports"),
+        run: () => navigate(navWithRepo("/app/exports")),
       },
       {
         id: "nav-bench",
@@ -168,7 +218,15 @@ export function CommandPalette() {
         label: "Benchmarks",
         shortcut: "G B",
         icon: Trophy,
-        run: () => navigate("/app/benchmarks"),
+        run: () => navigate(navWithRepo("/app/benchmarks")),
+      },
+      {
+        id: "nav-settings",
+        group: "Navigate",
+        label: "Settings",
+        shortcut: "G S",
+        icon: Settings,
+        run: () => navigate(navWithRepo("/app/settings")),
       },
       {
         id: "nav-docs",
@@ -187,15 +245,36 @@ export function CommandPalette() {
         run: () => navigate("/"),
       },
     ],
-    [activeRepoId, ambientEnabled, cycleTheme, navigate, queryClient, theme, toast, toggleAmbient]
+    [
+      activeRepoId,
+      ambientEnabled,
+      cycleTheme,
+      navigate,
+      onSwitchRepo,
+      queryClient,
+      readyRepos,
+      setActiveRepoId,
+      theme,
+      toast,
+      toggleAmbient,
+    ],
   );
+
+  const items: PaletteItem[] = useMemo(() => {
+    if (query.trim() || recentIds.length === 0) return baseItems;
+    const recentItems = recentIds
+      .map((id) => baseItems.find((item) => item.id === id))
+      .filter((x): x is PaletteItem => Boolean(x))
+      .map((item) => ({ ...item, id: `recent-${item.id}`, group: "Recent" as const }));
+    return [...recentItems, ...baseItems];
+  }, [baseItems, query, recentIds]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items;
     return items.filter(
       (item) =>
-        item.label.toLowerCase().includes(q) || item.group.toLowerCase().includes(q)
+        item.label.toLowerCase().includes(q) || item.group.toLowerCase().includes(q),
     );
   }, [items, query]);
 
@@ -217,6 +296,14 @@ export function CommandPalette() {
   }, []);
 
   const executeItem = (item: PaletteItem) => {
+    const rawId = item.id.replace(/^recent-/, "");
+    const nextRecent = [rawId, ...recentIds.filter((x) => x !== rawId)].slice(0, 4);
+    setRecentIds(nextRecent);
+    try {
+      window.localStorage.setItem(RECENT_COMMANDS_KEY, JSON.stringify(nextRecent));
+    } catch {
+      // Ignore storage quota errors
+    }
     item.run();
     setOpen(false);
     setQuery("");
@@ -264,7 +351,7 @@ export function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-[12px] border border-border-strong bg-surface-1/85 shadow-2xl backdrop-blur-[20px]"
+        className="forge-glass-panel w-full max-w-lg overflow-hidden rounded-[12px] border border-border-strong shadow-card-active"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-3">
@@ -276,7 +363,7 @@ export function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Type a page or action..."
+            placeholder="Type a page, repository, or action..."
             className="w-full bg-transparent text-[14px] text-ink-primary placeholder:text-ink-tertiary focus:outline-none"
           />
           <button
@@ -291,7 +378,7 @@ export function CommandPalette() {
         <div role="listbox" aria-label="Command results" className="max-h-80 overflow-y-auto p-2">
           {filtered.length === 0 ? (
             <p className="p-4 text-center text-[13px] text-ink-secondary">
-              No matching pages or actions.
+              No matching pages, repositories, or actions.
             </p>
           ) : (
             filtered.map((item, idx) => {
@@ -311,17 +398,21 @@ export function CommandPalette() {
                       : "text-ink-secondary hover:bg-surface-2/70 hover:text-ink-primary"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
+                  <span className="flex min-w-0 items-center gap-2.5">
                     <Icon
-                      className={`h-4 w-4 ${
-                        item.group === "Actions" ? "text-ember-text" : "text-tungsten"
+                      className={`h-4 w-4 shrink-0 ${
+                        item.group === "Actions"
+                          ? "text-ember-text"
+                          : item.group === "Repositories"
+                            ? "text-verified"
+                            : "text-tungsten"
                       }`}
                       strokeWidth={1.5}
                     />
-                    <span>{item.label}</span>
+                    <span className="truncate">{item.label}</span>
                   </span>
-                  <span className="font-mono text-[11px] text-ink-tertiary">
-                    {item.shortcut}
+                  <span className="ml-2 shrink-0 font-mono text-[11px] text-ink-tertiary">
+                    {item.group === "Recent" ? "Recent" : item.shortcut}
                   </span>
                 </button>
               );
