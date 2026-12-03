@@ -1,10 +1,338 @@
-/* TaskForge AI: Design System V3 ("Foundry Deep" & "Ivory and Bronze") */
+/* TaskForge AI: Design System — Three Switchable Palettes (A, B, C) across Dark & Light */
 
+:root {
+  --ease-forge: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ============================================================================
+   PALETTE A (DEFAULT): "Midnight and Champagne"
+   ============================================================================ */
 :root,
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-palette="palette-a"][data-theme="dark"] {
   color-scheme: dark;
 
-  /* 4 Elevation Surfaces (Foundry Deep) */
+  --bg-base-rgb: 7 10 17;
+  --surface-1-rgb: 13 18 28;
+  --surface-2-rgb: 19 26 39;
+  --surface-3-rgb: 27 36 52;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #070A11 0%, #0A0F19 100%);
+
+  --surface-glass: rgba(13, 18, 28, 0.84);
+  --surface-glass-elevated: rgba(19, 26, 39, 0.88);
+  --border-hairline: rgba(170, 190, 230, 0.10);
+  --border-strong: rgba(170, 190, 230, 0.20);
+  --highlight-top: rgba(234, 240, 250, 0.07);
+  --shadow-panel: 0 18px 42px -18px rgba(3, 6, 14, 0.60);
+  --shadow-active: 0 0 0 1px rgba(102, 196, 230, 0.42), 0 18px 42px -16px rgba(229, 194, 122, 0.16);
+
+  --text-primary: #EAF0FA;
+  --text-secondary: #A9B5CA;
+  /* Tuned from #6F7D96 -> #8694AD to clear 4.5:1 WCAG AA on surface-3 (#1B2434) */
+  --text-tertiary: #8694AD;
+  --text-muted-deco: #6F7D96;
+
+  /* Primary Champagne CTA & Steel Cyan link/focus */
+  --accent-ember: #E5C27A;
+  --accent-ember-hover: #F0D395;
+  --accent-ember-pressed: #CDA85D;
+  --accent-ember-text: #E5C27A;
+  --accent-ember-fg: #15110A;
+  --accent-ember-soft: rgba(229, 194, 122, 0.14);
+
+  --accent-link: #66C4E6;
+  --accent-brass: #D4B475;
+  --accent-brass-soft: rgba(212, 180, 117, 0.14);
+
+  --accent-verified: #4FD1A1;
+  --accent-verified-soft: rgba(79, 209, 161, 0.14);
+  --accent-tungsten: #7FB0E6;
+  --accent-tungsten-soft: rgba(127, 176, 230, 0.14);
+
+  --danger: #FF6B75;
+  --danger-soft: rgba(255, 107, 117, 0.12);
+  --warning: #FFA94D;
+  --warning-soft: rgba(255, 169, 77, 0.14);
+  --success: #4FD1A1;
+  --success-soft: rgba(79, 209, 161, 0.14);
+
+  /* Visualization 6-hue series derived from Midnight & Champagne */
+  --chart-1: #E5C27A;
+  --chart-2: #66C4E6;
+  --chart-3: #4FD1A1;
+  --chart-4: #7FB0E6;
+  --chart-5: #D49B6A;
+  --chart-6: #98A6C0;
+  --chart-rust: #D49B6A;
+  --chart-sand: #98A6C0;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(229, 194, 122, 0.08), transparent 60%);
+  --scrim-backdrop: rgba(7, 10, 17, 0.78);
+
+  --diff-background-color: #070A11;
+  --diff-text-color: #EAF0FA;
+  --diff-gutter-insert-background-color: rgba(79, 209, 161, 0.16);
+  --diff-gutter-insert-text-color: #4FD1A1;
+  --diff-gutter-delete-background-color: rgba(255, 107, 117, 0.16);
+  --diff-gutter-delete-text-color: #FF6B75;
+  --diff-code-insert-background-color: rgba(79, 209, 161, 0.10);
+  --diff-code-delete-background-color: rgba(255, 107, 117, 0.10);
+  --diff-code-insert-edit-background-color: rgba(79, 209, 161, 0.22);
+  --diff-code-delete-edit-background-color: rgba(255, 107, 117, 0.22);
+  --diff-gutter-selected-background-color: #1B2434;
+  --diff-code-selected-background-color: rgba(102, 196, 230, 0.12);
+}
+
+[data-theme="light"],
+[data-palette="palette-a"][data-theme="light"] {
+  color-scheme: light;
+
+  --bg-base-rgb: 243 242 238;
+  --surface-1-rgb: 251 250 248;
+  --surface-2-rgb: 246 245 241;
+  --surface-3-rgb: 236 234 228;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #F3F2EE 0%, #ECEAE3 100%);
+
+  --surface-glass: rgba(251, 250, 248, 0.88);
+  --surface-glass-elevated: rgba(246, 245, 241, 0.92);
+  --border-hairline: rgba(14, 22, 38, 0.12);
+  --border-strong: rgba(14, 22, 38, 0.24);
+  --highlight-top: rgba(255, 255, 252, 0.85);
+  --shadow-panel: 0 14px 32px -14px rgba(14, 22, 38, 0.11);
+  --shadow-active: 0 0 0 1px rgba(25, 95, 145, 0.34), 0 14px 36px -14px rgba(18, 32, 61, 0.14);
+
+  --text-primary: #0E1626;
+  --text-secondary: #3F4B63;
+  /* Tuned from #637089 -> #56637A for >= 5.04:1 WCAG AA on surface-3 (#ECEAE4) */
+  --text-tertiary: #56637A;
+  --text-muted-deco: #637089;
+
+  /* Primary Navy button with Champagne/Cream ink + Gold accent & Steel Blue link/focus */
+  --accent-ember: #12203D;
+  --accent-ember-hover: #1B2E57;
+  --accent-ember-pressed: #0C172D;
+  --accent-ember-text: #12203D;
+  --accent-ember-fg: #F4E3B8;
+  --accent-ember-soft: rgba(18, 32, 61, 0.10);
+
+  /* Tuned from #1F6FA8 -> #195F91 for >= 5.65:1 AA on surface-3 */
+  --accent-link: #195F91;
+  /* Tuned from #8A5C0C -> #7A5008 for >= 5.51:1 AA inside tinted gold chips */
+  --accent-brass: #7A5008;
+  --accent-brass-soft: rgba(138, 92, 12, 0.12);
+
+  /* Tuned from #16795B -> #12694E for >= 5.53:1 AA on surface-3 */
+  --accent-verified: #12694E;
+  --accent-verified-soft: rgba(18, 105, 78, 0.12);
+  --accent-tungsten: #1F5F8B;
+  --accent-tungsten-soft: rgba(31, 95, 139, 0.12);
+
+  --danger: #B3303B;
+  --danger-soft: rgba(179, 48, 59, 0.11);
+  --warning: #7A4800;
+  --warning-soft: rgba(138, 83, 0, 0.12);
+  --success: #12694E;
+  --success-soft: rgba(18, 105, 78, 0.12);
+
+  /* Visualization 6-hue series derived from Pearl & Navy */
+  --chart-1: #12203D;
+  --chart-2: #8A5C0C;
+  --chart-3: #12694E;
+  --chart-4: #195F91;
+  --chart-5: #9E5A3C;
+  --chart-6: #56637A;
+  --chart-rust: #9E5A3C;
+  --chart-sand: #8C7C5E;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(18, 32, 61, 0.05), transparent 60%);
+  --scrim-backdrop: rgba(14, 22, 38, 0.42);
+
+  --diff-background-color: #FBFAF8;
+  --diff-text-color: #0E1626;
+  --diff-gutter-insert-background-color: rgba(18, 105, 78, 0.14);
+  --diff-gutter-insert-text-color: #12694E;
+  --diff-gutter-delete-background-color: rgba(179, 48, 59, 0.14);
+  --diff-gutter-delete-text-color: #B3303B;
+  --diff-code-insert-background-color: rgba(18, 105, 78, 0.08);
+  --diff-code-delete-background-color: rgba(179, 48, 59, 0.08);
+  --diff-code-insert-edit-background-color: rgba(18, 105, 78, 0.18);
+  --diff-code-delete-edit-background-color: rgba(179, 48, 59, 0.18);
+  --diff-gutter-selected-background-color: #ECEAE4;
+  --diff-code-selected-background-color: rgba(25, 95, 145, 0.12);
+}
+
+/* ============================================================================
+   PALETTE B: "Deep Emerald and Brass"
+   ============================================================================ */
+[data-palette="palette-b"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-base-rgb: 6 13 11;
+  --surface-1-rgb: 11 21 18;
+  --surface-2-rgb: 17 30 26;
+  --surface-3-rgb: 24 42 36;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #060D0B 0%, #09120F 100%);
+
+  --surface-glass: rgba(11, 21, 18, 0.84);
+  --surface-glass-elevated: rgba(17, 30, 26, 0.88);
+  --border-hairline: rgba(180, 230, 210, 0.10);
+  --border-strong: rgba(180, 230, 210, 0.20);
+  --highlight-top: rgba(232, 244, 238, 0.07);
+  --shadow-panel: 0 18px 42px -18px rgba(2, 8, 6, 0.58);
+  --shadow-active: 0 0 0 1px rgba(60, 203, 155, 0.36), 0 18px 42px -16px rgba(60, 203, 155, 0.16);
+
+  --text-primary: #E8F4EE;
+  --text-secondary: #A3BBB1;
+  /* Tuned from #6B847A -> #849E93 for >= 5.23:1 AA on surface-3 (#182A24) */
+  --text-tertiary: #849E93;
+  --text-muted-deco: #6B847A;
+
+  --accent-ember: #3CCB9B;
+  --accent-ember-hover: #62DDB4;
+  --accent-ember-pressed: #2DAE82;
+  --accent-ember-text: #3CCB9B;
+  --accent-ember-fg: #04130E;
+  --accent-ember-soft: rgba(60, 203, 155, 0.14);
+
+  --accent-link: #7DB7D9;
+  --accent-brass: #D9B76C;
+  --accent-brass-soft: rgba(217, 183, 108, 0.14);
+
+  --accent-verified: #3CCB9B;
+  --accent-verified-soft: rgba(60, 203, 155, 0.14);
+  --accent-tungsten: #7DB7D9;
+  --accent-tungsten-soft: rgba(125, 183, 217, 0.14);
+
+  --danger: #FF7F73;
+  --danger-soft: rgba(255, 111, 97, 0.12);
+  --warning: #F2B84B;
+  --warning-soft: rgba(242, 184, 75, 0.14);
+  --success: #3CCB9B;
+  --success-soft: rgba(60, 203, 155, 0.14);
+
+  /* Visualization 6-hue series derived from Deep Emerald & Brass */
+  --chart-1: #3CCB9B;
+  --chart-2: #D9B76C;
+  --chart-3: #7DB7D9;
+  --chart-4: #E08A67;
+  --chart-5: #A3BBB1;
+  --chart-6: #6CD4C4;
+  --chart-rust: #E08A67;
+  --chart-sand: #D9B76C;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(60, 203, 155, 0.08), transparent 60%);
+  --scrim-backdrop: rgba(6, 13, 11, 0.78);
+
+  --diff-background-color: #060D0B;
+  --diff-text-color: #E8F4EE;
+  --diff-gutter-insert-background-color: rgba(60, 203, 155, 0.16);
+  --diff-gutter-insert-text-color: #3CCB9B;
+  --diff-gutter-delete-background-color: rgba(255, 111, 97, 0.16);
+  --diff-gutter-delete-text-color: #FF7F73;
+  --diff-code-insert-background-color: rgba(60, 203, 155, 0.10);
+  --diff-code-delete-background-color: rgba(255, 111, 97, 0.10);
+  --diff-code-insert-edit-background-color: rgba(60, 203, 155, 0.22);
+  --diff-code-delete-edit-background-color: rgba(255, 111, 97, 0.22);
+  --diff-gutter-selected-background-color: #182A24;
+  --diff-code-selected-background-color: rgba(60, 203, 155, 0.12);
+}
+
+[data-palette="palette-b"][data-theme="light"] {
+  color-scheme: light;
+
+  --bg-base-rgb: 241 243 238;
+  --surface-1-rgb: 250 251 248;
+  --surface-2-rgb: 245 247 242;
+  --surface-3-rgb: 231 235 227;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #F1F3EE 0%, #EAECE5 100%);
+
+  --surface-glass: rgba(250, 251, 248, 0.88);
+  --surface-glass-elevated: rgba(245, 247, 242, 0.92);
+  --border-hairline: rgba(11, 31, 25, 0.12);
+  --border-strong: rgba(11, 31, 25, 0.24);
+  --highlight-top: rgba(255, 255, 250, 0.85);
+  --shadow-panel: 0 14px 32px -14px rgba(11, 31, 25, 0.11);
+  --shadow-active: 0 0 0 1px rgba(11, 90, 68, 0.34), 0 14px 36px -14px rgba(11, 90, 68, 0.14);
+
+  --text-primary: #0B1F19;
+  --text-secondary: #3B4F47;
+  /* Tuned from #5F746B -> #51655D for >= 5.16:1 AA on surface-3 (#E7EBE3) */
+  --text-tertiary: #51655D;
+  --text-muted-deco: #5F746B;
+
+  --accent-ember: #0B5A44;
+  --accent-ember-hover: #0F6E54;
+  --accent-ember-pressed: #084735;
+  --accent-ember-text: #0B5A44;
+  --accent-ember-fg: #F2F7F4;
+  --accent-ember-soft: rgba(11, 90, 68, 0.11);
+
+  --accent-link: #285F80;
+  /* Tuned from #7F5F14 -> #6E510F for >= 5.83:1 AA inside tinted brass badges */
+  --accent-brass: #6E510F;
+  --accent-brass-soft: rgba(127, 95, 20, 0.12);
+
+  --accent-verified: #0B6B50;
+  --accent-verified-soft: rgba(11, 107, 80, 0.12);
+  --accent-tungsten: #285F80;
+  --accent-tungsten-soft: rgba(40, 95, 128, 0.12);
+
+  --danger: #A83232;
+  --danger-soft: rgba(168, 50, 50, 0.11);
+  --warning: #784700;
+  --warning-soft: rgba(138, 83, 0, 0.12);
+  --success: #0B6B50;
+  --success-soft: rgba(11, 107, 80, 0.12);
+
+  /* Visualization 6-hue series derived from Sage Light & Deep Emerald */
+  --chart-1: #0B5A44;
+  --chart-2: #6E510F;
+  --chart-3: #285F80;
+  --chart-4: #9E4A36;
+  --chart-5: #51655D;
+  --chart-6: #1D756C;
+  --chart-rust: #9E4A36;
+  --chart-sand: #8C7A52;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(11, 90, 68, 0.05), transparent 60%);
+  --scrim-backdrop: rgba(11, 31, 25, 0.42);
+
+  --diff-background-color: #FAFBF8;
+  --diff-text-color: #0B1F19;
+  --diff-gutter-insert-background-color: rgba(11, 107, 80, 0.14);
+  --diff-gutter-insert-text-color: #0B6B50;
+  --diff-gutter-delete-background-color: rgba(168, 50, 50, 0.14);
+  --diff-gutter-delete-text-color: #A83232;
+  --diff-code-insert-background-color: rgba(11, 107, 80, 0.08);
+  --diff-code-delete-background-color: rgba(168, 50, 50, 0.08);
+  --diff-code-insert-edit-background-color: rgba(11, 107, 80, 0.18);
+  --diff-code-delete-edit-background-color: rgba(168, 50, 50, 0.18);
+  --diff-gutter-selected-background-color: #E7EBE3;
+  --diff-code-selected-background-color: rgba(11, 90, 68, 0.12);
+}
+
+/* ============================================================================
+   PALETTE C: "Graphite and Ember" (Foundry Deep & Ivory and Bronze)
+   ============================================================================ */
+[data-palette="palette-c"][data-theme="dark"] {
+  color-scheme: dark;
+
   --bg-base-rgb: 11 13 16;
   --surface-1-rgb: 18 22 27;
   --surface-2-rgb: 24 29 35;
@@ -15,7 +343,6 @@
   --surface-3: rgb(var(--surface-3-rgb));
   --bg-canvas-gradient: linear-gradient(180deg, #0B0D10 0%, #0E1115 100%);
 
-  /* Glass Surface & Shadows */
   --surface-glass: rgba(18, 22, 27, 0.82);
   --surface-glass-elevated: rgba(24, 29, 35, 0.86);
   --border-hairline: rgba(240, 226, 200, 0.09);
@@ -24,14 +351,11 @@
   --shadow-panel: 0 18px 40px -18px rgba(0, 0, 0, 0.45);
   --shadow-active: 0 0 0 1px rgba(240, 138, 60, 0.34), 0 18px 42px -16px rgba(240, 138, 60, 0.18);
 
-  /* Typography (WCAG AA >= 4.5:1 across all 4 surface levels) */
   --text-primary: #F1E9DA;
   --text-secondary: #B3AA99;
-  /* Tuned from #7E7768 -> #968E7E so small body labels pass 4.5:1 on surface-3 (#20262E) */
   --text-tertiary: #968E7E;
   --text-muted-deco: #7E7768;
 
-  /* Brand & Semantic Accents */
   --accent-ember: #F08A3C;
   --accent-ember-hover: #FFA25B;
   --accent-ember-pressed: #D6711F;
@@ -39,6 +363,7 @@
   --accent-ember-fg: #0B0D10;
   --accent-ember-soft: rgba(240, 138, 60, 0.14);
 
+  --accent-link: #9FB4C7;
   --accent-brass: #D9B26A;
   --accent-brass-soft: rgba(217, 178, 106, 0.14);
 
@@ -54,15 +379,18 @@
   --success: #5CC7A5;
   --success-soft: rgba(92, 199, 165, 0.14);
 
-  /* Visualization Secondary Hues (Color-blind Safe) */
+  --chart-1: #F08A3C;
+  --chart-2: #D9B26A;
+  --chart-3: #5CC7A5;
+  --chart-4: #9FB4C7;
+  --chart-5: #C86D51;
+  --chart-6: #D8C7A8;
   --chart-rust: #C86D51;
   --chart-sand: #D8C7A8;
 
-  /* Depth & Backdrops */
   --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(240, 138, 60, 0.08), transparent 60%);
   --scrim-backdrop: rgba(11, 13, 16, 0.78);
 
-  /* Unified Diff Viewer Overrides */
   --diff-background-color: #0B0D10;
   --diff-text-color: #F1E9DA;
   --diff-gutter-insert-background-color: rgba(92, 199, 165, 0.16);
@@ -77,10 +405,9 @@
   --diff-code-selected-background-color: rgba(240, 138, 60, 0.12);
 }
 
-[data-theme="light"] {
+[data-palette="palette-c"][data-theme="light"] {
   color-scheme: light;
 
-  /* 4 Elevation Surfaces (Ivory and Bronze: warm ivory, zero #FFFFFF or flat grey) */
   --bg-base-rgb: 242 236 224;
   --surface-1-rgb: 250 246 236;
   --surface-2-rgb: 245 239 226;
@@ -91,7 +418,6 @@
   --surface-3: rgb(var(--surface-3-rgb));
   --bg-canvas-gradient: linear-gradient(180deg, #F2ECE0 0%, #EBE3D3 100%);
 
-  /* Glass Surface & Warm Brown Shadows (82-90% opacity) */
   --surface-glass: rgba(250, 246, 236, 0.86);
   --surface-glass-elevated: rgba(245, 239, 226, 0.90);
   --border-hairline: rgba(58, 42, 22, 0.14);
@@ -100,23 +426,19 @@
   --shadow-panel: 0 14px 34px -14px rgba(58, 42, 22, 0.12);
   --shadow-active: 0 0 0 1px rgba(168, 71, 15, 0.32), 0 14px 36px -14px rgba(168, 71, 15, 0.15);
 
-  /* Typography (WCAG AA >= 4.5:1 across all 4 Ivory surfaces) */
   --text-primary: #1B1610;
   --text-secondary: #4F4638;
-  /* Tuned subtly deeper from #6A5F4E -> #665B4A for comfortable AA margin on #EBE3D3 */
   --text-tertiary: #665B4A;
   --text-muted-deco: #7B6F5C;
 
-  /* Brand & Semantic Accents */
   --accent-ember: #A8470F;
   --accent-ember-hover: #8F3A09;
   --accent-ember-pressed: #762E06;
-  /* Bronze text on tinted soft chips uses #8F3A09 so 12px badges exceed 5.4:1 contrast */
   --accent-ember-text: #8F3A09;
   --accent-ember-fg: #FFF8EE;
   --accent-ember-soft: rgba(168, 71, 15, 0.12);
 
-  /* Tuned from #8A6A1E -> #735613 so Brass labels pass 4.5:1 across #EBE3D3 and #EDE5D4 */
+  --accent-link: #2E5062;
   --accent-brass: #735613;
   --accent-brass-soft: rgba(115, 86, 19, 0.12);
 
@@ -127,21 +449,23 @@
 
   --danger: #B3321F;
   --danger-soft: rgba(179, 50, 31, 0.11);
-  /* Tuned from #8F6A0B -> #755407 so Warning labels pass 4.5:1 on Ivory surfaces & badges */
   --warning: #755407;
   --warning-soft: rgba(117, 84, 7, 0.12);
   --success: #1D6B50;
   --success-soft: rgba(29, 107, 80, 0.12);
 
-  /* Visualization Secondary Hues (Color-blind Safe) */
+  --chart-1: #A8470F;
+  --chart-2: #735613;
+  --chart-3: #1D6B50;
+  --chart-4: #2E5062;
+  --chart-5: #963E26;
+  --chart-6: #9C8359;
   --chart-rust: #963E26;
   --chart-sand: #9C8359;
 
-  /* Depth & Backdrops */
   --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(168, 71, 15, 0.06), transparent 60%);
   --scrim-backdrop: rgba(27, 22, 16, 0.45);
 
-  /* Unified Diff Viewer Overrides */
   --diff-background-color: #FAF6EC;
   --diff-text-color: #1B1610;
   --diff-gutter-insert-background-color: rgba(29, 107, 80, 0.14);
@@ -154,8 +478,4 @@
   --diff-code-delete-edit-background-color: rgba(179, 50, 31, 0.2);
   --diff-gutter-selected-background-color: #EDE5D4;
   --diff-code-selected-background-color: rgba(168, 71, 15, 0.12);
-}
-
-:root {
-  --ease-forge: cubic-bezier(0.22, 1, 0.36, 1);
 }

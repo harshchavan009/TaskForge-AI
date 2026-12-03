@@ -8,8 +8,13 @@
     if (resolved !== "light" && resolved !== "dark") {
       resolved = "dark";
     }
+    var storedPalette = localStorage.getItem("taskforge_palette") || "palette-a";
+    if (storedPalette !== "palette-a" && storedPalette !== "palette-b" && storedPalette !== "palette-c") {
+      storedPalette = "palette-a";
+    }
     var root = document.documentElement;
     root.dataset.theme = resolved;
+    root.dataset.palette = storedPalette;
     if (resolved === "dark") {
       root.classList.add("dark");
     } else {
@@ -17,6 +22,7 @@
     }
   } catch (e) {
     document.documentElement.dataset.theme = "dark";
+    document.documentElement.dataset.palette = "palette-a";
     document.documentElement.classList.add("dark");
   }
 })();

@@ -55,6 +55,7 @@ export default {
           DEFAULT: "var(--accent-tungsten)",
           soft: "var(--accent-tungsten-soft)",
         },
+        link: "var(--accent-link)",
         danger: {
           DEFAULT: "var(--danger)",
           soft: "var(--danger-soft)",

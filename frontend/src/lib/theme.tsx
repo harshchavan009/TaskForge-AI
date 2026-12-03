@@ -2,14 +2,50 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 
 export type ThemePreference = "dark" | "light" | "system";
 export type ResolvedTheme = "dark" | "light";
+export type PaletteId = "palette-a" | "palette-b" | "palette-c";
+
+export interface PaletteOption {
+  id: PaletteId;
+  label: string;
+  description: string;
+  darkSwatch: string[];
+  lightSwatch: string[];
+}
+
+export const PALETTE_OPTIONS: PaletteOption[] = [
+  {
+    id: "palette-a",
+    label: "Palette A: Midnight and Champagne",
+    description: "Deep navy-graphite with Champagne & Steel Cyan (Recommended)",
+    darkSwatch: ["#070A11", "#131A27", "#E5C27A", "#66C4E6"],
+    lightSwatch: ["#F3F2EE", "#FBFAF8", "#12203D", "#8A5C0C"],
+  },
+  {
+    id: "palette-b",
+    label: "Palette B: Deep Emerald and Brass",
+    description: "Forest-slate dark & sage-pearl light with Emerald & Brass",
+    darkSwatch: ["#060D0B", "#111E1A", "#3CCB9B", "#D9B76C"],
+    lightSwatch: ["#F1F3EE", "#FAFBF8", "#0B5A44", "#7F5F14"],
+  },
+  {
+    id: "palette-c",
+    label: "Palette C: Graphite and Ember",
+    description: "Foundry Deep dark & Ivory and Bronze light",
+    darkSwatch: ["#0B0D10", "#181D23", "#F08A3C", "#D9B26A"],
+    lightSwatch: ["#F2ECE0", "#FAF6EC", "#A8470F", "#735613"],
+  },
+];
 
 const THEME_STORAGE_KEY = "taskforge_theme";
+const PALETTE_STORAGE_KEY = "taskforge_palette";
 
 interface ThemeContextValue {
   theme: ThemePreference;
   resolvedTheme: ResolvedTheme;
   setTheme: (next: ThemePreference) => void;
   cycleTheme: () => void;
+  palette: PaletteId;
+  setPalette: (next: PaletteId) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -28,8 +64,18 @@ function getInitialTheme(): ThemePreference {
   return "dark";
 }
 
+function getInitialPalette(): PaletteId {
+  if (typeof window === "undefined") return "palette-a";
+  const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
+  if (stored === "palette-a" || stored === "palette-b" || stored === "palette-c") {
+    return stored;
+  }
+  return "palette-a";
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>(getInitialTheme);
+  const [palette, setPaletteState] = useState<PaletteId>(getInitialPalette);
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme);
 
   useEffect(() => {
@@ -45,16 +91,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = resolvedTheme;
+    root.dataset.palette = palette;
     if (resolvedTheme === "dark") {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
-  }, [resolvedTheme]);
+  }, [resolvedTheme, palette]);
 
   const setTheme = (next: ThemePreference) => {
     setThemeState(next);
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
+  };
+
+  const setPalette = (next: PaletteId) => {
+    setPaletteState(next);
+    window.localStorage.setItem(PALETTE_STORAGE_KEY, next);
   };
 
   const cycleTheme = () => {
@@ -64,8 +116,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const value = useMemo(
-    () => ({ theme, resolvedTheme, setTheme, cycleTheme }),
-    [theme, resolvedTheme]
+    () => ({ theme, resolvedTheme, setTheme, cycleTheme, palette, setPalette }),
+    [theme, resolvedTheme, palette],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

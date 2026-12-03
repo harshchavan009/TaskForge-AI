@@ -529,9 +529,7 @@ export function AppShell() {
             className="absolute inset-0"
             style={{
               background:
-                resolvedTheme === "dark"
-                  ? "radial-gradient(circle at 86% 80%, rgba(11,13,16,0.06) 0%, rgba(11,13,16,0.78) 56%, rgba(11,13,16,0.96) 100%), linear-gradient(90deg, rgba(11,13,16,0.92) 0%, rgba(11,13,16,0.68) 48%, rgba(11,13,16,0.10) 100%)"
-                  : "radial-gradient(circle at 86% 80%, rgba(242,236,224,0.05) 0%, rgba(242,236,224,0.74) 56%, rgba(242,236,224,0.94) 100%), linear-gradient(90deg, rgba(242,236,224,0.90) 0%, rgba(242,236,224,0.64) 48%, rgba(242,236,224,0.08) 100%)",
+                "radial-gradient(circle at 86% 80%, rgb(var(--bg-base-rgb) / 0.08) 0%, rgb(var(--bg-base-rgb) / 0.78) 56%, rgb(var(--bg-base-rgb) / 0.95) 100%), linear-gradient(90deg, rgb(var(--bg-base-rgb) / 0.92) 0%, rgb(var(--bg-base-rgb) / 0.66) 48%, rgb(var(--bg-base-rgb) / 0.10) 100%)",
             }}
           />
         </div>
