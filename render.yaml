@@ -10,5 +10,7 @@ services:
         value: production
       - key: USE_INLINE_QUEUE
         value: "true"
+      - key: CORS_ORIGINS
+        value: https://task-forge-ai-nine.vercel.app,https://taskforge-ai-y5qd.onrender.com
       - key: SECRET_KEY
         generateValue: true

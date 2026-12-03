@@ -28,8 +28,13 @@ if [ -z "${SECRET_KEY:-}" ] || echo "${SECRET_KEY}" | grep -q "change-me"; then
   export SECRET_KEY
 fi
 
-if [ -z "${CORS_ORIGINS:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
-  export CORS_ORIGINS="${RENDER_EXTERNAL_URL},http://localhost:5173,http://127.0.0.1:5173"
+if [ -z "${CORS_ORIGINS:-}" ]; then
+  DEFAULT_CORS="https://task-forge-ai-nine.vercel.app,https://taskforge-ai-y5qd.onrender.com,http://localhost:5173,http://127.0.0.1:5173"
+  if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+    export CORS_ORIGINS="${RENDER_EXTERNAL_URL},${DEFAULT_CORS}"
+  else
+    export CORS_ORIGINS="${DEFAULT_CORS}"
+  fi
 fi
 
 PORT_TO_LISTEN="${PORT:-10000}"
