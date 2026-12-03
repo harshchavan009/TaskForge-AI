@@ -5,10 +5,11 @@ import {
   Activity,
   BarChart3,
   CheckCircle2,
+  FileArchive,
   FolderGit2,
   GitBranch,
   Plus,
-  XCircle,
+  RefreshCw,
 } from "lucide-react";
 import {
   Bar,
@@ -20,6 +21,10 @@ import {
   YAxis,
 } from "recharts";
 import { apiFetch, humanizeApiError } from "../lib/api";
+import { useChartPalette } from "../lib/chartTheme";
+import { useTickingClock, useVisibleRefetchInterval } from "../lib/live";
+import { usePreferences } from "../lib/preferences";
+import { shortSha, toEpochMs } from "../lib/utils";
 import type {
   DashboardSummary,
   Repository,
@@ -28,25 +33,25 @@ import type {
   WorkflowRun,
 } from "../types/api";
 import {
+  Badge,
   Button,
   Card,
   CardHeader,
   EmptyState,
   ErrorState,
+  PageHeader,
   Skeleton,
   StatusChip,
+  Timestamp,
 } from "../components/ui";
 import {
-  AnimatedMetricCard,
   type ActivityEvent,
   type ChecklistStep,
-  GuidedChecklist,
+  KpiMetricCell,
   LiveActivityFeed,
+  PipelineStepper,
 } from "../components/overview/OverviewWidgets";
-import { Timestamp } from "../components/ui";
-import { useChartPalette } from "../lib/chartTheme";
-import { useTickingClock, useVisibleRefetchInterval } from "../lib/live";
-import { shortSha, toEpochMs } from "../lib/utils";
+import { StructuredErrorCard } from "../components/workflow/StructuredErrorCard";
 
 function isRepoAnalyzed(repo: Repository): boolean {
   const meta = repo.detected_metadata || {};
@@ -60,11 +65,23 @@ function isRepoAnalyzed(repo: Repository): boolean {
 
 export function OverviewPage() {
   const palette = useChartPalette();
+  const { activeRepoId } = usePreferences();
   const nowMs = useTickingClock(5000);
   const refetchInterval = useVisibleRefetchInterval(6000);
   const secondaryInterval = useVisibleRefetchInterval(8000);
 
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const withRepo = (base: string) =>
+    activeRepoId ? `${base}?repo=${encodeURIComponent(activeRepoId)}` : base;
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+    dataUpdatedAt,
+  } = useQuery({
     queryKey: ["dashboard-summary"],
     queryFn: () => apiFetch<DashboardSummary>("/dashboard/summary"),
     refetchInterval,
@@ -93,6 +110,11 @@ export function OverviewPage() {
     queryFn: () => apiFetch<TaskExportRecord[]>("/exports"),
     refetchInterval: secondaryInterval,
   });
+
+  const activeRepo = useMemo(() => {
+    const ready = (repositories || []).filter((r) => r.status === "ready");
+    return ready.find((r) => r.id === activeRepoId) || ready[0] || repositories?.[0] || null;
+  }, [repositories, activeRepoId]);
 
   const validationChartData = useMemo(() => {
     if (!data?.validation_history?.length) return [];
@@ -135,10 +157,13 @@ export function OverviewPage() {
     const wfList = workflows || [];
     const exportRows = exportsList || [];
 
-    const hasReadyRepo = (data?.ready_repositories ?? 0) > 0 || repoList.some((r) => r.status === "ready");
+    const hasReadyRepo =
+      (data?.ready_repositories ?? 0) > 0 || repoList.some((r) => r.status === "ready");
     const hasAnalyzed =
       repoList.some(isRepoAnalyzed) ||
-      wfList.some((wf) => wf.stages.some((s) => s.name === "analysis" && s.status === "completed"));
+      wfList.some((wf) =>
+        wf.stages.some((s) => s.name === "analysis" && s.status === "completed"),
+      );
     const hasTask = (data?.generated_tasks ?? 0) > 0 || taskList.length > 0;
     const hasImpl =
       taskList.some((t) =>
@@ -150,56 +175,65 @@ export function OverviewPage() {
     const hasValidated =
       (data?.validated_tasks ?? 0) > 0 ||
       Boolean(data?.validation_history?.some((v) => v.overall_state === "PASSED"));
-    const hasExport =
-      exportRows.length > 0 || taskList.some((t) => t.status === "exported");
+    const hasExport = exportRows.length > 0 || taskList.some((t) => t.status === "exported");
+
+    const explorerRoute = activeRepo
+      ? `/app/explorer/${activeRepo.id}?repo=${encodeURIComponent(activeRepo.id)}`
+      : "/app/explorer";
 
     const raw = [
       {
         id: "connect",
+        shortTitle: "Connect Repo",
         title: "Connect repository",
         description: "Clone a public HTTPS GitHub repository and pin a read-only commit SHA.",
-        route: "/app/repositories",
+        route: withRepo("/app/repositories"),
         cta: "Connect repository",
         done: hasReadyRepo,
       },
       {
         id: "analyze",
+        shortTitle: "Analyze AST",
         title: "Analyze codebase",
         description: "Run AST and Tree-sitter indexing to extract module graphs and endpoints.",
-        route: "/app/explorer",
-        cta: "Run static analysis",
+        route: explorerRoute,
+        cta: "Open Code Explorer",
         done: hasAnalyzed,
       },
       {
         id: "task",
-        title: "Generate task",
-        description: "Synthesize task requirements and acceptance criteria from grounded code.",
-        route: "/app/tasks",
+        shortTitle: "Task Spec",
+        title: "Generate task specification",
+        description: "Synthesize grounded feature requirements, acceptance criteria, and deduplication checks.",
+        route: withRepo("/app/tasks"),
         cta: "Generate task spec",
         done: hasTask,
       },
       {
         id: "implement",
-        title: "Implement reference patch",
-        description: "Generate or author the reference implementation diff and feature tests.",
-        route: "/app/implementations",
-        cta: "Author patch",
+        shortTitle: "Patch & Tests",
+        title: "Author reference patch",
+        description: "Generate via Workflow Studio or author your patch manually in Implementation.",
+        route: withRepo("/app/implementations"),
+        cta: "Open Implementation",
         done: hasImpl,
       },
       {
         id: "validate",
+        shortTitle: "Validate",
         title: "Validate in sandbox",
-        description: "Execute baseline, pre-patch fail, feature pass, and regression suites.",
-        route: "/app/validations",
+        description: "Execute baseline, pre-patch fail, feature pass, and regression suites in Docker.",
+        route: withRepo("/app/validations"),
         cta: "Run validation",
         done: hasValidated,
       },
       {
         id: "export",
+        shortTitle: "Export Bundle",
         title: "Export verified bundle",
-        description: "Validate adapter schema completeness and download a SHA-256 ZIP package.",
-        route: "/app/exports",
-        cta: "Create export",
+        description: "Validate adapter completeness and download a SHA-256 verified ZIP archive.",
+        route: withRepo("/app/exports"),
+        cta: "Open Export Center",
         done: hasExport,
       },
     ];
@@ -215,7 +249,7 @@ export function OverviewPage() {
       }
       return { ...item, state: "locked" as const };
     });
-  }, [data, repositories, tasks, workflows, exportsList]);
+  }, [data, repositories, tasks, workflows, exportsList, activeRepo, activeRepoId]);
 
   const activityEvents: ActivityEvent[] = useMemo(() => {
     const items: ActivityEvent[] = [];
@@ -231,7 +265,7 @@ export function OverviewPage() {
         detail: `SHA ${shortSha(repo.resolved_commit_sha)}`,
         timestamp: repo.created_at,
         tone: repo.status === "ready" ? "success" : repo.status === "failed" ? "danger" : "info",
-        route: `/app/explorer/${repo.id}`,
+        route: `/app/explorer/${repo.id}?repo=${encodeURIComponent(repo.id)}`,
       });
     });
 
@@ -245,7 +279,7 @@ export function OverviewPage() {
           detail: `${langCount} languages | ${repo.detected_metadata?.endpoints_count ?? 0} endpoints`,
           timestamp: repo.updated_at,
           tone: "info",
-          route: `/app/explorer/${repo.id}`,
+          route: `/app/explorer/${repo.id}?repo=${encodeURIComponent(repo.id)}`,
         });
       }
     });
@@ -254,11 +288,11 @@ export function OverviewPage() {
       items.push({
         id: `task-${task.id}`,
         category: "Task",
-        label: `Generated task: ${task.title}`,
+        label: task.title,
         detail: `Status ${task.status} | Commit ${shortSha(task.starting_commit_sha)}`,
         timestamp: task.created_at,
         tone: task.status === "failed" ? "danger" : "ember",
-        route: "/app/tasks",
+        route: `/app/tasks?repo=${encodeURIComponent(task.repository_id)}&task=${encodeURIComponent(task.id)}`,
       });
     });
 
@@ -267,7 +301,7 @@ export function OverviewPage() {
       items.push({
         id: `val-${val.id}`,
         category: "Validation",
-        label: passed ? `Validation PASSED` : `Validation ${val.overall_state}`,
+        label: passed ? "Validation PASSED" : `Validation ${val.overall_state}`,
         detail: `Task ${val.task_id.slice(0, 8)}${val.duration_seconds !== null ? ` | ${val.duration_seconds.toFixed(1)}s` : ""}`,
         timestamp: val.created_at,
         tone: passed ? "success" : val.overall_state === "FAILED" ? "danger" : "warning",
@@ -289,19 +323,43 @@ export function OverviewPage() {
 
     return items
       .sort((a, b) => toEpochMs(b.timestamp) - toEpochMs(a.timestamp))
-      .slice(0, 10);
+      .slice(0, 8);
   }, [repositories, data, tasks, exportsList]);
+
+  const langBreakdown = useMemo(() => {
+    if (!activeRepo?.languages) return [];
+    const entries = Object.entries(activeRepo.languages).filter(([, v]) => v > 0);
+    const total = entries.reduce((acc, [, v]) => acc + v, 0);
+    if (total === 0) return [];
+    const barColors = [
+      palette.ember,
+      palette.brass,
+      palette.verified,
+      palette.tungsten,
+      palette.rust,
+      palette.sand,
+    ];
+    return entries
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 6)
+      .map(([name, count], idx) => ({
+        name,
+        count,
+        pct: Math.max(1, Math.round((count / total) * 100)),
+        color: barColors[idx % barColors.length],
+      }));
+  }, [activeRepo, palette]);
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-20 w-full" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full" />
-          ))}
+        <Skeleton className="h-14 w-72" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-44 w-full" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
         </div>
-        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
@@ -319,174 +377,216 @@ export function OverviewPage() {
     );
   }
 
-  const displayedWorkflows = workflows?.slice(0, 5) || [];
-  const allStepsComplete = checklistSteps.every((s) => s.state === "done");
+  const approvedTaskCount = (tasks || []).filter((t) => t.status === "approved").length;
+  const draftTaskCount = (tasks || []).filter((t) => t.status === "draft").length;
+  const taskSecondaryLine =
+    tasks && tasks.length > 0
+      ? `${approvedTaskCount} approved, ${draftTaskCount} pending review`
+      : "No generated tasks yet";
+
+  const latestWorkflows = workflows?.slice(0, 3) || [];
+  const latestRun = latestWorkflows[0] || null;
+  const latestFailedStage = latestRun?.stages?.find((s) => s.status === "failed");
+  const latestRunError = latestRun?.error_message || latestFailedStage?.error || null;
 
   return (
-    <div className="space-y-6">
-      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-            Overview Dashboard
-          </h1>
-          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-            Live database metrics across ingested repositories, generated tasks, workflow runs, and
-            validation evidence.
-          </p>
+    <div className="space-y-7">
+      <PageHeader
+        title="Overview"
+        description="Live database metrics across connected repositories, generated tasks, pipeline runs, and sandbox evidence."
+        actions={
+          <>
+            {dataUpdatedAt > 0 ? (
+              <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-ink-tertiary">
+                <RefreshCw
+                  className={`h-3 w-3 ${isFetching ? "animate-spin text-ember-text" : ""}`}
+                  strokeWidth={1.5}
+                />
+                <Timestamp value={dataUpdatedAt} mode="relative" prefix="Updated " nowMs={nowMs} />
+              </span>
+            ) : null}
+            <Link to={withRepo("/app/repositories")}>
+              <Button size="md">
+                <Plus className="h-4 w-4" strokeWidth={1.5} />
+                <span>Connect Repository</span>
+              </Button>
+            </Link>
+          </>
+        }
+      />
+
+      {/* Row 1: Single Unified Glass KPI Strip */}
+      <Card className="overflow-hidden">
+        <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          <KpiMetricCell
+            label="Connected Repositories"
+            value={data.connected_repositories}
+            secondaryLine={`${data.ready_repositories} ready, ${data.failed_repositories} failed`}
+            icon={FolderGit2}
+            history={sparklines.repoPoints}
+            sparkColor={palette.ember}
+          />
+          <KpiMetricCell
+            label="Generated Tasks"
+            value={data.generated_tasks}
+            secondaryLine={taskSecondaryLine}
+            icon={GitBranch}
+            history={sparklines.taskPoints}
+            sparkColor={palette.tungsten}
+          />
+          <KpiMetricCell
+            label="Validated Tasks"
+            value={data.validated_tasks}
+            secondaryLine={`${data.failed_tasks} failed validation`}
+            icon={CheckCircle2}
+            history={sparklines.validationPoints}
+            sparkColor={palette.verified}
+          />
+          <KpiMetricCell
+            label="Running Workflows"
+            value={data.running_workflows}
+            secondaryLine={`${workflows?.length ?? 0} total pipeline run${workflows?.length === 1 ? "" : "s"}`}
+            icon={Activity}
+            history={sparklines.workflowPoints}
+            sparkColor={palette.brass}
+          />
         </div>
-        <Link to="/app/repositories">
-          <Button size="md">
-            <Plus className="h-4 w-4" strokeWidth={1.5} />
-            <span>Connect Repository</span>
-          </Button>
-        </Link>
       </Card>
 
-      {/* Real-time animated KPI cards with poll delta and real trend sparklines */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <AnimatedMetricCard
-          label="Connected Repositories"
-          value={data.connected_repositories}
-          sub={`${data.ready_repositories} ready / ${data.failed_repositories} failed`}
-          icon={FolderGit2}
-          history={sparklines.repoPoints}
-          sparkColor="#E8863A"
-        />
-        <AnimatedMetricCard
-          label="Generated Tasks"
-          value={data.generated_tasks}
-          sub="Persisted database records"
-          icon={GitBranch}
-          history={sparklines.taskPoints}
-          sparkColor="#8FA3B8"
-        />
-        <AnimatedMetricCard
-          label="Validated Tasks"
-          value={data.validated_tasks}
-          sub={`${data.failed_tasks} failed validation`}
-          icon={CheckCircle2}
-          history={sparklines.validationPoints}
-          sparkColor="#4FB89A"
-        />
-        <AnimatedMetricCard
-          label="Running Workflows"
-          value={data.running_workflows}
-          sub="Active queue jobs"
-          icon={Activity}
-          history={sparklines.workflowPoints}
-          sparkColor="#E8863A"
-        />
-      </div>
+      {/* Row 2: Horizontal Collapsible Pipeline Stepper */}
+      <PipelineStepper steps={checklistSteps} />
 
-      {/* Guided 6-step pipeline onboarding computed strictly from actual records */}
-      {!allStepsComplete ? <GuidedChecklist steps={checklistSteps} /> : null}
-
+      {/* Row 3: Live Activity Vertical Timeline + Active Workflow Rail */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Real Live Activity Feed */}
         <Card className="lg:col-span-6">
           <CardHeader
-            title="Live Activity Feed"
-            description="Persisted clone, analysis, task, validation, and export events"
+            title="Live Activity"
+            description="Persisted clone, AST analysis, task, validation, and export events"
           />
           <div className="p-5">
             <LiveActivityFeed events={activityEvents} nowMs={nowMs} />
           </div>
         </Card>
 
-        {/* Workflows with real stage progress */}
         <Card className="lg:col-span-6">
           <CardHeader
-            title="Workflow Stage Progress"
-            description="LangGraph pipeline executions stored in database"
+            title="Active & Recent Runs"
+            description="LangGraph execution rails recorded in the workspace database"
             action={
-              <Link to="/app/workflows">
+              <Link to={withRepo("/app/workflows")}>
                 <Button size="sm" variant="secondary">
-                  Open Studio
+                  Open Workflow Studio
                 </Button>
               </Link>
             }
           />
-          <div className="p-5">
-            {displayedWorkflows.length === 0 ? (
+          <div className="space-y-4 p-5">
+            {latestWorkflows.length === 0 ? (
               <EmptyState
                 icon={<Activity className="h-5 w-5" strokeWidth={1.5} />}
                 title="No workflows executed yet"
-                description="Start a pipeline in Workflow Studio to track stage execution and token usage."
+                description="Launch a workflow in Workflow Studio to monitor stage progress and SSE logs."
+                action={
+                  <Link to={withRepo("/app/workflows")}>
+                    <Button size="sm">Open Workflow Studio</Button>
+                  </Link>
+                }
               />
             ) : (
-              <div className="space-y-3">
-                {displayedWorkflows.map((wf) => {
-                  const totalStages = wf.stages.length || 1;
-                  const completedStages = wf.stages.filter((s) => s.status === "completed").length;
-                  return (
-                    <div
-                      key={wf.id}
-                      className="rounded-[8px] border border-border bg-canvas/75 p-3.5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="font-mono text-[13px] font-medium text-ink-primary">
-                            Workflow {wf.id.slice(0, 8)}
-                          </span>
-                          <span className="ml-2 font-mono text-[12px] tabular-nums text-ink-tertiary">
-                            {completedStages}/{totalStages} stages
-                          </span>
-                        </div>
-                        <StatusChip status={wf.status} />
-                      </div>
+              <>
+                {latestRunError && latestRun ? (
+                  <StructuredErrorCard
+                    compact
+                    error={latestRunError}
+                    taskId={latestRun.task_id}
+                    repoId={latestRun.repository_id}
+                    workflowRoute={`/app/workflows?repo=${encodeURIComponent(latestRun.repository_id)}&wf=${encodeURIComponent(latestRun.id)}`}
+                  />
+                ) : null}
 
-                      <div className="mt-2.5 grid grid-cols-6 gap-1.5">
-                        {wf.stages.map((stage) => {
-                          const barTone =
-                            stage.status === "completed"
-                              ? "bg-verified"
-                              : stage.status === "running"
-                                ? "bg-ember animate-pulse"
-                                : stage.status === "failed"
-                                  ? "bg-danger"
-                                  : "bg-surface-3";
-                          return (
-                            <div
-                              key={stage.name}
-                              title={`${stage.name}: ${stage.status}`}
-                              className="space-y-1"
-                            >
-                              <div className={`h-1.5 w-full rounded-[2px] ${barTone}`} />
-                              <div className="truncate font-mono text-[10px] text-ink-tertiary">
-                                {stage.name.split("_")[0]}
+                <div className="space-y-3">
+                  {latestWorkflows.map((wf) => {
+                    const totalStages = wf.stages.length || 1;
+                    const completedStages = wf.stages.filter(
+                      (s) => s.status === "completed",
+                    ).length;
+                    return (
+                      <Link
+                        key={wf.id}
+                        to={`/app/workflows?repo=${encodeURIComponent(wf.repository_id)}&wf=${encodeURIComponent(wf.id)}`}
+                        className="block rounded-[8px] border border-border bg-surface-2/65 p-3.5 transition-colors hover:border-border-strong hover:bg-surface-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[13px] font-medium text-ink-primary">
+                              Run {wf.id.slice(0, 8)}
+                            </span>
+                            <span className="font-mono text-[12px] tabular-nums text-ink-tertiary">
+                              {completedStages}/{totalStages} stages
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[11.5px] text-ink-tertiary">
+                              <Timestamp value={wf.created_at} />
+                            </span>
+                            <StatusChip status={wf.status} />
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 grid grid-cols-4 gap-1.5 sm:grid-cols-8">
+                          {wf.stages.map((stage) => {
+                            const barTone =
+                              stage.status === "completed"
+                                ? "bg-verified"
+                                : stage.status === "running"
+                                  ? "bg-ember animate-pulse"
+                                  : stage.status === "failed"
+                                    ? "bg-danger"
+                                    : "bg-surface-3";
+                            return (
+                              <div
+                                key={stage.name}
+                                title={`${stage.name}: ${stage.status}`}
+                                className="space-y-1"
+                              >
+                                <div className={`h-1.5 w-full rounded-[2px] ${barTone}`} />
+                                <div className="truncate font-mono text-[10px] text-ink-tertiary">
+                                  {stage.name.split("_")[0]}
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                            );
+                          })}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </Card>
       </div>
 
+      {/* Row 4: Validation Durations + Repository Health + Recent Exports */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+        <Card className="lg:col-span-5">
           <CardHeader
-            title="Validation Duration History"
-            description="Execution durations (seconds) from persisted validation runs"
+            title="Validation Durations"
+            description="Sandbox execution time in seconds across validation runs"
           />
-          <div className="h-72 p-4">
+          <div className="h-64 p-4">
             {validationChartData.length === 0 ? (
               <EmptyState
                 icon={<BarChart3 className="h-5 w-5" strokeWidth={1.5} />}
                 title="No validation runs recorded yet"
-                description="Run sandbox validation on a task implementation to view real duration trends."
+                description="Execute sandbox validation to inspect pass verdicts and suite timing."
               />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={validationChartData}>
                   <CartesianGrid stroke={palette.gridStroke} strokeDasharray="3 3" />
                   <XAxis dataKey="run" stroke={palette.axisStroke} fontSize={12} />
-                  <YAxis stroke={palette.axisStroke} fontSize={12} />
+                  <YAxis stroke={palette.axisStroke} fontSize={12} unit="s" />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: palette.tooltipBg,
@@ -503,35 +603,128 @@ export function OverviewPage() {
           </div>
         </Card>
 
-        <Card className="lg:col-span-5">
+        <Card className="lg:col-span-4">
           <CardHeader
-            title="Recent Validation Runs"
-            description="Sandbox execution verdicts from persisted records"
+            title="Repository Health"
+            description={
+              activeRepo ? `${activeRepo.owner_name}/${activeRepo.repo_name}` : "No repository selected"
+            }
+            action={
+              activeRepo ? (
+                <Link to={`/app/explorer/${activeRepo.id}?repo=${encodeURIComponent(activeRepo.id)}`}>
+                  <Button size="sm" variant="ghost">
+                    Explore
+                  </Button>
+                </Link>
+              ) : null
+            }
+          />
+          <div className="space-y-4 p-5">
+            {!activeRepo ? (
+              <EmptyState
+                icon={<FolderGit2 className="h-5 w-5" strokeWidth={1.5} />}
+                title="No connected repository"
+                description="Connect a public GitHub repository to view language mix, tests, and dependencies."
+              />
+            ) : (
+              <>
+                {langBreakdown.length > 0 ? (
+                  <div className="space-y-2.5">
+                    <div
+                      className="flex h-2.5 w-full overflow-hidden rounded-[4px] bg-surface-3"
+                      aria-label="Language distribution"
+                    >
+                      {langBreakdown.map((lang) => (
+                        <div
+                          key={lang.name}
+                          style={{ width: `${lang.pct}%`, backgroundColor: lang.color }}
+                          title={`${lang.name}: ${lang.pct}%`}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1.5 font-mono text-[11.5px] text-ink-secondary">
+                      {langBreakdown.map((lang) => (
+                        <span key={lang.name} className="inline-flex items-center gap-1.5">
+                          <span
+                            className="h-2 w-2 rounded-[2px]"
+                            style={{ backgroundColor: lang.color }}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {lang.name} {lang.pct}%
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-ink-secondary">
+                    Run AST analysis in Code Explorer to populate language metrics.
+                  </p>
+                )}
+
+                <dl className="grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
+                  <div className="rounded-[8px] border border-border bg-surface-2/60 p-2.5">
+                    <dt className="font-mono text-[11px] uppercase text-ink-tertiary">Tests</dt>
+                    <dd className="mt-1 font-mono text-[16px] font-semibold tabular-nums text-ink-primary">
+                      {activeRepo.detected_metadata?.tests_count ?? 0}
+                    </dd>
+                  </div>
+                  <div className="rounded-[8px] border border-border bg-surface-2/60 p-2.5">
+                    <dt className="font-mono text-[11px] uppercase text-ink-tertiary">Deps</dt>
+                    <dd className="mt-1 font-mono text-[16px] font-semibold tabular-nums text-ink-primary">
+                      {activeRepo.detected_metadata?.dependencies_count ?? 0}
+                    </dd>
+                  </div>
+                  <div className="rounded-[8px] border border-border bg-surface-2/60 p-2.5">
+                    <dt className="font-mono text-[11px] uppercase text-ink-tertiary">Routes</dt>
+                    <dd className="mt-1 font-mono text-[16px] font-semibold tabular-nums text-ink-primary">
+                      {activeRepo.detected_metadata?.endpoints_count ?? 0}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="flex items-center justify-between font-mono text-[11.5px] text-ink-tertiary">
+                  <span>SHA {shortSha(activeRepo.resolved_commit_sha)}</span>
+                  <Timestamp value={activeRepo.updated_at} prefix="Updated " />
+                </div>
+              </>
+            )}
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-3">
+          <CardHeader
+            title="Recent Exports"
+            description="Verified benchmark archives"
           />
           <div className="p-5">
-            {data.validation_history.length === 0 ? (
+            {!exportsList || exportsList.length === 0 ? (
               <EmptyState
-                icon={<XCircle className="h-5 w-5" strokeWidth={1.5} />}
-                title="No validation runs recorded yet"
-                description="Validation records appear once task pipelines execute tests in the isolated sandbox."
+                icon={<FileArchive className="h-5 w-5" strokeWidth={1.5} />}
+                title="No exports yet"
+                description="Validated tasks exported as SHA-256 bundles appear here."
               />
             ) : (
               <div className="divide-y divide-border">
-                {data.validation_history.slice(0, 6).map((run) => (
-                  <div key={run.id} className="flex items-center justify-between gap-3 py-3">
-                    <div>
-                      <p className="font-mono text-[13px] font-medium text-ink-primary">
-                        Task {run.task_id.slice(0, 8)}
-                      </p>
-                      <p className="mt-0.5 font-mono text-[12px] tabular-nums text-ink-secondary">
-                        {run.duration_seconds !== null
-                          ? `${run.duration_seconds.toFixed(1)}s`
-                          : "Pending"}{" "}
-                        | <Timestamp value={run.created_at} />
-                      </p>
+                {exportsList.slice(0, 5).map((exp) => (
+                  <Link
+                    key={exp.id}
+                    to={`/app/exports/${exp.task_id}`}
+                    className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:text-ember-text"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-mono text-[12.5px] font-medium text-ink-primary">
+                        {exp.adapter_name}
+                      </div>
+                      <div className="font-mono text-[11px] text-ink-tertiary">
+                        {shortSha(exp.checksum_sha256)} | <Timestamp value={exp.created_at} />
+                      </div>
                     </div>
-                    <StatusChip status={run.overall_state} />
-                  </div>
+                    <Badge tone={exp.package_valid ? "success" : "warning"}>
+                      {exp.package_valid ? "Valid" : "Draft"}
+                    </Badge>
+                  </Link>
                 ))}
               </div>
             )}

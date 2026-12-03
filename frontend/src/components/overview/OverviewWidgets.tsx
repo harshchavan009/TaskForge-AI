@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Clock, Lock, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Lock,
+  type LucideIcon,
+} from "lucide-react";
 import { Badge, Button, Card, EmptyState, Timestamp } from "../ui";
 
 export function useCountUp(target: number): { displayValue: number; delta: number | null } {
@@ -19,26 +27,14 @@ export function useCountUp(target: number): { displayValue: number; delta: numbe
       return;
     }
 
-    const diffFromPrev = target - lastTargetRef.current;
-    if (diffFromPrev !== 0) {
-      setDelta(diffFromPrev);
-    }
+    if (target === lastTargetRef.current) return;
+    const diff = target - lastTargetRef.current;
     lastTargetRef.current = target;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReduced) {
-      currentAnimatedRef.current = target;
-      setDisplayValue(target);
-      return;
-    }
+    setDelta(diff);
 
     const startVal = currentAnimatedRef.current;
     const startTs = performance.now();
-    const duration = 220;
+    const duration = 450;
     let rafId = 0;
 
     const tick = (now: number) => {
@@ -61,22 +57,22 @@ export function useCountUp(target: number): { displayValue: number; delta: numbe
   return { displayValue, delta };
 }
 
+/**
+ * Renders an inline SVG sparkline strictly when at least 2 real data points exist.
+ * Returns null when <2 points so KPI tiles never display filler text.
+ */
 export function RealSparkline({
   points,
-  strokeColor = "#E8863A",
+  strokeColor,
 }: {
   points: number[];
-  strokeColor?: string;
+  strokeColor: string;
 }) {
   if (points.length < 2) {
-    return (
-      <div className="flex h-7 items-center font-mono text-[11px] text-ink-tertiary">
-        Trend awaits ≥2 runs
-      </div>
-    );
+    return null;
   }
 
-  const width = 112;
+  const width = 96;
   const height = 28;
   const pad = 2;
   const minVal = Math.min(...points);
@@ -90,11 +86,7 @@ export function RealSparkline({
   });
 
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className="h-7 w-28 shrink-0"
-      aria-hidden="true"
-    >
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-7 w-24 shrink-0" aria-hidden="true">
       <line
         x1={pad}
         y1={height - pad}
@@ -116,31 +108,31 @@ export function RealSparkline({
   );
 }
 
-export function AnimatedMetricCard({
+export function KpiMetricCell({
   label,
   value,
-  sub,
+  secondaryLine,
   icon: Icon,
   history,
   sparkColor,
 }: {
   label: string;
   value: number;
-  sub: string;
+  secondaryLine: string;
   icon: LucideIcon;
   history: number[];
-  sparkColor?: string;
+  sparkColor: string;
 }) {
   const { displayValue, delta } = useCountUp(value);
 
   return (
-    <Card className="p-5">
+    <div className="flex flex-col justify-between gap-3 px-5 py-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13.5px] font-medium text-ink-secondary">{label}</span>
+        <span className="text-[13px] font-medium text-ink-secondary">{label}</span>
         <Icon className="h-4 w-4 text-ink-tertiary" strokeWidth={1.5} />
       </div>
 
-      <div className="mt-3 flex items-end justify-between gap-3">
+      <div className="flex items-end justify-between gap-3">
         <div className="flex items-baseline gap-2">
           <span className="font-mono text-[30px] font-semibold leading-[34px] tabular-nums text-ink-primary">
             {displayValue}
@@ -154,13 +146,14 @@ export function AnimatedMetricCard({
         <RealSparkline points={history} strokeColor={sparkColor} />
       </div>
 
-      <div className="mt-2 font-mono text-[12px] tabular-nums text-ink-tertiary">{sub}</div>
-    </Card>
+      <div className="font-mono text-[12px] tabular-nums text-ink-tertiary">{secondaryLine}</div>
+    </div>
   );
 }
 
 export interface ChecklistStep {
   id: string;
+  shortTitle: string;
   title: string;
   description: string;
   route: string;
@@ -168,86 +161,108 @@ export interface ChecklistStep {
   state: "done" | "current" | "locked";
 }
 
-export function GuidedChecklist({ steps }: { steps: ChecklistStep[] }) {
+export function PipelineStepper({ steps }: { steps: ChecklistStep[] }) {
   const doneCount = steps.filter((s) => s.state === "done").length;
+  const allComplete = doneCount === steps.length;
+  const [expandedWhenDone, setExpandedWhenDone] = useState(false);
+
+  const currentStep =
+    steps.find((s) => s.state === "current") || steps[steps.length - 1];
+
+  if (allComplete && !expandedWhenDone) {
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+        <div className="flex items-center gap-3">
+          <CheckCircle2 className="h-4 w-4 text-verified" strokeWidth={1.75} />
+          <span className="text-[14px] font-medium text-ink-primary">
+            End-to-end pipeline verified
+          </span>
+          <Badge tone="success">6 / 6 stages ready</Badge>
+        </div>
+        <button
+          type="button"
+          onClick={() => setExpandedWhenDone(true)}
+          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-border-strong bg-surface-2 px-3 font-mono text-[12px] text-ink-secondary transition-colors hover:bg-surface-3 hover:text-ink-primary"
+        >
+          <span>Inspect steps</span>
+          <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+        </button>
+      </Card>
+    );
+  }
 
   return (
-    <Card active={doneCount < steps.length} className="overflow-hidden">
+    <Card active={!allComplete} className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-        <div>
-          <h2 className="text-[16px] font-semibold text-ink-primary">
-            Pipeline Onboarding Checklist
-          </h2>
-          <p className="mt-0.5 text-[13.5px] text-ink-secondary">
-            Computed directly from persisted database records ({doneCount} of {steps.length} complete)
-          </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-[16px] font-semibold text-ink-primary">Pipeline Progress</h2>
+          <Badge tone={allComplete ? "success" : "ember"}>
+            {doneCount}/{steps.length} complete
+          </Badge>
         </div>
-        <Badge tone={doneCount === steps.length ? "success" : "ember"}>
-          {doneCount}/{steps.length} COMPLETE
-        </Badge>
+        {allComplete ? (
+          <button
+            type="button"
+            onClick={() => setExpandedWhenDone(false)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-border-strong bg-surface-2 px-3 font-mono text-[12px] text-ink-secondary transition-colors hover:bg-surface-3 hover:text-ink-primary"
+          >
+            <span>Collapse</span>
+            <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.5} />
+          </button>
+        ) : null}
       </div>
 
-      <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-y-0 md:gap-px md:bg-border/60 lg:grid-cols-3">
+      {/* Horizontal 6-step pipeline stepper */}
+      <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
         {steps.map((step, idx) => {
-          const isCurrent = step.state === "current";
           const isDone = step.state === "done";
+          const isCurrent = step.state === "current";
           return (
-            <div
+            <Link
               key={step.id}
-              className={`flex flex-col justify-between gap-3 p-4 ${
-                isCurrent ? "bg-surface-2/85" : "bg-surface-1/78"
+              to={step.route}
+              className={`group flex flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-surface-2/85 ${
+                isCurrent ? "bg-surface-2/80" : ""
               }`}
             >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                    Step 0{idx + 1}
-                  </span>
-                  {isDone ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-verified">
-                      <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      Done
-                    </span>
-                  ) : isCurrent ? (
-                    <span className="font-mono text-[11px] font-semibold text-ember-text">
-                      Current
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-ink-tertiary">
-                      <Lock className="h-3 w-3" strokeWidth={1.5} />
-                      Locked
-                    </span>
-                  )}
-                </div>
-
-                <div className="text-[15px] font-semibold text-ink-primary">{step.title}</div>
-                <p className="text-[13.5px] leading-[20px] text-ink-secondary">{step.description}</p>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] tabular-nums text-ink-tertiary">
+                  0{idx + 1}
+                </span>
+                {isDone ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-verified" strokeWidth={1.75} />
+                ) : isCurrent ? (
+                  <span className="h-2 w-2 rounded-[2px] bg-ember" aria-hidden="true" />
+                ) : (
+                  <Lock className="h-3 w-3 text-ink-tertiary" strokeWidth={1.5} />
+                )}
               </div>
-
-              {isCurrent ? (
-                <Link to={step.route} className="pt-1">
-                  <Button size="sm" className="w-full justify-between">
-                    <span>{step.cta}</span>
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  </Button>
-                </Link>
-              ) : isDone ? (
-                <Link
-                  to={step.route}
-                  className="inline-flex items-center gap-1 font-mono text-[11.5px] text-ink-secondary hover:text-ink-primary"
-                >
-                  <span>Inspect step</span>
-                  <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
-                </Link>
-              ) : (
-                <div className="font-mono text-[11px] text-ink-tertiary">
-                  Unlocks after previous step
-                </div>
-              )}
-            </div>
+              <div className="text-[13.5px] font-semibold text-ink-primary group-hover:text-ember-text">
+                {step.shortTitle}
+              </div>
+              <div className="font-mono text-[11px] text-ink-tertiary">
+                {isDone ? "Completed" : isCurrent ? "Next step" : "Waiting"}
+              </div>
+            </Link>
           );
         })}
       </div>
+
+      {/* Focused single action bar for the active stage */}
+      {!allComplete && currentStep ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-surface-2/55 px-5 py-3.5">
+          <div className="min-w-0">
+            <div className="text-[14px] font-semibold text-ink-primary">{currentStep.title}</div>
+            <p className="mt-0.5 text-[13px] text-ink-secondary">{currentStep.description}</p>
+          </div>
+          <Link to={currentStep.route} className="shrink-0">
+            <Button size="sm">
+              <span>{currentStep.cta}</span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </Button>
+          </Link>
+        </div>
+      ) : null}
     </Card>
   );
 }
@@ -274,36 +289,59 @@ export function LiveActivityFeed({
       <EmptyState
         icon={<Clock className="h-5 w-5" strokeWidth={1.5} />}
         title="No activity events recorded yet"
-        description="Real events appear here automatically as repositories clone, analyses finish, tasks generate, validations run, and bundles export."
+        description="Events appear here as repositories clone, analyses complete, tasks generate, validations run, and bundles export."
       />
     );
   }
 
   return (
-    <div className="divide-y divide-border">
-      {events.map((item) => (
-        <div key={item.id} className="flex items-start justify-between gap-3 py-3">
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={item.tone}>{item.category}</Badge>
-              <span className="truncate text-[14.5px] font-medium text-ink-primary">
-                {item.label}
-              </span>
+    <ol className="relative space-y-0 pl-5">
+      <div
+        className="absolute bottom-3 left-[7px] top-3 w-px bg-border-strong"
+        aria-hidden="true"
+      />
+      {events.map((item) => {
+        const dotColor =
+          item.tone === "success"
+            ? "bg-verified"
+            : item.tone === "danger"
+              ? "bg-danger"
+              : item.tone === "warning"
+                ? "bg-warning"
+                : item.tone === "ember"
+                  ? "bg-ember"
+                  : "bg-tungsten";
+
+        return (
+          <li key={item.id} className="relative py-3 first:pt-1 last:pb-1">
+            <span
+              className={`absolute -left-5 top-[18px] h-2.5 w-2.5 rounded-[3px] ring-4 ring-surface-1 ${dotColor}`}
+              aria-hidden="true"
+            />
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={item.tone}>{item.category}</Badge>
+                  <span className="truncate text-[14px] font-medium text-ink-primary">
+                    {item.label}
+                  </span>
+                </div>
+                <p className="truncate font-mono text-[12px] text-ink-secondary">{item.detail}</p>
+              </div>
+              <div className="shrink-0 text-right font-mono text-[11.5px] tabular-nums text-ink-tertiary">
+                <div>
+                  <Timestamp value={item.timestamp} mode="relative" nowMs={nowMs} />
+                </div>
+                {item.route ? (
+                  <Link to={item.route} className="text-ember-text hover:underline">
+                    View
+                  </Link>
+                ) : null}
+              </div>
             </div>
-            <p className="truncate font-mono text-[12px] text-ink-secondary">{item.detail}</p>
-          </div>
-          <div className="shrink-0 text-right font-mono text-[11.5px] tabular-nums text-ink-tertiary">
-            <div>
-              <Timestamp value={item.timestamp} mode="relative" nowMs={nowMs} />
-            </div>
-            {item.route ? (
-              <Link to={item.route} className="text-ember-text hover:underline">
-                View
-              </Link>
-            ) : null}
-          </div>
-        </div>
-      ))}
-    </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
