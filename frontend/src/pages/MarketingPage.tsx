@@ -1,11 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Activity,
   ArrowRight,
-  Container,
   FileArchive,
-  FileCode2,
-  GitCommitHorizontal,
   Layers,
   ShieldCheck,
   Terminal,
@@ -15,6 +13,10 @@ import { Badge, Button, Card } from "../components/ui";
 import { AmbientBackground } from "../components/three/AmbientBackground";
 import { Forge3DErrorBoundary } from "../components/three/Forge3DErrorBoundary";
 import { ForgeLineFallback } from "../components/three/ForgeLineFallback";
+import { STAGE_POSITIONS } from "../components/three/ForgeLineScene";
+import { CapabilitiesBento } from "../components/landing/CapabilitiesBento";
+import { ValidationSequenceSection } from "../components/landing/ValidationSequenceSection";
+import { useLiveHealth } from "../lib/health";
 import { useWebGLCapability } from "../lib/webgl";
 
 const ForgeLineCanvas = lazy(() => import("../components/three/ForgeLineCanvas"));
@@ -88,33 +90,6 @@ const PIPELINE_STEPS = [
   },
 ];
 
-const ARCHITECTURE_PILLARS = [
-  {
-    icon: GitCommitHorizontal,
-    title: "Immutable Snapshots",
-    description:
-      "Original clones remain read-only at a pinned 40-character SHA. Agents only modify disposable working copies.",
-  },
-  {
-    icon: FileCode2,
-    title: "AST + Tree-sitter",
-    description:
-      "Builds real module dependency graphs, endpoint inventories, and test discovery across Python, JS, and TS.",
-  },
-  {
-    icon: Container,
-    title: "Docker Validation",
-    description:
-      "Models never certify their own patches. Pass or fail comes from non-root, network-disabled container runs.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Gated Exports",
-    description:
-      "Incomplete tasks are blocked from export. Valid packages stream as SHA-256 verified ZIP bundles via adapter.",
-  },
-];
-
 export function MarketingPage() {
   const [selectedStepIndex, setSelectedStepIndex] = useState(0);
   const [manualSelection, setManualSelection] = useState(false);
@@ -122,6 +97,7 @@ export function MarketingPage() {
   const heroRef = useRef<HTMLElement>(null);
   const explorerRef = useRef<HTMLDivElement>(null);
   const { canRender3D, reason, reducedMotion, maxDpr } = useWebGLCapability();
+  const liveHealth = useLiveHealth(8000);
 
   useEffect(() => {
     if (!canRender3D) {
@@ -256,7 +232,7 @@ export function MarketingPage() {
                 <Button
                   size="lg"
                   variant="secondary"
-                  className="border-[rgba(236,228,214,0.22)] bg-[#181D22]/85 text-[#ECE6DA] backdrop-blur-md hover:bg-[#20262C]"
+                  className="!border-[rgba(236,228,214,0.22)] !bg-[#181D22]/85 !text-[#ECE6DA] backdrop-blur-md hover:!bg-[#20262C]"
                 >
                   <span>Read Documentation</span>
                 </Button>
@@ -302,17 +278,90 @@ export function MarketingPage() {
         </div>
       </section>
 
+      {/* Live /api/v1/health Telemetry Strip (Real Browser Probe Only) */}
+      <section
+        aria-label="Live backend telemetry"
+        className="border-b border-border bg-surface-1/78 py-3 backdrop-blur-[20px]"
+      >
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 font-mono text-[12px] sm:px-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 font-medium text-ink-primary">
+              <span
+                className={`h-2 w-2 rounded-[2px] ${
+                  liveHealth.state === "online"
+                    ? "bg-verified"
+                    : liveHealth.state === "degraded"
+                      ? "bg-warning"
+                      : liveHealth.state === "unreachable"
+                        ? "bg-danger"
+                        : "bg-ink-tertiary"
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                API:{" "}
+                {liveHealth.state === "online"
+                  ? "Online"
+                  : liveHealth.state === "degraded"
+                    ? "Degraded"
+                    : liveHealth.state === "unreachable"
+                      ? "Backend unreachable"
+                      : "Checking"}
+              </span>
+            </span>
+
+            {liveHealth.health ? (
+              <>
+                <span className="text-border-strong">|</span>
+                <span className="text-ink-secondary">
+                  env: {liveHealth.health.environment}
+                </span>
+                <span className="text-border-strong">|</span>
+                <span
+                  className={liveHealth.health.database_ok ? "text-verified" : "text-danger"}
+                >
+                  db: {liveHealth.health.database_ok ? "ok" : "down"}
+                </span>
+                {liveHealth.health.version ? (
+                  <>
+                    <span className="text-border-strong">|</span>
+                    <span className="text-ink-secondary">
+                      v{liveHealth.health.version}
+                    </span>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-3 text-ink-secondary">
+            <Activity className="h-3.5 w-3.5 text-ember-text" strokeWidth={1.5} />
+            <span className="tabular-nums">
+              {liveHealth.latencyMs !== null
+                ? `RTT ${liveHealth.latencyMs} ms`
+                : "RTT --"}
+            </span>
+            <span className="hidden text-ink-tertiary sm:inline">
+              | /api/v1/health
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Capabilities Asymmetric Bento Grid */}
+      <CapabilitiesBento />
+
       {/* Interactive Pipeline Contract Explorer */}
-      <section ref={explorerRef} className="border-b border-border py-12 sm:py-16">
+      <section ref={explorerRef} className="border-b border-border bg-canvas py-16 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="overflow-hidden rounded-[12px] border border-border-strong bg-surface-1 shadow-card">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2 px-5 py-3.5">
+          <div className="overflow-hidden rounded-[12px] border border-border-strong bg-surface-1/78 shadow-card backdrop-blur-[20px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2/85 px-5 py-3.5">
               <div className="flex items-center gap-2.5 font-mono text-[13px] font-medium text-ink-primary">
                 <Terminal className="h-4 w-4 text-ember-text" />
                 <span>Interactive Pipeline Contract Explorer</span>
               </div>
-              <span className="font-mono text-[12px] text-ink-secondary">
-                Select a stage to inspect artifacts, security boundaries, and camera target
+              <span className="font-mono text-[12px] tabular-nums text-ink-secondary">
+                Camera Target x = {STAGE_POSITIONS[selectedStepIndex].toFixed(2)} | Select a stage
               </span>
             </div>
 
@@ -366,7 +415,7 @@ export function MarketingPage() {
                   {activeStep.summary}
                 </p>
 
-                <div className="rounded-[8px] border border-border bg-canvas p-4">
+                <div className="rounded-[8px] border border-border bg-canvas/85 p-4">
                   <div className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
                     Persisted Output Artifact
                   </div>
@@ -375,9 +424,9 @@ export function MarketingPage() {
                   </div>
                 </div>
 
-                <div className="rounded-[8px] border border-border bg-canvas p-4">
+                <div className="rounded-[8px] border border-border bg-canvas/85 p-4">
                   <div className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                    Enforced Security & Isolation Control
+                    Enforced Security and Isolation Control
                   </div>
                   <div className="mt-1.5 text-[14px] leading-[22px] text-verified">
                     {activeStep.guardrail}
@@ -389,51 +438,19 @@ export function MarketingPage() {
         </div>
       </section>
 
-      {/* Architectural Pillars */}
-      <section className="py-12 sm:py-16">
+      {/* How Validation Works + Concrete Security & Isolation Controls */}
+      <ValidationSequenceSection />
+
+      {/* Bottom Workspace CTA */}
+      <section className="bg-canvas py-14 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="font-mono text-[12px] uppercase tracking-wider text-ember-text">
-                Architecture Boundaries
-              </div>
-              <h2 className="mt-1 text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-                Engineered for deterministic benchmark truth
-              </h2>
-            </div>
-            <span className="font-mono text-[12px] text-ink-secondary">
-              Zero synthetic pass states. Every verdict comes from sandbox execution.
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {ARCHITECTURE_PILLARS.map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <Card key={pillar.title} className="flex flex-col justify-between p-5">
-                  <div>
-                    <div className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-border-strong bg-surface-2 text-ember-text">
-                      <Icon className="h-4 w-4" strokeWidth={1.5} />
-                    </div>
-                    <h3 className="mt-4 text-[16px] font-semibold text-ink-primary">
-                      {pillar.title}
-                    </h3>
-                    <p className="mt-2 text-[14px] leading-[22px] text-ink-secondary">
-                      {pillar.description}
-                    </p>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-
-          <Card className="mt-8 flex flex-wrap items-center justify-between gap-4 p-6">
+          <Card className="flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-[16px] font-semibold text-ink-primary">
+              <div className="flex items-center gap-2 text-[17px] font-semibold text-ink-primary">
                 <FileArchive className="h-4 w-4 text-ember-text" strokeWidth={1.5} />
                 <span>Ready to inspect a real repository?</span>
               </div>
-              <p className="text-[14px] text-ink-secondary">
+              <p className="text-[14.5px] text-ink-secondary">
                 Sign in or create an engineer account to connect a public GitHub repository and run
                 the pipeline.
               </p>
