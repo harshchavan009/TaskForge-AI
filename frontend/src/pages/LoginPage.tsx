@@ -9,7 +9,12 @@ import { ThemeToggle } from "../components/layout/ThemeToggle";
 
 function sanitizeRedirectPath(raw: string | null): string {
   if (!raw) return "/app";
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) {
+  if (
+    !raw.startsWith("/") ||
+    raw.startsWith("//") ||
+    raw.includes("\\") ||
+    raw.startsWith("/login")
+  ) {
     return "/app";
   }
   return raw;

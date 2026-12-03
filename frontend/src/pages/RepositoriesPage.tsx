@@ -26,7 +26,7 @@ import {
   StatusChip,
   useToast,
 } from "../components/ui";
-import { formatBytes, formatTimestamp, shortSha } from "../lib/utils";
+import { formatBytes, formatTimestamp, safeExternalHttpsUrl, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
 
@@ -265,6 +265,7 @@ export function RepositoriesPage() {
                 const topLanguages = langEntries.slice(0, 5);
                 const manifests = repo.detected_metadata?.manifests || [];
                 const isCloning = repo.status === "pending" || repo.status === "cloning";
+                const safeRepoHref = safeExternalHttpsUrl(repo.github_url);
                 return (
                   <div
                     key={repo.id}
@@ -277,15 +278,17 @@ export function RepositoriesPage() {
                             {repo.owner_name}/{repo.repo_name}
                           </span>
                           <StatusChip status={repo.status} />
-                          <a
-                            href={repo.github_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[13px] text-tungsten hover:underline"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            <span>GitHub</span>
-                          </a>
+                          {safeRepoHref ? (
+                            <a
+                              href={safeRepoHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[13px] text-tungsten hover:underline"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              <span>GitHub</span>
+                            </a>
+                          ) : null}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] tabular-nums text-ink-secondary">

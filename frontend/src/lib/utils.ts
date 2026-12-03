@@ -19,3 +19,19 @@ export function formatTimestamp(iso: string): string {
     minute: "2-digit",
   });
 }
+
+/**
+ * Validates outbound repository links returned from API responses, blocking
+ * non-HTTPS protocols (e.g. javascript:, data:) and embedded credentials.
+ */
+export function safeExternalHttpsUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:") return null;
+    if (parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
