@@ -28,8 +28,10 @@ function detectDefaultAmbient(): boolean {
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   const saveData = Boolean(conn?.saveData);
   const lowCores = typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 2;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const lowMemory = typeof mem === "number" && mem <= 4;
 
-  return !(isMobile || reducedMotion || saveData || lowCores);
+  return !(isMobile || reducedMotion || saveData || lowCores || lowMemory);
 }
 
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {

@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Lock, ShieldCheck } from "lucide-react";
+import { useTheme } from "../../lib/theme";
 
 export interface ForgeLineFallbackProps {
   activeStageIndex: number;
   reason?: string;
   transparentVideoBackdrop?: boolean;
+  showCaption?: boolean;
 }
 
 const STAGE_COORDS = [
@@ -25,54 +27,55 @@ export function ForgeLineFallback({
   activeStageIndex,
   reason,
   transparentVideoBackdrop = false,
+  showCaption = false,
 }: ForgeLineFallbackProps) {
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
   const [posterMissing, setPosterMissing] = useState(false);
   const clampedStage = Math.max(0, Math.min(STAGE_COORDS.length - 1, activeStageIndex));
   const nodeX = 120 + clampedStage * 136;
+  const posterSrc = isLight ? "/forge-loop-light-poster.webp" : "/forge-loop-poster.webp";
+  const bgFill = isLight ? "#F2ECE0" : "#0B0D10";
 
   return (
     <div
-      className={`relative h-full w-full overflow-hidden text-[#ECE6DA] ${
-        transparentVideoBackdrop ? "bg-transparent" : "bg-[#0B0D0F]"
-      }`}
+      className={`relative h-full w-full overflow-hidden ${
+        isLight ? "text-[#1B1610]" : "text-[#F1E9DA]"
+      } ${transparentVideoBackdrop ? "bg-transparent" : isLight ? "bg-[#F2ECE0]" : "bg-[#0B0D10]"}`}
       aria-label="Pipeline illustration: The Forge Line"
     >
       {!transparentVideoBackdrop && !posterMissing ? (
         <img
-          src="/forge-loop-poster.webp"
+          src={posterSrc}
           alt="TaskForge AI Forge Line six-stage pipeline illustration"
           className="absolute inset-0 h-full w-full object-cover opacity-85"
           onError={() => setPosterMissing(true)}
         />
       ) : null}
 
-      {/* Deterministic vector forge schematic (primary when poster not present, subtle overlay otherwise) */}
+      {/* Deterministic vector forge schematic */}
       <svg
         viewBox="0 0 920 520"
         className={`relative h-full w-full ${
-          transparentVideoBackdrop
-            ? "opacity-55 mix-blend-screen"
-            : posterMissing
-              ? "opacity-100"
-              : "opacity-45 mix-blend-screen"
+          transparentVideoBackdrop || !posterMissing ? "opacity-45" : "opacity-100"
         }`}
         role="img"
         aria-label={`Conceptual illustration highlighting stage ${clampedStage + 1}: ${STAGE_COORDS[clampedStage].label}`}
       >
         <defs>
           <radialGradient id="forge-copper-glow" cx="55%" cy="46%" r="55%">
-            <stop offset="0%" stopColor="#E8863A" stopOpacity="0.22" />
-            <stop offset="55%" stopColor="#E8863A" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="#0B0D0F" stopOpacity="0" />
+            <stop offset="0%" stopColor={isLight ? "#A8470F" : "#F08A3C"} stopOpacity={isLight ? "0.14" : "0.20"} />
+            <stop offset="55%" stopColor={isLight ? "#A8470F" : "#F08A3C"} stopOpacity="0.04" />
+            <stop offset="100%" stopColor={bgFill} stopOpacity="0" />
           </radialGradient>
           <linearGradient id="rail-metal" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#2A3138" />
-            <stop offset="50%" stopColor="#454E58" />
-            <stop offset="100%" stopColor="#22282E" />
+            <stop offset="0%" stopColor={isLight ? "#B5A58B" : "#2A3138"} />
+            <stop offset="50%" stopColor={isLight ? "#8C7352" : "#454E58"} />
+            <stop offset="100%" stopColor={isLight ? "#C7B89E" : "#22282E"} />
           </linearGradient>
         </defs>
 
-        <rect width="920" height="520" fill={posterMissing ? "#0B0D0F" : "transparent"} />
+        <rect width="920" height="520" fill={posterMissing ? bgFill : "transparent"} />
         <rect width="920" height="520" fill="url(#forge-copper-glow)" />
 
         {/* Subtle precision calibration grid */}
@@ -224,17 +227,24 @@ export function ForgeLineFallback({
         </g>
       </svg>
 
-      {/* Honest architectural illustration badge */}
-      <div className="pointer-events-none absolute bottom-4 right-4 z-20 flex flex-wrap items-center gap-3 rounded-[8px] border border-[rgba(236,228,214,0.18)] bg-[#0B0D0F]/80 px-3 py-1.5 backdrop-blur-md">
-        <div className="flex items-center gap-2 font-mono text-[11px] text-[#ECE6DA]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#E8863A]" />
-          <span>Pipeline illustration | {STAGE_COORDS[clampedStage].label}</span>
+      {showCaption ? (
+        <div
+          className={`pointer-events-none absolute bottom-4 right-4 z-20 flex flex-wrap items-center gap-3 rounded-[8px] border px-3 py-1.5 backdrop-blur-md ${
+            isLight
+              ? "border-border-strong bg-surface-1/88 text-ink-primary"
+              : "border-[rgba(240,226,200,0.18)] bg-[#0B0D10]/80 text-[#F1E9DA]"
+          }`}
+        >
+          <div className="flex items-center gap-2 font-mono text-[11px]">
+            <ShieldCheck className="h-3.5 w-3.5 text-ember-text" />
+            <span>Pipeline illustration | {STAGE_COORDS[clampedStage].label}</span>
+          </div>
+          <div className="flex items-center gap-1.5 font-mono text-[11px] text-ink-secondary">
+            <Lock className="h-3 w-3" />
+            <span>{reason || "Static Schematic View"}</span>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#A39E93]">
-          <Lock className="h-3 w-3" />
-          <span>{reason || "Static Schematic View"}</span>
-        </div>
-      </div>
+      ) : null}
     </div>
   );
 }

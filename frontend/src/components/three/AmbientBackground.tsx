@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTheme } from "../../lib/theme";
 
 export interface AmbientBackgroundProps {
   variant: "hero" | "dashboard";
@@ -97,6 +98,11 @@ export function AmbientBackground({
     return null;
   }
 
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
+  const posterSrc = isLight ? "/forge-loop-light-poster.webp" : "/forge-loop-poster.webp";
+  const themeSuffix = isLight ? "-light" : "";
+
   // Hero still renders poster under reduced-motion or Save-Data; dashboard renders nothing when disabled
   if (reducedMotion || saveData) {
     if (variant === "dashboard") {
@@ -104,7 +110,7 @@ export function AmbientBackground({
     }
     return (
       <img
-        src="/forge-loop-poster.webp"
+        src={posterSrc}
         alt=""
         aria-hidden="true"
         className={`pointer-events-none h-full w-full object-cover ${className}`}
@@ -117,9 +123,9 @@ export function AmbientBackground({
 
   return (
     <video
-      key={`${baseName}-${resTag}`}
+      key={`${baseName}${themeSuffix}-${resTag}`}
       ref={videoRef}
-      poster="/forge-loop-poster.webp"
+      poster={posterSrc}
       autoPlay
       muted
       playsInline
@@ -128,8 +134,8 @@ export function AmbientBackground({
       aria-hidden="true"
       className={`pointer-events-none h-full w-full object-cover ${className}`}
     >
-      <source src={`/media/${baseName}-${resTag}.webm`} type="video/webm" />
-      <source src={`/media/${baseName}-${resTag}.mp4`} type="video/mp4" />
+      <source src={`/media/${baseName}${themeSuffix}-${resTag}.webm`} type="video/webm" />
+      <source src={`/media/${baseName}${themeSuffix}-${resTag}.mp4`} type="video/mp4" />
     </video>
   );
 }

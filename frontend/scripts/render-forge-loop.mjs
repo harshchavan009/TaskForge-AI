@@ -2,13 +2,16 @@
 /**
  * Deterministic 3D video capture for TaskForge AI ("The Forge Line").
  *
- * Captures the live Three.js WebGL canvas directly inside headless Chromium using
- * canvas.captureStream() + MediaRecorder into 12-second seamless VP9/WebM loops
- * (works even when ffmpeg is unavailable), plus a WebP poster snapshot.
- * When ffmpeg-static is available, also transcodes H.264 MP4s and Open Graph banner.
+ * Supports dual studio themes (`Foundry Deep` dark and `Ivory and Bronze` light)
+ * and two framing presets:
+ *  - hero: 6-stage precision pipeline with upright front-facing SHA pin badge
+ *  - ambient: right-rail/margin architectural perspective for app backgrounds
+ *    (no SHA text mesh, no blurry floating blobs, gentle continuous loop)
  *
  * Usage:
- *   npm run render:video
+ *   npm run render:video                 # renders both dark and light themes
+ *   npm run render:video -- --theme dark
+ *   npm run render:video -- --theme light
  */
 
 import http from "node:http";
@@ -30,6 +33,25 @@ const DURATION_SECONDS = 12;
 const DURATION_MS = DURATION_SECONDS * 1000;
 const MAX_BYTES = 3 * 1024 * 1024; // 3 MB ceiling per asset
 
+function parseThemeArg(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--theme" && argv[i + 1]) {
+      return argv[i + 1].toLowerCase();
+    }
+    if (arg.startsWith("--theme=")) {
+      return arg.split("=")[1].toLowerCase();
+    }
+  }
+  return "all";
+}
+
+const requestedTheme = parseThemeArg(process.argv.slice(2));
+if (!["dark", "light", "all"].includes(requestedTheme)) {
+  console.error(`Invalid --theme "${requestedTheme}". Expected "dark", "light", or "all".`);
+  process.exit(1);
+}
+
 fs.mkdirSync(MEDIA_DIR, { recursive: true });
 
 function renderSceneHtml() {
@@ -38,7 +60,7 @@ function renderSceneHtml() {
 <head>
   <meta charset="utf-8" />
   <style>
-    html, body { margin: 0; padding: 0; overflow: hidden; background: #0B0D0F; }
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #0B0D10; }
     canvas { display: block; width: 100vw; height: 100vh; }
   </style>
 </head>
@@ -48,17 +70,76 @@ import * as THREE from "/three.module.js";
 
 const STAGE_POSITIONS = [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25];
 
-function makeShaTexture(text) {
+const THEME_PALETTES = {
+  dark: {
+    bg: "#0B0D10",
+    fog: "#0B0D10",
+    bedBase: [0.043, 0.051, 0.063],
+    bedLine: [0.16, 0.19, 0.23],
+    bedAccent: [0.941, 0.541, 0.235],
+    railBed: "#181D23",
+    railRod: "#4A545F",
+    sleeper: "#20262E",
+    glassTint: "#8FA3B8",
+    glassSandboxTint: "#5CC7A5",
+    edgeActive: "#F08A3C",
+    edgePassed: "#5CC7A5",
+    edgeIdle: "#36404A",
+    accent: "#F08A3C",
+    accentEmissive: "#D6711F",
+    verified: "#5CC7A5",
+    boxBody: "#20262E",
+    nodeBody: "#262C33",
+    ambientLight: "#C9D1D9",
+    keyLight: "#F1E9DA",
+    coolLight: "#9FB4C7",
+    exposure: 1.05,
+    ambientExposure: 0.92,
+    shaBg: "#12161B",
+    shaBorder: "#F08A3C",
+    shaText: "#F1E9DA",
+  },
+  light: {
+    bg: "#F2ECE0",
+    fog: "#EBE3D3",
+    bedBase: [0.949, 0.925, 0.878],
+    bedLine: [0.78, 0.72, 0.62],
+    bedAccent: [0.659, 0.278, 0.059],
+    railBed: "#C9BCA6",
+    railRod: "#8C7352",
+    sleeper: "#B4A58C",
+    glassTint: "#FAF6EC",
+    glassSandboxTint: "#DCEBE4",
+    edgeActive: "#A8470F",
+    edgePassed: "#1D6B50",
+    edgeIdle: "#9E8D74",
+    accent: "#A8470F",
+    accentEmissive: "#8F3A09",
+    verified: "#1D6B50",
+    boxBody: "#4F4638",
+    nodeBody: "#7E6747",
+    ambientLight: "#FAF6EC",
+    keyLight: "#FFF9EE",
+    coolLight: "#D9B26A",
+    exposure: 1.0,
+    ambientExposure: 0.96,
+    shaBg: "#FAF6EC",
+    shaBorder: "#A8470F",
+    shaText: "#1B1610",
+  },
+};
+
+function makeShaTexture(text, pal) {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 64;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#12161A";
+  ctx.fillStyle = pal.shaBg;
   ctx.fillRect(0, 0, c.width, c.height);
-  ctx.strokeStyle = "#E8863A";
+  ctx.strokeStyle = pal.shaBorder;
   ctx.lineWidth = 3;
   ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
-  ctx.fillStyle = "#ECE6DA";
+  ctx.fillStyle = pal.shaText;
   ctx.font = "600 24px ui-monospace, SFMono-Regular, monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -68,8 +149,13 @@ function makeShaTexture(text) {
   return tex;
 }
 
-window.__FORGE_INIT__ = ({ width, height, mode }) => {
+window.__FORGE_INIT__ = ({ width, height, mode, theme = "dark" }) => {
+  const pal = THEME_PALETTES[theme] || THEME_PALETTES.dark;
+  const isLight = theme === "light";
   const quiet = mode === "ambient";
+  document.documentElement.style.background = pal.bg;
+  document.body.style.background = pal.bg;
+
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: false,
@@ -78,35 +164,53 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
   renderer.setSize(width, height, false);
   renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = quiet ? 0.94 : 1.12;
+  renderer.toneMappingExposure = quiet ? pal.ambientExposure : pal.exposure;
   document.body.innerHTML = "";
   document.body.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#0B0D0F");
-  scene.fog = new THREE.Fog("#0B0D0F", quiet ? 7.5 : 8.5, quiet ? 18.5 : 21.0);
+  scene.background = new THREE.Color(pal.bg);
+  scene.fog = new THREE.Fog(pal.fog, quiet ? 8.5 : 9.0, quiet ? 20.5 : 22.0);
 
-  const ambientLight = new THREE.AmbientLight("#C9D1D9", quiet ? 0.34 : 0.48);
+  const ambientLight = new THREE.AmbientLight(
+    pal.ambientLight,
+    isLight ? (quiet ? 1.15 : 1.32) : quiet ? 0.42 : 0.52,
+  );
   scene.add(ambientLight);
 
-  const keyLight = new THREE.DirectionalLight("#ECE6DA", quiet ? 0.95 : 1.45);
-  keyLight.position.set(6, 8, 6);
+  const keyLight = new THREE.DirectionalLight(
+    pal.keyLight,
+    isLight ? (quiet ? 1.45 : 1.75) : quiet ? 1.05 : 1.45,
+  );
+  keyLight.position.set(6, 9, 7);
   scene.add(keyLight);
 
-  const coolLight = new THREE.DirectionalLight("#8FA3B8", quiet ? 0.42 : 0.72);
-  coolLight.position.set(-7, 4, -4);
-  scene.add(coolLight);
+  const rimLight = new THREE.DirectionalLight(
+    pal.coolLight,
+    isLight ? 0.65 : quiet ? 0.45 : 0.72,
+  );
+  rimLight.position.set(-7, 4, -4);
+  scene.add(rimLight);
 
-  const copperLight = new THREE.PointLight("#E8863A", quiet ? 1.45 : 2.4, 9.5, 1.8);
-  copperLight.position.set(0, 2.1, 2.4);
+  // Tight rail-anchored real light source (no wide blurry blobs)
+  const copperLight = new THREE.PointLight(
+    pal.accent,
+    isLight ? (quiet ? 0.55 : 0.95) : quiet ? 0.9 : 1.85,
+    isLight ? 4.8 : 5.8,
+    2.0,
+  );
+  copperLight.position.set(0, 1.35, 1.6);
   scene.add(copperLight);
 
-  const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 45);
+  const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 45);
 
-  // Precision floor grid shader
+  // Precision floor grid shader fading smoothly into base background
   const bedUniforms = {
     uNodeX: { value: STAGE_POSITIONS[0] },
-    uIntensity: { value: quiet ? 0.16 : 0.24 },
+    uIntensity: { value: isLight ? (quiet ? 0.11 : 0.16) : quiet ? 0.12 : 0.22 },
+    uBase: { value: new THREE.Vector3(...pal.bedBase) },
+    uLine: { value: new THREE.Vector3(...pal.bedLine) },
+    uAccent: { value: new THREE.Vector3(...pal.bedAccent) },
   };
   const bedMat = new THREE.ShaderMaterial({
     uniforms: bedUniforms,
@@ -123,28 +227,35 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
     fragmentShader: \`
       uniform float uNodeX;
       uniform float uIntensity;
+      uniform vec3 uBase;
+      uniform vec3 uLine;
+      uniform vec3 uAccent;
       varying vec2 vWorldXZ;
       void main() {
-        vec2 g = abs(fract(vWorldXZ * 1.15 - 0.5) - 0.5) / 0.03;
+        vec2 g = abs(fract(vWorldXZ * 1.1 - 0.5) - 0.5) / 0.025;
         float line = 1.0 - min(min(g.x, g.y), 1.0);
-        float dRail = exp(-abs(vWorldXZ.y) * 0.9);
-        float dNode = exp(-length(vWorldXZ - vec2(uNodeX, 0.0)) * 0.65);
-        vec3 col = mix(vec3(0.043, 0.051, 0.059), vec3(0.18, 0.21, 0.25), line * 0.4);
-        col += vec3(0.91, 0.525, 0.227) * (dNode * uIntensity + dRail * line * uIntensity * 0.48);
-        float fade = smoothstep(13.5, 3.5, length(vWorldXZ * vec2(0.75, 1.35)));
-        gl_FragColor = vec4(col, fade * 0.95);
+        float dRail = exp(-abs(vWorldXZ.y) * 1.15);
+        float dNode = exp(-length(vWorldXZ - vec2(uNodeX, 0.0)) * 0.85);
+        vec3 col = mix(uBase, uLine, line * 0.36);
+        col = mix(col, uAccent, clamp((dNode * uIntensity * 0.55) + (dRail * line * uIntensity * 0.45), 0.0, 0.65));
+        float fade = smoothstep(14.5, 4.0, length(vWorldXZ * vec2(0.72, 1.28)));
+        gl_FragColor = vec4(col, fade * 0.94);
       }
     \`,
   });
-  const bed = new THREE.Mesh(new THREE.PlaneGeometry(24, 14), bedMat);
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(26, 15), bedMat);
   bed.rotation.x = -Math.PI / 2;
   bed.position.y = -0.78;
   scene.add(bed);
 
-  // Rail bed + twin precision guide bars
+  // Precision rail bed + brushed guide rods
   const railBed = new THREE.Mesh(
     new THREE.BoxGeometry(15.8, 0.1, 0.62),
-    new THREE.MeshStandardMaterial({ color: "#181D22", metalness: 0.88, roughness: 0.35 }),
+    new THREE.MeshStandardMaterial({
+      color: pal.railBed,
+      metalness: isLight ? 0.45 : 0.88,
+      roughness: isLight ? 0.42 : 0.34,
+    }),
   );
   railBed.position.y = -0.72;
   scene.add(railBed);
@@ -152,44 +263,26 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
   for (const z of [-0.22, 0.22]) {
     const rod = new THREE.Mesh(
       new THREE.BoxGeometry(15.6, 0.045, 0.05),
-      new THREE.MeshStandardMaterial({ color: "#4A545F", metalness: 0.92, roughness: 0.22 }),
+      new THREE.MeshStandardMaterial({
+        color: pal.railRod,
+        metalness: isLight ? 0.72 : 0.92,
+        roughness: isLight ? 0.28 : 0.22,
+      }),
     );
     rod.position.set(0, -0.63, z);
     scene.add(rod);
   }
 
   const copperTraceMat = new THREE.MeshStandardMaterial({
-    color: "#E8863A",
-    emissive: "#E8863A",
-    emissiveIntensity: quiet ? 0.65 : 1.12,
+    color: pal.accent,
+    emissive: pal.accentEmissive,
+    emissiveIntensity: isLight ? 0.35 : quiet ? 0.55 : 0.95,
   });
   const copperTrace = new THREE.Mesh(new THREE.BoxGeometry(1, 0.025, 0.06), copperTraceMat);
   copperTrace.position.set(0, -0.62, 0);
   scene.add(copperTrace);
 
-  // Volumetric ambient motes along the corridor
-  const moteCount = 120;
-  const moteArr = new Float32Array(moteCount * 3);
-  for (let i = 0; i < moteCount; i += 1) {
-    moteArr[i * 3] = (((i * 73) % 140) / 140 - 0.5) * 18.0;
-    moteArr[i * 3 + 1] = -0.4 + (((i * 41) % 100) / 100) * 3.0;
-    moteArr[i * 3 + 2] = (((i * 97) % 100) / 100 - 0.5) * 5.2;
-  }
-  const moteGeo = new THREE.BufferGeometry();
-  moteGeo.setAttribute("position", new THREE.BufferAttribute(moteArr, 3));
-  const motes = new THREE.Points(
-    moteGeo,
-    new THREE.PointsMaterial({
-      color: "#E8863A",
-      size: 0.04,
-      transparent: true,
-      opacity: quiet ? 0.26 : 0.45,
-      depthWrite: false,
-    }),
-  );
-  scene.add(motes);
-
-  // Stage housings
+  // Six architectural stage housings
   const chambers = [];
   const sandboxTests = [];
   let exportBox = null;
@@ -197,7 +290,11 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
   STAGE_POSITIONS.forEach((x, idx) => {
     const sleeper = new THREE.Mesh(
       new THREE.BoxGeometry(0.24, 0.08, 1.72),
-      new THREE.MeshStandardMaterial({ color: "#232930", metalness: 0.85, roughness: 0.4 }),
+      new THREE.MeshStandardMaterial({
+        color: pal.sleeper,
+        metalness: isLight ? 0.42 : 0.85,
+        roughness: 0.4,
+      }),
     );
     sleeper.position.set(x, -0.75, 0);
     scene.add(sleeper);
@@ -209,17 +306,17 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
     const glass = new THREE.Mesh(
       new THREE.BoxGeometry(size, size, size),
       new THREE.MeshPhysicalMaterial({
-        color: idx === 4 ? "#8FA3B8" : "#6C7A89",
+        color: idx === 4 ? pal.glassSandboxTint : pal.glassTint,
         transparent: true,
-        opacity: quiet ? 0.12 : idx === 4 ? 0.19 : 0.13,
-        roughness: 0.1,
-        metalness: 0.2,
+        opacity: isLight ? (quiet ? 0.22 : 0.26) : quiet ? 0.10 : idx === 4 ? 0.18 : 0.12,
+        roughness: isLight ? 0.16 : 0.12,
+        metalness: isLight ? 0.08 : 0.18,
         depthWrite: false,
       }),
     );
     group.add(glass);
 
-    const edgeMat = new THREE.LineBasicMaterial({ color: quiet ? "#3D4650" : "#4A545E" });
+    const edgeMat = new THREE.LineBasicMaterial({ color: pal.edgeIdle });
     const edges = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(size + 0.01, size + 0.01, size + 0.01)),
       edgeMat,
@@ -229,9 +326,9 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
     if (idx === 4) {
       [-0.42, -0.14, 0.14, 0.42].forEach((ox) => {
         const mat = new THREE.MeshStandardMaterial({
-          color: "#2D3640",
-          emissive: "#4FB89A",
-          emissiveIntensity: 0.05,
+          color: pal.sleeper,
+          emissive: pal.verified,
+          emissiveIntensity: 0.06,
         });
         const orb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), mat);
         orb.position.set(ox, -0.52, 0.48);
@@ -242,14 +339,18 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
       const boxGroup = new THREE.Group();
       const box = new THREE.Mesh(
         new THREE.BoxGeometry(0.62, 0.62, 0.62),
-        new THREE.MeshStandardMaterial({ color: "#20262C", metalness: 0.78, roughness: 0.32 }),
+        new THREE.MeshStandardMaterial({
+          color: pal.boxBody,
+          metalness: isLight ? 0.35 : 0.78,
+          roughness: 0.34,
+        }),
       );
       const strap = new THREE.Mesh(
         new THREE.BoxGeometry(0.65, 0.1, 0.65),
         new THREE.MeshStandardMaterial({
-          color: "#E8863A",
-          emissive: "#CC7229",
-          emissiveIntensity: quiet ? 0.48 : 0.85,
+          color: pal.accent,
+          emissive: pal.accentEmissive,
+          emissiveIntensity: isLight ? 0.22 : quiet ? 0.4 : 0.72,
         }),
       );
       boxGroup.add(box, strap);
@@ -262,31 +363,34 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
     chambers.push({ edgeMat, idx, x });
   });
 
-  // Commit node icosahedron + SHA badge
+  // Commit node icosahedron (SHA badge shown strictly in Hero mode)
   const nodeGroup = new THREE.Group();
   const nodeMat = new THREE.MeshStandardMaterial({
-    color: "#262C33",
-    metalness: 0.82,
+    color: pal.nodeBody,
+    metalness: isLight ? 0.68 : 0.84,
     roughness: 0.28,
-    emissive: "#CC7229",
-    emissiveIntensity: quiet ? 0.35 : 0.5,
+    emissive: pal.accentEmissive,
+    emissiveIntensity: isLight ? 0.14 : quiet ? 0.28 : 0.44,
   });
-  const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), nodeMat);
+  const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), nodeMat);
   const wireMat = new THREE.MeshStandardMaterial({
-    color: "#E8863A",
-    emissive: "#E8863A",
-    emissiveIntensity: quiet ? 0.55 : 0.88,
+    color: pal.accent,
+    emissive: pal.accent,
+    emissiveIntensity: isLight ? 0.28 : quiet ? 0.45 : 0.78,
     wireframe: true,
   });
-  const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), wireMat);
+  const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(0.40, 0), wireMat);
   nodeGroup.add(ico, wire);
 
-  const shaBadge = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.08, 0.27),
-    new THREE.MeshBasicMaterial({ map: makeShaTexture("sha:4f8a91c") }),
-  );
-  shaBadge.position.set(0, 0.68, 0.08);
-  nodeGroup.add(shaBadge);
+  let shaBadge = null;
+  if (!quiet) {
+    shaBadge = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.08, 0.27),
+      new THREE.MeshBasicMaterial({ map: makeShaTexture("sha:4f8a91c", pal) }),
+    );
+    shaBadge.position.set(0, 0.68, 0.08);
+    nodeGroup.add(shaBadge);
+  }
   scene.add(nodeGroup);
 
   function renderAtPhase(u) {
@@ -295,11 +399,10 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
     const nodeX = STAGE_POSITIONS[0] + sweep * (STAGE_POSITIONS[5] - STAGE_POSITIONS[0]);
 
     nodeGroup.position.x = nodeX;
-    nodeGroup.position.y = Math.sin(tau * 2) * 0.05;
+    nodeGroup.position.y = Math.sin(tau * 2) * 0.04;
     ico.rotation.y = tau * 2;
-    ico.rotation.x = Math.sin(tau) * 0.4;
+    ico.rotation.x = Math.sin(tau) * 0.35;
     wire.rotation.y = -tau;
-    motes.position.y = Math.sin(tau) * 0.08;
 
     bedUniforms.uNodeX.value = nodeX;
     copperLight.position.x = nodeX;
@@ -320,32 +423,41 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
     });
 
     chambers.forEach(({ edgeMat, idx }) => {
-      if (quiet) {
-        edgeMat.color.set(idx === activeIdx ? "#C77030" : idx < activeIdx ? "#398872" : "#38414B");
-      } else {
-        edgeMat.color.set(idx === activeIdx ? "#E8863A" : idx < activeIdx ? "#4FB89A" : "#4A545E");
-      }
+      edgeMat.color.set(
+        idx === activeIdx ? pal.edgeActive : idx < activeIdx ? pal.edgePassed : pal.edgeIdle,
+      );
     });
 
     const sandboxStrength = Math.max(0, 1 - Math.abs(nodeX - STAGE_POSITIONS[4]) / 2.4);
     sandboxTests.forEach((mat, i) => {
       const lit = sandboxStrength > 0.25 + i * 0.16;
-      mat.color.set(lit ? "#4FB89A" : "#2D3640");
-      mat.emissiveIntensity = lit ? (quiet ? 0.72 : 1.35) : 0.05;
+      mat.color.set(lit ? pal.verified : pal.sleeper);
+      mat.emissiveIntensity = lit ? (isLight ? 0.45 : quiet ? 0.6 : 1.15) : 0.04;
     });
 
     if (exportBox) {
       const exportStrength = Math.max(0, 1 - Math.abs(nodeX - STAGE_POSITIONS[5]) / 2.1);
-      exportBox.position.z = exportStrength * 0.45;
-      exportBox.position.y = -0.16 + exportStrength * 0.24;
-      exportBox.rotation.y = 0.15 + exportStrength * 0.4;
+      exportBox.position.z = exportStrength * 0.42;
+      exportBox.position.y = -0.16 + exportStrength * 0.22;
+      exportBox.rotation.y = 0.15 + exportStrength * 0.38;
     }
 
-    const camX = (quiet ? 0.0 : -0.7) + Math.sin(tau) * (quiet ? 1.1 : 1.5);
-    const camY = (quiet ? 1.95 : 1.75) + Math.cos(tau) * 0.18;
-    const camZ = (quiet ? 8.3 : 7.6) + Math.sin(tau * 2) * 0.22;
-    camera.position.set(camX, camY, camZ);
-    camera.lookAt(nodeX * 0.25 - 0.35, 0.0, 0);
+    if (quiet) {
+      // Right-rail architectural margin framing: rail & chambers anchor bottom-right,
+      // leaving upper-left / central workspace data calm and unobstructed.
+      const camX = -3.3 + Math.sin(tau) * 0.35;
+      const camY = 2.05 + Math.cos(tau) * 0.09;
+      const camZ = 9.4 + Math.sin(tau * 2) * 0.14;
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(-2.9, 0.22, 0);
+    } else {
+      // Hero camera stays squarely on +Z front side so SHA badge reads crisp & unmirrored
+      const camX = -1.35 + Math.sin(tau) * 1.15;
+      const camY = 1.75 + Math.cos(tau) * 0.15;
+      const camZ = 8.15 + Math.sin(tau * 2) * 0.18;
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(nodeX * 0.22 - 0.65, 0.0, 0);
+    }
 
     renderer.render(scene, camera);
   }
@@ -399,22 +511,14 @@ window.__FORGE_INIT__ = ({ width, height, mode }) => {
       renderAtPhase(0);
     }
 
-    const start = performance.now();
+    const totalFrames = Math.round((durationMs / 1000) * fps);
+    const frameIntervalMs = durationMs / totalFrames;
     recorder.start(250);
 
-    await new Promise((resolve) => {
-      const tick = () => {
-        const elapsed = performance.now() - start;
-        const u = Math.min(1, elapsed / durationMs);
-        renderAtPhase(u % 1);
-        if (elapsed >= durationMs) {
-          resolve();
-        } else {
-          setTimeout(tick, Math.floor(1000 / fps));
-        }
-      };
-      tick();
-    });
+    for (let frame = 0; frame < totalFrames; frame += 1) {
+      renderAtPhase(frame / totalFrames);
+      await new Promise((r) => setTimeout(r, frameIntervalMs));
+    }
 
     recorder.stop();
     stream.getTracks().forEach((t) => t.stop());
@@ -458,20 +562,21 @@ function transcodeMp4(webmPath, mp4OutPath, bitrateArgs) {
 async function generateOgBanner(page) {
   await page.setViewportSize({ width: 1200, height: 630 });
   const posterPath = path.join(PUBLIC_DIR, "forge-loop-poster.webp");
+  if (!fs.existsSync(posterPath)) return;
   const posterB64 = fs.readFileSync(posterPath).toString("base64");
   await page.setContent(`<!doctype html>
-  <html><body style="margin:0;background:#0B0D0F;font-family:ui-sans-serif,system-ui,sans-serif;color:#ECE6DA;">
+  <html><body style="margin:0;background:#0B0D10;font-family:ui-sans-serif,system-ui,sans-serif;color:#F1E9DA;">
     <div style="position:relative;width:1200px;height:630px;overflow:hidden;">
-      <img src="data:image/webp;base64,${posterB64}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.65;" />
-      <div style="position:absolute;inset:0;background:linear-gradient(90deg, rgba(11,13,15,0.96) 0%, rgba(11,13,15,0.82) 55%, rgba(11,13,15,0.35) 100%);"></div>
+      <img src="data:image/webp;base64,${posterB64}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.68;" />
+      <div style="position:absolute;inset:0;background:linear-gradient(90deg, rgba(11,13,16,0.96) 0%, rgba(11,13,16,0.82) 55%, rgba(11,13,16,0.35) 100%);"></div>
       <div style="position:relative;z-index:2;padding:72px 80px;max-width:740px;">
-        <div style="display:inline-block;padding:6px 12px;border:1px solid rgba(232,134,58,0.5);background:rgba(232,134,58,0.14);border-radius:6px;font-family:ui-monospace,monospace;font-size:14px;color:#E8863A;letter-spacing:0.08em;text-transform:uppercase;">
+        <div style="display:inline-block;padding:6px 12px;border:1px solid rgba(240,138,60,0.5);background:rgba(240,138,60,0.14);border-radius:6px;font-family:ui-monospace,monospace;font-size:14px;color:#F08A3C;letter-spacing:0.08em;text-transform:uppercase;">
           Coding Task Factory
         </div>
         <h1 style="margin:24px 0 18px;font-size:54px;line-height:1.08;letter-spacing:-0.02em;font-weight:700;">
           TaskForge AI
         </h1>
-        <p style="margin:0;font-size:24px;line-height:1.45;color:#A39E93;">
+        <p style="margin:0;font-size:24px;line-height:1.45;color:#B3AA99;">
           Immutable snapshots, AST analysis, Docker sandbox validation, and SHA-256 verified benchmark exports.
         </p>
       </div>
@@ -480,12 +585,16 @@ async function generateOgBanner(page) {
   await page.screenshot({ path: path.join(PUBLIC_DIR, "og-forge.png"), type: "png" });
 }
 
-async function captureVariant(page, baseUrl, { width, height, mode, webmPath, bitrate, posterOutPath }) {
+async function captureVariant(
+  page,
+  baseUrl,
+  { width, height, mode, theme, webmPath, bitrate, posterOutPath },
+) {
   await page.setViewportSize({ width, height });
   await page.goto(baseUrl, { waitUntil: "networkidle" });
   await page.evaluate(
-    ({ w, h, m }) => window.__FORGE_INIT__({ width: w, height: h, mode: m }),
-    { w: width, h: height, m: mode },
+    ({ w, h, m, t }) => window.__FORGE_INIT__({ width: w, height: h, mode: m, theme: t }),
+    { w: width, h: height, m: mode, t: theme },
   );
 
   const result = await page.evaluate(
@@ -513,6 +622,58 @@ async function captureVariant(page, baseUrl, { width, height, mode, webmPath, bi
   return webmBuf.length;
 }
 
+function buildTargetsForTheme(theme) {
+  const suffix = theme === "light" ? "-light" : "";
+  const posterName = theme === "light" ? "forge-loop-light-poster.webp" : "forge-loop-poster.webp";
+  return [
+    {
+      label: `${theme}-hero-1080p`,
+      theme,
+      width: 1920,
+      height: 1080,
+      mode: "hero",
+      bitrate: 1050_000,
+      webm: path.join(MEDIA_DIR, `forge-loop${suffix}-1080p.webm`),
+      mp4: path.join(MEDIA_DIR, `forge-loop${suffix}-1080p.mp4`),
+      mp4Args: ["-crf", "24", "-maxrate", "1700k", "-bufsize", "2400k"],
+      poster: path.join(PUBLIC_DIR, posterName),
+    },
+    {
+      label: `${theme}-hero-720p`,
+      theme,
+      width: 1280,
+      height: 720,
+      mode: "hero",
+      bitrate: 720_000,
+      webm: path.join(MEDIA_DIR, `forge-loop${suffix}-720p.webm`),
+      mp4: path.join(MEDIA_DIR, `forge-loop${suffix}-720p.mp4`),
+      mp4Args: ["-crf", "25", "-maxrate", "1100k", "-bufsize", "1600k"],
+    },
+    {
+      label: `${theme}-ambient-1080p`,
+      theme,
+      width: 1920,
+      height: 1080,
+      mode: "ambient",
+      bitrate: 680_000,
+      webm: path.join(MEDIA_DIR, `forge-ambient${suffix}-1080p.webm`),
+      mp4: path.join(MEDIA_DIR, `forge-ambient${suffix}-1080p.mp4`),
+      mp4Args: ["-crf", "26", "-maxrate", "1200k", "-bufsize", "1800k"],
+    },
+    {
+      label: `${theme}-ambient-720p`,
+      theme,
+      width: 1280,
+      height: 720,
+      mode: "ambient",
+      bitrate: 460_000,
+      webm: path.join(MEDIA_DIR, `forge-ambient${suffix}-720p.webm`),
+      mp4: path.join(MEDIA_DIR, `forge-ambient${suffix}-720p.mp4`),
+      mp4Args: ["-crf", "27", "-maxrate", "850k", "-bufsize", "1200k"],
+    },
+  ];
+}
+
 async function main() {
   const server = http.createServer((req, res) => {
     if (req.url === "/three.module.js") {
@@ -532,54 +693,13 @@ async function main() {
     args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
 
+  const themesToRun = requestedTheme === "all" ? ["dark", "light"] : [requestedTheme];
+  const targets = themesToRun.flatMap(buildTargetsForTheme);
   const results = [];
+
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     const page = await context.newPage();
-
-    const targets = [
-      {
-        label: "hero-1080p",
-        width: 1920,
-        height: 1080,
-        mode: "hero",
-        bitrate: 1100_000,
-        webm: path.join(MEDIA_DIR, "forge-loop-1080p.webm"),
-        mp4: path.join(MEDIA_DIR, "forge-loop-1080p.mp4"),
-        mp4Args: ["-crf", "24", "-maxrate", "1700k", "-bufsize", "2400k"],
-        poster: path.join(PUBLIC_DIR, "forge-loop-poster.webp"),
-      },
-      {
-        label: "hero-720p",
-        width: 1280,
-        height: 720,
-        mode: "hero",
-        bitrate: 750_000,
-        webm: path.join(MEDIA_DIR, "forge-loop-720p.webm"),
-        mp4: path.join(MEDIA_DIR, "forge-loop-720p.mp4"),
-        mp4Args: ["-crf", "25", "-maxrate", "1100k", "-bufsize", "1600k"],
-      },
-      {
-        label: "ambient-1080p",
-        width: 1920,
-        height: 1080,
-        mode: "ambient",
-        bitrate: 700_000,
-        webm: path.join(MEDIA_DIR, "forge-ambient-1080p.webm"),
-        mp4: path.join(MEDIA_DIR, "forge-ambient-1080p.mp4"),
-        mp4Args: ["-crf", "26", "-maxrate", "1200k", "-bufsize", "1800k"],
-      },
-      {
-        label: "ambient-720p",
-        width: 1280,
-        height: 720,
-        mode: "ambient",
-        bitrate: 480_000,
-        webm: path.join(MEDIA_DIR, "forge-ambient-720p.webm"),
-        mp4: path.join(MEDIA_DIR, "forge-ambient-720p.mp4"),
-        mp4Args: ["-crf", "27", "-maxrate", "850k", "-bufsize", "1200k"],
-      },
-    ];
 
     for (const target of targets) {
       console.log(`Recording ${target.label} via canvas.captureStream() + MediaRecorder (12s)...`);
@@ -587,6 +707,7 @@ async function main() {
         width: target.width,
         height: target.height,
         mode: target.mode,
+        theme: target.theme,
         webmPath: target.webm,
         bitrate: target.bitrate,
         posterOutPath: target.poster,
@@ -612,11 +733,13 @@ async function main() {
       }
     }
 
-    await generateOgBanner(page);
-    results.push({
-      file: "public/og-forge.png",
-      bytes: fs.statSync(path.join(PUBLIC_DIR, "og-forge.png")).size,
-    });
+    if (themesToRun.includes("dark")) {
+      await generateOgBanner(page);
+      results.push({
+        file: "public/og-forge.png",
+        bytes: fs.statSync(path.join(PUBLIC_DIR, "og-forge.png")).size,
+      });
+    }
 
     console.table(
       results.map((r) => ({

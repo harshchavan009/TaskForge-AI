@@ -13,10 +13,10 @@ import { Badge, Button, Card } from "../components/ui";
 import { AmbientBackground } from "../components/three/AmbientBackground";
 import { Forge3DErrorBoundary } from "../components/three/Forge3DErrorBoundary";
 import { ForgeLineFallback } from "../components/three/ForgeLineFallback";
-import { STAGE_POSITIONS } from "../components/three/ForgeLineScene";
 import { CapabilitiesBento } from "../components/landing/CapabilitiesBento";
 import { ValidationSequenceSection } from "../components/landing/ValidationSequenceSection";
 import { useLiveHealth } from "../lib/health";
+import { useTheme } from "../lib/theme";
 import { useWebGLCapability } from "../lib/webgl";
 
 const ForgeLineCanvas = lazy(() => import("../components/three/ForgeLineCanvas"));
@@ -97,6 +97,8 @@ export function MarketingPage() {
   const heroRef = useRef<HTMLElement>(null);
   const explorerRef = useRef<HTMLDivElement>(null);
   const { canRender3D, reason, reducedMotion, maxDpr } = useWebGLCapability();
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
   const liveHealth = useLiveHealth(8000);
 
   useEffect(() => {
@@ -154,15 +156,18 @@ export function MarketingPage() {
       activeStageIndex={selectedStepIndex}
       reason={reason || undefined}
       transparentVideoBackdrop={showVideoUnderlay && !canRender3D}
+      showCaption={false}
     />
   );
 
   return (
     <PublicLayout overlayHeader>
-      {/* Full-viewport 100vh full-bleed hero behind frosted editorial contrast layer */}
+      {/* Full-viewport 100dvh full-bleed hero behind frosted editorial contrast layer */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[100dvh] w-full items-center overflow-hidden border-b border-border bg-[#0B0D0F] pt-20 pb-16"
+        className={`relative isolate flex min-h-[100dvh] w-full items-center overflow-hidden border-b border-border pt-20 pb-16 ${
+          isLight ? "bg-[#F2ECE0]" : "bg-[#0B0D10]"
+        }`}
       >
         {/* Full-bleed base video + live WebGL canvas layer */}
         <div className="absolute inset-0 z-0 overflow-hidden">
@@ -179,21 +184,29 @@ export function MarketingPage() {
             </div>
           ) : !showVideoUnderlay ? (
             <div className="relative z-[1] h-full w-full">{fallbackNode}</div>
-          ) : (
-            <div className="pointer-events-none absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-[8px] border border-[rgba(236,228,214,0.18)] bg-[#0B0D0F]/80 px-3 py-1.5 font-mono text-[11px] text-[#ECE6DA] backdrop-blur-md">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#E8863A]" />
-              <span>Pipeline illustration | {activeStep.shortLabel}</span>
-            </div>
-          )}
+          ) : null}
         </div>
 
-        {/* Graphite vignette and directional scrim enforcing WCAG AA contrast */}
+        {/* Single scoped Hero illustration caption */}
+        <div
+          className={`pointer-events-none absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-[8px] border px-3 py-1.5 font-mono text-[11px] backdrop-blur-md ${
+            isLight
+              ? "border-border-strong bg-surface-1/88 text-ink-primary"
+              : "border-[rgba(240,226,200,0.18)] bg-[#0B0D10]/82 text-[#F1E9DA]"
+          }`}
+        >
+          <ShieldCheck className="h-3.5 w-3.5 text-ember-text" />
+          <span>Pipeline illustration | {activeStep.shortLabel}</span>
+        </div>
+
+        {/* Theme-matched directional vignette enforcing WCAG AA contrast over hero text */}
         <div
           className="pointer-events-none absolute inset-0 z-[2]"
           aria-hidden="true"
           style={{
-            background:
-              "radial-gradient(circle at 74% 48%, rgba(11,13,15,0.06) 0%, rgba(11,13,15,0.52) 65%, rgba(11,13,15,0.86) 100%), linear-gradient(90deg, rgba(11,13,15,0.92) 0%, rgba(11,13,15,0.84) 42%, rgba(11,13,15,0.44) 64%, rgba(11,13,15,0.12) 86%)",
+            background: isLight
+              ? "radial-gradient(circle at 74% 48%, rgba(242,236,224,0.06) 0%, rgba(242,236,224,0.56) 65%, rgba(242,236,224,0.88) 100%), linear-gradient(90deg, rgba(242,236,224,0.94) 0%, rgba(242,236,224,0.86) 44%, rgba(242,236,224,0.44) 66%, rgba(242,236,224,0.10) 88%)"
+              : "radial-gradient(circle at 74% 48%, rgba(11,13,16,0.06) 0%, rgba(11,13,16,0.52) 65%, rgba(11,13,16,0.86) 100%), linear-gradient(90deg, rgba(11,13,16,0.92) 0%, rgba(11,13,16,0.84) 42%, rgba(11,13,16,0.44) 64%, rgba(11,13,16,0.12) 86%)",
           }}
         />
 
@@ -201,20 +214,17 @@ export function MarketingPage() {
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl space-y-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[rgba(232,134,58,0.4)] bg-[rgba(232,134,58,0.14)] px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-[#E8863A]">
+              <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-ember/40 bg-ember/12 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-ember-text">
                 <Layers className="h-3.5 w-3.5" />
                 <span>Coding Task Factory</span>
               </span>
-              <span className="rounded-[6px] border border-[rgba(236,228,214,0.16)] bg-[#12161A]/80 px-2.5 py-1 font-mono text-[11px] text-[#A39E93] backdrop-blur-md">
-                6-Stage Pipeline Illustration
-              </span>
             </div>
 
-            <h1 className="font-sans text-[34px] font-semibold leading-[1.08] tracking-[-0.02em] text-[#ECE6DA] sm:text-[46px] sm:leading-[52px]">
+            <h1 className="font-sans text-[34px] font-semibold leading-[1.08] tracking-[-0.02em] text-ink-primary sm:text-[46px] sm:leading-[52px]">
               From Real Codebases to Verified AI Engineering Benchmarks.
             </h1>
 
-            <p className="max-w-xl text-[15px] leading-[24px] text-[#C8C2B6]">
+            <p className="max-w-xl text-[15px] leading-[24px] text-ink-secondary">
               TaskForge AI turns public GitHub repositories into reproducible software engineering
               benchmark tasks. Every task package pins a starting commit SHA, pairs requirements with
               a reference patch and feature tests, executes validation inside an isolated Docker
@@ -229,11 +239,7 @@ export function MarketingPage() {
                 </Button>
               </Link>
               <Link to="/docs">
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  className="!border-[rgba(236,228,214,0.22)] !bg-[#181D22]/85 !text-[#ECE6DA] backdrop-blur-md hover:!bg-[#20262C]"
-                >
+                <Button size="lg" variant="secondary">
                   <span>Read Documentation</span>
                 </Button>
               </Link>
@@ -241,13 +247,13 @@ export function MarketingPage() {
 
             {/* Non-truncated interactive stage rail switcher */}
             <div className="pt-4">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#A39E93]">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-ink-secondary">
                 <span>Stage Focus: {activeStep.label}</span>
                 {manualSelection && !reducedMotion ? (
                   <button
                     type="button"
                     onClick={() => setManualSelection(false)}
-                    className="text-[#E8863A] underline-offset-2 hover:underline"
+                    className="text-ember-text underline-offset-2 hover:underline"
                   >
                     Resume scroll sync
                   </button>
@@ -263,11 +269,11 @@ export function MarketingPage() {
                       onClick={() => handleSelectStage(index)}
                       className={`inline-flex items-center gap-2 whitespace-nowrap rounded-[8px] border px-3 py-2 text-left font-mono text-[12px] backdrop-blur-md transition-colors duration-150 ${
                         active
-                          ? "border-[#E8863A] bg-[rgba(232,134,58,0.18)] text-[#ECE6DA]"
-                          : "border-[rgba(236,228,214,0.16)] bg-[#12161A]/75 text-[#B9B3A8] hover:border-[rgba(236,228,214,0.3)] hover:text-[#ECE6DA]"
+                          ? "border-ember bg-ember/15 text-ink-primary"
+                          : "border-border-strong bg-surface-1/78 text-ink-secondary hover:bg-surface-2 hover:text-ink-primary"
                       }`}
                     >
-                      <span className="text-[11px] text-[#E8863A]">{step.code}</span>
+                      <span className="text-[11px] text-ember-text">{step.code}</span>
                       <span>{step.shortLabel}</span>
                     </button>
                   );
@@ -360,8 +366,8 @@ export function MarketingPage() {
                 <Terminal className="h-4 w-4 text-ember-text" />
                 <span>Interactive Pipeline Contract Explorer</span>
               </div>
-              <span className="font-mono text-[12px] tabular-nums text-ink-secondary">
-                Camera Target x = {STAGE_POSITIONS[selectedStepIndex].toFixed(2)} | Select a stage
+              <span className="font-mono text-[12px] text-ink-secondary">
+                Select a stage to inspect its inputs, artifacts, and safety boundaries
               </span>
             </div>
 

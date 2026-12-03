@@ -516,10 +516,12 @@ export function AppShell() {
 
   return (
     <div className="relative flex min-h-screen text-ink-primary">
-      {/* Dark mode subtle backdrop layer only — never dim dark footage on light surfaces */}
-      {ambientEnabled && resolvedTheme === "dark" ? (
+      {/* Right-rail/margin ambient layer: dedicated dark or light studio footage + matching directional mask */}
+      {ambientEnabled ? (
         <div
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[0.42]"
+          className={`pointer-events-none fixed inset-0 z-0 overflow-hidden ${
+            resolvedTheme === "dark" ? "opacity-[0.52]" : "opacity-[0.68]"
+          }`}
           aria-hidden="true"
         >
           <AmbientBackground variant="dashboard" enabled={ambientEnabled} />
@@ -527,7 +529,9 @@ export function AppShell() {
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(circle at 86% 78%, rgba(11,13,16,0.12) 0%, rgba(11,13,16,0.84) 68%, rgba(11,13,16,0.96) 100%)",
+                resolvedTheme === "dark"
+                  ? "radial-gradient(circle at 86% 80%, rgba(11,13,16,0.06) 0%, rgba(11,13,16,0.78) 56%, rgba(11,13,16,0.96) 100%), linear-gradient(90deg, rgba(11,13,16,0.92) 0%, rgba(11,13,16,0.68) 48%, rgba(11,13,16,0.10) 100%)"
+                  : "radial-gradient(circle at 86% 80%, rgba(242,236,224,0.05) 0%, rgba(242,236,224,0.74) 56%, rgba(242,236,224,0.94) 100%), linear-gradient(90deg, rgba(242,236,224,0.90) 0%, rgba(242,236,224,0.64) 48%, rgba(242,236,224,0.08) 100%)",
             }}
           />
         </div>

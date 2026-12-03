@@ -9,21 +9,23 @@ export const STAGE_POSITIONS = [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25] as const;
 interface ForgeLineSceneProps {
   activeStageIndex: number;
   isActive: boolean;
+  variant?: "hero" | "ambient";
+  theme?: "dark" | "light";
   onQualityDrop?: () => void;
 }
 
-function createShaBadgeTexture(shaText: string): THREE.CanvasTexture {
+function createShaBadgeTexture(shaText: string, isLight: boolean): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 64;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#12161A";
+    ctx.fillStyle = isLight ? "#FAF6EC" : "#12161B";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "#E8863A";
+    ctx.strokeStyle = isLight ? "#A8470F" : "#F08A3C";
     ctx.lineWidth = 3;
     ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
-    ctx.fillStyle = "#ECE6DA";
+    ctx.fillStyle = isLight ? "#1B1610" : "#F1E9DA";
     ctx.font = "600 24px 'Geist Mono', ui-monospace, SFMono-Regular, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -48,39 +50,58 @@ const BED_VERTEX_SHADER = `
 const BED_FRAGMENT_SHADER = `
   uniform float uNodeX;
   uniform float uTime;
+  uniform vec3 uBase;
+  uniform vec3 uLine;
+  uniform vec3 uAccent;
   varying vec2 vWorldXZ;
 
   void main() {
-    vec2 grid = abs(fract(vWorldXZ * 1.2 - 0.5) - 0.5) / fwidth(vWorldXZ * 1.2);
+    vec2 grid = abs(fract(vWorldXZ * 1.15 - 0.5) - 0.5) / fwidth(vWorldXZ * 1.15);
     float line = 1.0 - min(min(grid.x, grid.y), 1.0);
 
     float distToRail = abs(vWorldXZ.y);
-    float railGlow = exp(-distToRail * 0.9);
+    float railGlow = exp(-distToRail * 1.15);
     float distToNode = length(vWorldXZ - vec2(uNodeX, 0.0));
-    float nodeGlow = exp(-distToNode * 0.65);
+    float nodeGlow = exp(-distToNode * 0.85);
 
-    vec3 base = vec3(0.043, 0.051, 0.059);
-    vec3 lineColor = vec3(0.16, 0.19, 0.22);
-    vec3 copper = vec3(0.91, 0.525, 0.227);
+    float pulse = 0.88 + 0.12 * sin(uTime * 1.4 - distToNode * 1.2);
+    vec3 col = mix(uBase, uLine, line * 0.34);
+    col = mix(col, uAccent, clamp((nodeGlow * 0.14 * pulse) + (railGlow * line * 0.08), 0.0, 0.5));
 
-    float pulse = 0.85 + 0.15 * sin(uTime * 1.4 - distToNode * 1.2);
-    vec3 col = mix(base, lineColor, line * 0.34);
-    col += copper * nodeGlow * 0.18 * pulse;
-    col += copper * railGlow * line * 0.09;
-
-    float vignette = smoothstep(13.0, 3.5, length(vWorldXZ * vec2(0.75, 1.35)));
-    gl_FragColor = vec4(col, vignette * 0.92);
+    float vignette = smoothstep(13.5, 3.8, length(vWorldXZ * vec2(0.74, 1.32)));
+    gl_FragColor = vec4(col, vignette * 0.94);
   }
 `;
 
-function ForgePrecisionBed({ nodeXRef }: { nodeXRef: React.MutableRefObject<number> }) {
+function ForgePrecisionBed({
+  nodeXRef,
+  isLight,
+}: {
+  nodeXRef: React.MutableRefObject<number>;
+  isLight: boolean;
+}) {
   const uniforms = useMemo(
     () => ({
       uNodeX: { value: STAGE_POSITIONS[0] },
       uTime: { value: 0 },
+      uBase: { value: new THREE.Vector3(0.043, 0.051, 0.063) },
+      uLine: { value: new THREE.Vector3(0.16, 0.19, 0.23) },
+      uAccent: { value: new THREE.Vector3(0.941, 0.541, 0.235) },
     }),
     [],
   );
+
+  useEffect(() => {
+    if (isLight) {
+      uniforms.uBase.value.set(0.949, 0.925, 0.878);
+      uniforms.uLine.value.set(0.76, 0.70, 0.60);
+      uniforms.uAccent.value.set(0.659, 0.278, 0.059);
+    } else {
+      uniforms.uBase.value.set(0.043, 0.051, 0.063);
+      uniforms.uLine.value.set(0.16, 0.19, 0.23);
+      uniforms.uAccent.value.set(0.941, 0.541, 0.235);
+    }
+  }, [isLight, uniforms]);
 
   const material = useMemo(
     () =>
@@ -115,15 +136,19 @@ function ForgePrecisionBed({ nodeXRef }: { nodeXRef: React.MutableRefObject<numb
 function CommitNode({
   targetX,
   nodeXRef,
+  showShaBadge,
+  isLight,
 }: {
   targetX: number;
   nodeXRef: React.MutableRefObject<number>;
+  showShaBadge: boolean;
+  isLight: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const icoRef = useRef<THREE.Mesh>(null);
   const wireRef = useRef<THREE.Mesh>(null);
 
-  const shaTexture = useMemo(() => createShaBadgeTexture("sha:4f8a91c"), []);
+  const shaTexture = useMemo(() => createShaBadgeTexture("sha:4f8a91c", isLight), [isLight]);
 
   useEffect(() => {
     return () => {
@@ -155,31 +180,33 @@ function CommitNode({
       <pointLight color="#E8863A" intensity={2.1} distance={4.5} decay={2} />
 
       <mesh ref={icoRef}>
-        <icosahedronGeometry args={[0.34, 0]} />
+        <icosahedronGeometry args={[0.32, 0]} />
         <meshStandardMaterial
-          color="#262C33"
-          metalness={0.82}
+          color={isLight ? "#7E6747" : "#262C33"}
+          metalness={isLight ? 0.68 : 0.82}
           roughness={0.28}
-          emissive="#CC7229"
-          emissiveIntensity={0.42}
+          emissive={isLight ? "#8F3A09" : "#CC7229"}
+          emissiveIntensity={isLight ? 0.16 : 0.42}
         />
       </mesh>
 
       <mesh ref={wireRef}>
-        <icosahedronGeometry args={[0.42, 0]} />
+        <icosahedronGeometry args={[0.40, 0]} />
         <meshStandardMaterial
-          color="#E8863A"
-          emissive="#E8863A"
-          emissiveIntensity={0.85}
+          color={isLight ? "#A8470F" : "#F08A3C"}
+          emissive={isLight ? "#A8470F" : "#F08A3C"}
+          emissiveIntensity={isLight ? 0.28 : 0.78}
           wireframe
         />
       </mesh>
 
-      {/* Monospace SHA texture badge above commit node */}
-      <mesh position={[0, 0.68, 0.08]}>
-        <planeGeometry args={[1.08, 0.27]} />
-        <meshBasicMaterial map={shaTexture} toneMapped={false} />
-      </mesh>
+      {/* Monospace SHA texture badge shown exclusively on the Hero stage rail */}
+      {showShaBadge ? (
+        <mesh position={[0, 0.68, 0.08]}>
+          <planeGeometry args={[1.08, 0.27]} />
+          <meshBasicMaterial map={shaTexture} toneMapped={false} />
+        </mesh>
+      ) : null}
     </group>
   );
 }
@@ -552,102 +579,28 @@ function CameraRig({ activeStageIndex }: { activeStageIndex: number }) {
   return null;
 }
 
-function AmbientMotes({ activeStageIndex }: { activeStageIndex: number }) {
-  const pointsRef = useRef<THREE.Points>(null);
-
-  const positions = useMemo(() => {
-    const count = 140;
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i += 1) {
-      // Deterministic quasi-random distribution along the forge rail corridor
-      const u = ((i * 73) % 140) / 140;
-      const v = ((i * 41) % 100) / 100;
-      const w = ((i * 97) % 100) / 100;
-      arr[i * 3] = (u - 0.5) * 18.0;
-      arr[i * 3 + 1] = -0.45 + v * 3.2;
-      arr[i * 3 + 2] = (w - 0.5) * 5.6;
-    }
-    return arr;
-  }, []);
-
-  useFrame((state) => {
-    if (!pointsRef.current) return;
-    const t = state.clock.elapsedTime;
-    pointsRef.current.position.y = Math.sin(t * 0.35) * 0.08;
-    pointsRef.current.position.x = (STAGE_POSITIONS[activeStageIndex] ?? 0) * 0.08;
-  });
-
-  return (
-    <points ref={pointsRef}>
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          count={positions.length / 3}
-          array={positions}
-          itemSize={3}
-        />
-      </bufferGeometry>
-      <pointsMaterial
-        color="#E8863A"
-        size={0.036}
-        transparent
-        opacity={0.42}
-        depthWrite={false}
-        sizeAttenuation
-      />
-    </points>
-  );
-}
-
-function VolumetricStageHaze({ x }: { x: number }) {
-  const coneRef = useRef<THREE.Mesh>(null);
-  const targetXRef = useRef(x);
-  targetXRef.current = x;
-
-  useFrame(({ clock }, delta) => {
-    if (!coneRef.current) return;
-    const dt = Math.min(delta, 0.05);
-    coneRef.current.position.x = THREE.MathUtils.damp(
-      coneRef.current.position.x,
-      targetXRef.current,
-      3.5,
-      dt,
-    );
-    const mat = coneRef.current.material as THREE.MeshBasicMaterial;
-    mat.opacity = 0.075 + Math.sin(clock.elapsedTime * 1.4) * 0.015;
-  });
-
-  return (
-    <mesh ref={coneRef} position={[x, 1.35, 0]}>
-      <cylinderGeometry args={[0.38, 1.48, 4.2, 28, 1, true]} />
-      <meshBasicMaterial
-        color="#E8863A"
-        transparent
-        opacity={0.08}
-        depthWrite={false}
-        side={THREE.DoubleSide}
-        blending={THREE.AdditiveBlending}
-      />
-    </mesh>
-  );
-}
-
 export function ForgeLineScene({
   activeStageIndex,
+  variant = "hero",
+  theme = "dark",
   onQualityDrop,
 }: ForgeLineSceneProps) {
   const clampedStage = Math.max(0, Math.min(STAGE_POSITIONS.length - 1, activeStageIndex));
   const nodeXRef = useRef<number>(STAGE_POSITIONS[clampedStage]);
+  const isLight = theme === "light";
+  const bg = isLight ? "#F2ECE0" : "#0B0D10";
+  const fogColor = isLight ? "#EBE3D3" : "#0B0D10";
+  const accent = isLight ? "#A8470F" : "#F08A3C";
 
   return (
     <>
-      <color attach="background" args={["#0B0D0F"]} />
-      <fog attach="fog" args={["#0B0D0F", 8.5, 20]} />
+      <color attach="background" args={[bg]} />
+      <fog attach="fog" args={[fogColor, 9.0, 21.5]} />
 
-      <ambientLight intensity={0.46} color="#C9D1D9" />
-      <directionalLight position={[6, 8, 6]} intensity={1.45} color="#ECE6DA" />
-      <directionalLight position={[-7, 4, -4]} intensity={0.72} color="#8FA3B8" />
-      <pointLight position={[STAGE_POSITIONS[clampedStage], 2.2, 2.5]} intensity={2.0} color="#E8863A" distance={8} />
+      <ambientLight intensity={isLight ? 1.25 : 0.48} color={isLight ? "#FAF6EC" : "#C9D1D9"} />
+      <directionalLight position={[6, 9, 7]} intensity={isLight ? 1.65 : 1.45} color={isLight ? "#FFF9EE" : "#F1E9DA"} />
+      <directionalLight position={[-7, 4, -4]} intensity={isLight ? 0.65 : 0.72} color={isLight ? "#D9B26A" : "#9FB4C7"} />
+      <pointLight position={[STAGE_POSITIONS[clampedStage], 1.5, 1.8]} intensity={isLight ? 0.9 : 1.7} color={accent} distance={6} decay={2} />
 
       <PerformanceMonitor
         onDecline={() => {
@@ -656,11 +609,14 @@ export function ForgeLineScene({
       />
 
       <CameraRig activeStageIndex={clampedStage} />
-      <ForgePrecisionBed nodeXRef={nodeXRef} />
-      <AmbientMotes activeStageIndex={clampedStage} />
-      <VolumetricStageHaze x={STAGE_POSITIONS[clampedStage]} />
+      <ForgePrecisionBed nodeXRef={nodeXRef} isLight={isLight} />
       <RailInfrastructure activeStageIndex={clampedStage} />
-      <CommitNode targetX={STAGE_POSITIONS[clampedStage]} nodeXRef={nodeXRef} />
+      <CommitNode
+        targetX={STAGE_POSITIONS[clampedStage]}
+        nodeXRef={nodeXRef}
+        showShaBadge={variant === "hero"}
+        isLight={isLight}
+      />
 
       {STAGE_POSITIONS.map((x, idx) => (
         <StageChamber
@@ -673,8 +629,8 @@ export function ForgeLineScene({
       ))}
 
       <EffectComposer multisampling={0}>
-        <Bloom luminanceThreshold={0.78} intensity={0.48} mipmapBlur />
-        <Vignette offset={0.28} darkness={0.55} />
+        <Bloom luminanceThreshold={isLight ? 1.1 : 0.9} intensity={isLight ? 0.14 : 0.32} mipmapBlur />
+        <Vignette offset={0.32} darkness={isLight ? 0.18 : 0.52} />
       </EffectComposer>
     </>
   );
