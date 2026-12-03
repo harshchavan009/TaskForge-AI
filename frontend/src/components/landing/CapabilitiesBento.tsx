@@ -4,7 +4,7 @@ import { Card } from "../ui";
 export function CapabilitiesBento() {
   return (
     <section className="border-b border-border bg-canvas py-16 sm:py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="font-mono text-[12px] uppercase tracking-wider text-ember-text">
@@ -48,28 +48,28 @@ export function CapabilitiesBento() {
                 role="img"
                 aria-label="Immutable commit pinning flow diagram"
               >
-                <line x1="36" y1="46" x2="504" y2="46" stroke="currentColor" className="text-border-strong" strokeWidth="2" />
-                <line x1="36" y1="46" x2="270" y2="46" stroke="#E8863A" strokeWidth="2.5" />
+                <line x1="58" y1="46" x2="254" y2="46" stroke="var(--accent-ember)" strokeWidth="2.5" />
+                <line x1="286" y1="46" x2="438" y2="46" stroke="var(--border-strong)" strokeWidth="2" />
 
-                <circle cx="52" cy="46" r="7" fill="#181D22" stroke="#8FA3B8" strokeWidth="2" />
-                <text x="52" y="24" textAnchor="middle" fill="currentColor" className="text-ink-tertiary" fontSize="10" fontFamily="Geist Mono, monospace">
+                <circle cx="52" cy="46" r="7" fill="var(--surface-2)" stroke="var(--accent-tungsten)" strokeWidth="2" />
+                <text x="52" y="24" textAnchor="middle" fill="var(--text-tertiary)" fontSize="10" fontFamily="Geist Mono, monospace">
                   git clone
                 </text>
-                <text x="52" y="74" textAnchor="middle" fill="currentColor" className="text-ink-secondary" fontSize="10" fontFamily="Geist Mono, monospace">
+                <text x="52" y="74" textAnchor="middle" fill="var(--text-secondary)" fontSize="10" fontFamily="Geist Mono, monospace">
                   https only
                 </text>
 
-                <circle cx="270" cy="46" r="10" fill="#E8863A" />
-                <circle cx="270" cy="46" r="16" fill="none" stroke="#E8863A" strokeOpacity="0.35" strokeWidth="1.5" />
-                <text x="270" y="22" textAnchor="middle" fill="#E8863A" fontSize="10.5" fontWeight="600" fontFamily="Geist Mono, monospace">
+                <circle cx="270" cy="46" r="10" fill="var(--accent-ember)" />
+                <circle cx="270" cy="46" r="16" fill="none" stroke="var(--accent-ember)" strokeOpacity="0.4" strokeWidth="1.5" />
+                <text x="270" y="22" textAnchor="middle" fill="var(--accent-ember-text)" fontSize="10.5" fontWeight="600" fontFamily="Geist Mono, monospace">
                   PIN SHA: 4f8a91c2e901
                 </text>
-                <text x="270" y="76" textAnchor="middle" fill="currentColor" className="text-ink-secondary" fontSize="10" fontFamily="Geist Mono, monospace">
+                <text x="270" y="76" textAnchor="middle" fill="var(--text-secondary)" fontSize="10" fontFamily="Geist Mono, monospace">
                   chmod read-only
                 </text>
 
-                <rect x="442" y="30" width="66" height="32" rx="6" fill="rgba(79,184,154,0.12)" stroke="#4FB89A" strokeWidth="1.5" />
-                <text x="475" y="50" textAnchor="middle" fill="#4FB89A" fontSize="10" fontWeight="600" fontFamily="Geist Mono, monospace">
+                <rect x="438" y="30" width="76" height="32" rx="6" fill="var(--surface-2)" stroke="var(--accent-verified)" strokeWidth="1.5" />
+                <text x="476" y="50" textAnchor="middle" fill="var(--accent-verified)" fontSize="10" fontWeight="600" fontFamily="Geist Mono, monospace">
                   TMP COPY
                 </text>
               </svg>
@@ -98,27 +98,27 @@ export function CapabilitiesBento() {
 
             <div className="mt-6 rounded-[8px] border border-border bg-canvas/85 p-3.5">
               <svg
-                viewBox="0 0 360 92"
-                className="h-20 w-full"
+                viewBox="0 0 360 96"
+                className="h-24 w-full"
                 role="img"
                 aria-label="AST module dependency graph illustration"
               >
-                <line x1="72" y1="46" x2="180" y2="24" stroke="#8FA3B8" strokeOpacity="0.6" strokeWidth="1.5" />
-                <line x1="72" y1="46" x2="180" y2="68" stroke="#8FA3B8" strokeOpacity="0.6" strokeWidth="1.5" />
-                <line x1="180" y1="24" x2="292" y2="46" stroke="#E8863A" strokeWidth="1.8" />
-                <line x1="180" y1="68" x2="292" y2="46" stroke="#4FB89A" strokeWidth="1.5" />
+                <line x1="88" y1="48" x2="140" y2="24" stroke="var(--border-strong)" strokeWidth="1.5" />
+                <line x1="88" y1="48" x2="140" y2="72" stroke="var(--border-strong)" strokeWidth="1.5" />
+                <line x1="216" y1="24" x2="268" y2="48" stroke="var(--accent-ember)" strokeWidth="1.8" />
+                <line x1="216" y1="72" x2="268" y2="48" stroke="var(--accent-verified)" strokeWidth="1.5" />
 
-                <rect x="24" y="34" width="66" height="24" rx="5" fill="#181D22" stroke="#8FA3B8" strokeWidth="1.2" />
-                <text x="57" y="50" textAnchor="middle" fill="#ECE6DA" fontSize="9.5" fontFamily="Geist Mono, monospace">routes.py</text>
+                <rect x="18" y="36" width="70" height="24" rx="5" fill="var(--surface-2)" stroke="var(--accent-tungsten)" strokeWidth="1.2" />
+                <text x="53" y="52" textAnchor="middle" fill="var(--text-primary)" fontSize="9.5" fontFamily="Geist Mono, monospace">routes.py</text>
 
-                <rect x="145" y="12" width="72" height="24" rx="5" fill="#181D22" stroke="#E8863A" strokeWidth="1.4" />
-                <text x="181" y="28" textAnchor="middle" fill="#ECE6DA" fontSize="9.5" fontFamily="Geist Mono, monospace">engine.py</text>
+                <rect x="140" y="12" width="76" height="24" rx="5" fill="var(--surface-2)" stroke="var(--accent-ember)" strokeWidth="1.4" />
+                <text x="178" y="28" textAnchor="middle" fill="var(--text-primary)" fontSize="9.5" fontFamily="Geist Mono, monospace">engine.py</text>
 
-                <rect x="145" y="56" width="72" height="24" rx="5" fill="#181D22" stroke="#4FB89A" strokeWidth="1.2" />
-                <text x="181" y="72" textAnchor="middle" fill="#ECE6DA" fontSize="9.5" fontFamily="Geist Mono, monospace">test_api.py</text>
+                <rect x="140" y="60" width="76" height="24" rx="5" fill="var(--surface-2)" stroke="var(--accent-verified)" strokeWidth="1.2" />
+                <text x="178" y="76" textAnchor="middle" fill="var(--text-primary)" fontSize="9.5" fontFamily="Geist Mono, monospace">test_api.py</text>
 
-                <rect x="268" y="34" width="68" height="24" rx="5" fill="rgba(232,134,58,0.14)" stroke="#E8863A" strokeWidth="1.5" />
-                <text x="302" y="50" textAnchor="middle" fill="#E8863A" fontSize="9.5" fontFamily="Geist Mono, monospace">ast_graph</text>
+                <rect x="268" y="36" width="74" height="24" rx="5" fill="var(--surface-2)" stroke="var(--accent-ember)" strokeWidth="1.5" />
+                <text x="305" y="52" textAnchor="middle" fill="var(--accent-ember-text)" fontSize="9.5" fontWeight="600" fontFamily="Geist Mono, monospace">ast_graph</text>
               </svg>
             </div>
           </Card>

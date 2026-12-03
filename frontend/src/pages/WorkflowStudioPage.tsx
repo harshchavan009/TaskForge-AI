@@ -529,21 +529,33 @@ export function WorkflowStudioPage() {
                   </div>
                 ) : null}
 
-                {/* 3D-depth perspective pipeline rail synced to live SSE stage states */}
-                <div className="relative p-5 [perspective:1200px]">
-                  <div
-                    className="pointer-events-none absolute inset-x-8 top-10 hidden h-[2px] bg-border sm:block"
-                    aria-hidden="true"
-                  />
-                  {displayedStages.some((s) => canonicalStageLabel(s.status) === "RUNNING") ? (
-                    <div
-                      className="pointer-events-none absolute inset-x-8 top-10 hidden h-[2px] overflow-hidden sm:block"
-                      aria-hidden="true"
-                    >
-                      <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-ember to-transparent animate-forge-pulse" />
+                {/* Segmented stage progress strip positioned cleanly above stage cards (never overlapping text) */}
+                <div className="space-y-4 p-5">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-1.5" aria-hidden="true">
+                      {displayedStages.map((stage) => {
+                        const label = canonicalStageLabel(stage.status);
+                        const segColor =
+                          label === "PASSED"
+                            ? "bg-verified"
+                            : label === "FAILED"
+                              ? "bg-danger"
+                              : label === "BLOCKED"
+                                ? "bg-warning"
+                                : label === "RUNNING"
+                                  ? "bg-ember animate-pulse"
+                                  : "bg-surface-3";
+                        return (
+                          <div
+                            key={stage.name}
+                            className={`h-1.5 flex-1 rounded-full transition-colors ${segColor}`}
+                          />
+                        );
+                      })}
                     </div>
-                  ) : null}
-                  <div className="relative z-10 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {displayedStages.map((stage, idx) => {
                       const label = canonicalStageLabel(stage.status);
                       const isRunning = label === "RUNNING";
@@ -554,9 +566,9 @@ export function WorkflowStudioPage() {
                       return (
                         <div
                           key={stage.name}
-                          className={`relative overflow-hidden rounded-[8px] border p-3.5 transition-all duration-150 ${
+                          className={`relative flex min-h-[112px] flex-col justify-between overflow-hidden rounded-[8px] border p-3.5 transition-all duration-150 ${
                             isRunning
-                              ? "-translate-y-1 border-ember bg-surface-3/90 shadow-card-active"
+                              ? "border-ember bg-surface-3/90 shadow-card-active"
                               : isPassed
                                 ? "border-verified/40 bg-surface-2/85 shadow-card"
                                 : isFailed
@@ -582,31 +594,31 @@ export function WorkflowStudioPage() {
                           ) : null}
 
                           <div className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-2 font-mono text-[12.5px] font-semibold uppercase text-ink-primary">
+                            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-mono text-[11.5px] font-semibold uppercase text-ink-primary">
                               {isPassed ? (
                                 <CheckCircle2
-                                  className="h-4 w-4 text-verified"
+                                  className="h-3.5 w-3.5 shrink-0 text-verified"
                                   strokeWidth={1.5}
                                 />
                               ) : isFailed ? (
-                                <XCircle className="h-4 w-4 text-danger" strokeWidth={1.5} />
+                                <XCircle className="h-3.5 w-3.5 shrink-0 text-danger" strokeWidth={1.5} />
                               ) : isBlocked ? (
                                 <ShieldAlert
-                                  className="h-4 w-4 text-warning"
+                                  className="h-3.5 w-3.5 shrink-0 text-warning"
                                   strokeWidth={1.5}
                                 />
                               ) : isRunning ? (
                                 <Activity
-                                  className="h-4 w-4 text-ember-text"
+                                  className="h-3.5 w-3.5 shrink-0 text-ember-text"
                                   strokeWidth={1.75}
                                 />
                               ) : (
                                 <Clock
-                                  className="h-4 w-4 text-ink-tertiary"
+                                  className="h-3.5 w-3.5 shrink-0 text-ink-tertiary"
                                   strokeWidth={1.5}
                                 />
                               )}
-                              <span>
+                              <span className="truncate">
                                 {String(idx + 1).padStart(2, "0")} {stage.name}
                               </span>
                             </span>

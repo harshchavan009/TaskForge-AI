@@ -180,7 +180,11 @@ export function ImplementationPage() {
                   />
                 </div>
 
-                <Button onClick={handleRunAgent} disabled={implementMutation.isPending}>
+                <Button
+                  variant={showManualForm ? "secondary" : "primary"}
+                  onClick={handleRunAgent}
+                  disabled={implementMutation.isPending}
+                >
                   <Play className="h-4 w-4" strokeWidth={1.5} />
                   <span>
                     {implementMutation.isPending ? "Implementing..." : "Run Implementation Agent"}

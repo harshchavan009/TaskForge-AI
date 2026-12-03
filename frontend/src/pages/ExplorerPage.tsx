@@ -16,6 +16,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -169,10 +171,15 @@ export function ExplorerPage() {
 
   const languageChartData = useMemo(() => {
     if (!analysis) return [];
-    return Object.entries(analysis.languages)
-      .slice(0, 8)
-      .map(([language, files]) => ({ language, files }));
-  }, [analysis]);
+    const entries = Object.entries(analysis.languages).sort(([, a], [, b]) => b - a);
+    const total = entries.reduce((sum, [, count]) => sum + count, 0) || 1;
+    return entries.slice(0, 8).map(([language, files], idx) => ({
+      language,
+      files,
+      pct: Math.round((files / total) * 100),
+      color: palette.series[idx % palette.series.length],
+    }));
+  }, [analysis, palette.series]);
 
   const deduplicatedFrameworks = useMemo(() => {
     if (!analysis) return [];
@@ -426,35 +433,93 @@ export function ExplorerPage() {
                 <Card>
                   <CardHeader
                     title="Language Breakdown"
-                    description="Source files grouped by extension"
+                    description="Source files sorted by language with tabular counts"
                   />
-                  <div className="h-64 p-4">
+                  <div className="space-y-4 p-4">
                     {languageChartData.length === 0 ? (
                       <p className="text-[14px] text-ink-secondary">
                         No source language files counted.
                       </p>
                     ) : (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={languageChartData}>
-                          <CartesianGrid stroke={palette.gridStroke} strokeDasharray="3 3" />
-                          <XAxis dataKey="language" stroke={palette.axisStroke} fontSize={12} />
-                          <YAxis
-                            stroke={palette.axisStroke}
-                            fontSize={12}
-                            allowDecimals={false}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              backgroundColor: palette.tooltipBg,
-                              borderColor: palette.tooltipBorder,
-                              color: palette.tooltipText,
-                              borderRadius: "8px",
-                              fontSize: "12.5px",
-                            }}
-                          />
-                          <Bar dataKey="files" fill={palette.ember} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                        </BarChart>
-                      </ResponsiveContainer>
+                      <>
+                        <div style={{ height: Math.max(180, languageChartData.length * 36) }}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                              data={languageChartData}
+                              layout="vertical"
+                              margin={{ top: 4, right: 38, left: 4, bottom: 4 }}
+                            >
+                              <CartesianGrid stroke={palette.gridStroke} strokeDasharray="3 3" horizontal={false} />
+                              <XAxis
+                                type="number"
+                                stroke={palette.axisStroke}
+                                fontSize={12}
+                                allowDecimals={false}
+                              />
+                              <YAxis
+                                type="category"
+                                dataKey="language"
+                                width={104}
+                                interval={0}
+                                stroke={palette.axisStroke}
+                                fontSize={12}
+                                tick={{ fill: palette.axisStroke }}
+                              />
+                              <Tooltip
+                                contentStyle={{
+                                  backgroundColor: palette.tooltipBg,
+                                  borderColor: palette.tooltipBorder,
+                                  color: palette.tooltipText,
+                                  borderRadius: "8px",
+                                  fontSize: "12.5px",
+                                }}
+                              />
+                              <Bar dataKey="files" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+                                {languageChartData.map((entry) => (
+                                  <Cell key={entry.language} fill={entry.color} />
+                                ))}
+                                <LabelList
+                                  dataKey="files"
+                                  position="right"
+                                  fill={palette.axisStroke}
+                                  fontSize={12}
+                                />
+                              </Bar>
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+
+                        <div className="overflow-x-auto border-t border-border pt-3">
+                          <table
+                            aria-label="Source files by language"
+                            className="w-full text-left font-mono text-[12px] tabular-nums"
+                          >
+                            <thead className="text-ink-tertiary">
+                              <tr>
+                                <th className="py-1 pr-3 font-medium">Language</th>
+                                <th className="py-1 pr-3 text-right font-medium">Files</th>
+                                <th className="py-1 text-right font-medium">Share</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border/60 text-ink-primary">
+                              {languageChartData.map((row) => (
+                                <tr key={row.language}>
+                                  <td className="flex items-center gap-2 py-1.5 pr-3">
+                                    <span
+                                      className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                                      style={{ backgroundColor: row.color }}
+                                      aria-hidden="true"
+                                    />
+                                    <span>{row.language}</span>
+                                  </td>
+                                  <td className="py-1.5 pr-3 text-right">{row.files}</td>
+                                  <td className="py-1.5 text-right text-ink-secondary">{row.pct}%</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
                     )}
                   </div>
                 </Card>

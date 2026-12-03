@@ -6,7 +6,7 @@ export { Card, CardHeader } from "./Card";
 export { ConfirmDialog } from "./ConfirmDialog";
 export type { ConfirmDialogProps } from "./ConfirmDialog";
 export { CopyButton } from "./CopyButton";
-export { Input, Textarea } from "./Input";
+export { AutoResizeTextarea, Input, Textarea } from "./Input";
 export { PageHeader } from "./PageHeader";
 export { Select } from "./Select";
 export type { SelectOption, SelectProps } from "./Select";

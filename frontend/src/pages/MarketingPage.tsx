@@ -211,7 +211,7 @@ export function MarketingPage() {
         />
 
         {/* Foreground editorial column */}
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 sm:px-8">
           <div className="max-w-2xl space-y-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-ember/40 bg-ember/12 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-ember-text">
@@ -289,7 +289,7 @@ export function MarketingPage() {
         aria-label="Live backend telemetry"
         className="border-b border-border bg-surface-1/78 py-3 backdrop-blur-[20px]"
       >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 font-mono text-[12px] sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 font-mono text-[12px] sm:px-8">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-2 font-medium text-ink-primary">
               <span
@@ -359,7 +359,7 @@ export function MarketingPage() {
 
       {/* Interactive Pipeline Contract Explorer */}
       <section ref={explorerRef} className="border-b border-border bg-canvas py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
           <div className="overflow-hidden rounded-[12px] border border-border-strong bg-surface-1/78 shadow-card backdrop-blur-[20px]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2/85 px-5 py-3.5">
               <div className="flex items-center gap-2.5 font-mono text-[13px] font-medium text-ink-primary">
@@ -449,7 +449,7 @@ export function MarketingPage() {
 
       {/* Bottom Workspace CTA */}
       <section className="bg-canvas py-14 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
           <Card className="flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[17px] font-semibold text-ink-primary">
@@ -462,7 +462,7 @@ export function MarketingPage() {
               </p>
             </div>
             <Link to="/login">
-              <Button size="md">
+              <Button size="md" variant="secondary">
                 <span>Sign In to TaskForge</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>

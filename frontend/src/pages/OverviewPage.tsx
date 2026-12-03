@@ -406,7 +406,10 @@ export function OverviewPage() {
               </span>
             ) : null}
             <Link to={withRepo("/app/repositories")}>
-              <Button size="md">
+              <Button
+                size="md"
+                variant={checklistSteps[0]?.state === "current" ? "primary" : "secondary"}
+              >
                 <Plus className="h-4 w-4" strokeWidth={1.5} />
                 <span>Connect Repository</span>
               </Button>
@@ -454,7 +457,10 @@ export function OverviewPage() {
       </Card>
 
       {/* Row 2: Horizontal Collapsible Pipeline Stepper */}
-      <PipelineStepper steps={checklistSteps} />
+      <PipelineStepper
+        steps={checklistSteps}
+        ctaVariant={checklistSteps[0]?.state === "current" ? "secondary" : "primary"}
+      />
 
       {/* Row 3: Live Activity Vertical Timeline + Active Workflow Rail */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -488,7 +494,7 @@ export function OverviewPage() {
                 description="Launch a workflow in Workflow Studio to monitor stage progress and SSE logs."
                 action={
                   <Link to={withRepo("/app/workflows")}>
-                    <Button size="sm">Open Workflow Studio</Button>
+                    <Button size="sm" variant="secondary">Open Workflow Studio</Button>
                   </Link>
                 }
               />

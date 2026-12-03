@@ -13,6 +13,10 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
   html,
   body {
     background-color: var(--bg-base);

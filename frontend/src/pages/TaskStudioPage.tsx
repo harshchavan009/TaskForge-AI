@@ -21,6 +21,7 @@ import type {
   TaskRecord,
 } from "../types/api";
 import {
+  AutoResizeTextarea,
   Badge,
   Button,
   Card,
@@ -34,7 +35,6 @@ import {
   Select,
   Skeleton,
   StatusChip,
-  Textarea,
   Timestamp,
   useToast,
 } from "../components/ui";
@@ -53,6 +53,7 @@ export function TaskStudioPage() {
   const [selectedOppId, setSelectedOppId] = useState<string | null>(null);
   const [studioError, setStudioError] = useState<string | null>(null);
   const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
+  const [confirmDupGenerateOpen, setConfirmDupGenerateOpen] = useState(false);
 
   const selectedTaskId = searchParams.get("task");
   const setSelectedTaskId = (taskId: string | null) => {
@@ -265,6 +266,27 @@ export function TaskStudioPage() {
     },
   });
 
+  const selectedOpp = useMemo(
+    () => (opportunities || []).find((o) => o.id === selectedOppId) || null,
+    [opportunities, selectedOppId],
+  );
+  const plannedTitle = (customTitle.trim() || selectedOpp?.title || "").trim();
+  const matchingOpenDraft = useMemo(() => {
+    if (!plannedTitle || !tasks?.length) return null;
+    const norm = plannedTitle.toLowerCase();
+    return (
+      tasks.find((t) => t.status === "draft" && t.title.trim().toLowerCase() === norm) || null
+    );
+  }, [plannedTitle, tasks]);
+
+  const handleRequestGenerate = () => {
+    if (matchingOpenDraft) {
+      setConfirmDupGenerateOpen(true);
+      return;
+    }
+    generateMutation.mutate();
+  };
+
   const difficultyOptions = [
     { value: "easy", label: "easy" },
     { value: "medium", label: "medium" },
@@ -470,18 +492,29 @@ export function TaskStudioPage() {
                     >
                       Additional Constraints (Optional)
                     </label>
-                    <Textarea
+                    <AutoResizeTextarea
                       id="custom-instructions"
-                      rows={2}
+                      minRows={2}
                       value={customInstructions}
                       onChange={(e) => setCustomInstructions(e.target.value)}
                       placeholder="Specify edge cases, error codes, or performance bounds..."
                     />
                   </div>
 
+                  {matchingOpenDraft ? (
+                    <div
+                      role="status"
+                      className="rounded-[8px] border border-warning/40 bg-warning-soft px-3 py-2.5 text-[12.5px] leading-5 text-ink-primary"
+                    >
+                      An open draft named <span className="font-medium">"{matchingOpenDraft.title}"</span>{" "}
+                      already exists. Change the custom title or confirm before generating a duplicate.
+                    </div>
+                  ) : null}
+
                   <Button
                     className="w-full"
-                    onClick={() => generateMutation.mutate()}
+                    variant={selectedTask?.status === "draft" ? "secondary" : "primary"}
+                    onClick={handleRequestGenerate}
                     disabled={generateMutation.isPending}
                   >
                     <Plus className="h-4 w-4" strokeWidth={1.5} />
@@ -641,9 +674,9 @@ export function TaskStudioPage() {
                       >
                         Problem Statement
                       </label>
-                      <Textarea
+                      <AutoResizeTextarea
                         id="spec-statement"
-                        rows={4}
+                        minRows={4}
                         value={editStatement}
                         disabled={!canMutate}
                         onChange={(e) => setEditStatement(e.target.value)}
@@ -668,8 +701,9 @@ export function TaskStudioPage() {
                                 <span className="text-ink-tertiary">{req.target_file}</span>
                               ) : null}
                             </div>
-                            <Input
-                              type="text"
+                            <AutoResizeTextarea
+                              minRows={2}
+                              aria-label={`Requirement ${req.id}`}
                               value={req.description}
                               disabled={!canMutate}
                               onChange={(e) => {
@@ -697,8 +731,9 @@ export function TaskStudioPage() {
                               <span className="text-verified">{ac.id}</span>
                               <span className="text-ink-tertiary">{ac.verification_type}</span>
                             </div>
-                            <Input
-                              type="text"
+                            <AutoResizeTextarea
+                              minRows={2}
+                              aria-label={`Acceptance criterion ${ac.id}`}
                               value={ac.criterion}
                               disabled={!canMutate}
                               onChange={(e) => {
@@ -753,6 +788,7 @@ export function TaskStudioPage() {
                             </Button>
                             <Button
                               size="sm"
+                              variant={selectedTask.status === "draft" ? "primary" : "secondary"}
                               onClick={() => reviewMutation.mutate("approve")}
                               disabled={reviewMutation.isPending}
                             >
@@ -780,6 +816,23 @@ export function TaskStudioPage() {
         busy={reviewMutation.isPending}
         onConfirm={() => reviewMutation.mutate("reject")}
         onCancel={() => setConfirmRejectOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmDupGenerateOpen}
+        title="Generate another draft with the same title?"
+        description={
+          matchingOpenDraft
+            ? `An open draft titled "${matchingOpenDraft.title}" already exists in this repository. Continue anyway to create another draft specification?`
+            : "An open draft with this title already exists."
+        }
+        confirmLabel="Generate draft anyway"
+        busy={generateMutation.isPending}
+        onConfirm={() => {
+          setConfirmDupGenerateOpen(false);
+          generateMutation.mutate();
+        }}
+        onCancel={() => setConfirmDupGenerateOpen(false)}
       />
     </div>
   );

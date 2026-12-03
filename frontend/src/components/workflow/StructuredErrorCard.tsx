@@ -10,6 +10,7 @@ export function StructuredErrorCard({
   repoId,
   workflowRoute = "/app/workflows",
   onRerun,
+  rerunVariant = "secondary",
   rerunning = false,
   compact = false,
 }: {
@@ -18,6 +19,7 @@ export function StructuredErrorCard({
   repoId?: string | null;
   workflowRoute?: string;
   onRerun?: () => void;
+  rerunVariant?: "primary" | "secondary";
   rerunning?: boolean;
   compact?: boolean;
 }) {
@@ -58,7 +60,7 @@ export function StructuredErrorCard({
 
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {onRerun ? (
-              <Button size="sm" variant="primary" disabled={rerunning} onClick={onRerun}>
+              <Button size="sm" variant={rerunVariant} disabled={rerunning} onClick={onRerun}>
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${rerunning ? "animate-spin" : ""}`}
                   strokeWidth={1.5}

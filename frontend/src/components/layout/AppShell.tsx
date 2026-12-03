@@ -43,6 +43,7 @@ interface NavItem {
   icon: typeof LayoutDashboard;
   end?: boolean;
   badge?: number;
+  badgeTitle?: string;
 }
 
 interface NavGroup {
@@ -197,12 +198,6 @@ export function AppShell() {
     [readyRepos, activeRepoId],
   );
 
-  const activeRepoEndpointsCount =
-    typeof activeRepo?.detected_metadata?.endpoints_count === "number" &&
-    activeRepo.detected_metadata.endpoints_count > 0
-      ? activeRepo.detected_metadata.endpoints_count
-      : undefined;
-
   const runningWorkflowCount = useMemo(() => {
     const n = (workflows || []).filter((w) => ["queued", "running"].includes(w.status)).length;
     return n > 0 ? n : undefined;
@@ -219,12 +214,14 @@ export function AppShell() {
             label: "Repositories",
             icon: FolderGit2,
             badge: repositories?.length ? repositories.length : undefined,
+            badgeTitle: repositories?.length
+              ? `${repositories.length} connected repositor${repositories.length === 1 ? "y" : "ies"}`
+              : undefined,
           },
           {
             to: "/app/explorer",
             label: "Code Explorer",
             icon: FileCode2,
-            badge: activeRepoEndpointsCount,
           },
         ],
       },
@@ -237,6 +234,9 @@ export function AppShell() {
             label: "Workflow Studio",
             icon: Activity,
             badge: runningWorkflowCount,
+            badgeTitle: runningWorkflowCount
+              ? `${runningWorkflowCount} active pipeline run${runningWorkflowCount === 1 ? "" : "s"}`
+              : undefined,
           },
           { to: "/app/implementations", label: "Implementation", icon: FileDiff },
           { to: "/app/validations", label: "Validation", icon: FlaskConical },
@@ -252,7 +252,7 @@ export function AppShell() {
         items: [{ to: "/app/settings", label: "Settings", icon: Settings }],
       },
     ],
-    [repositories?.length, activeRepoEndpointsCount, runningWorkflowCount],
+    [repositories?.length, runningWorkflowCount],
   );
 
   const breadcrumb = useMemo(() => {
@@ -410,7 +410,11 @@ export function AppShell() {
                         <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                           <span className="truncate">{item.label}</span>
                           {item.badge !== undefined ? (
-                            <span className="rounded-[5px] border border-border bg-surface-3 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-ink-secondary">
+                            <span
+                              title={item.badgeTitle}
+                              aria-label={item.badgeTitle}
+                              className="rounded-[5px] border border-border bg-surface-3 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-ink-secondary"
+                            >
                               {item.badge}
                             </span>
                           ) : null}
@@ -733,8 +737,18 @@ export function AppShell() {
           </div>
         ) : null}
 
-        <main id="main-content" className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8">
-          <div className="mx-auto max-w-7xl">
+        <main id="main-content" className="min-w-0 flex-1 px-5 pb-10 pt-7 sm:px-8 sm:pt-8">
+          <div
+            className={`mx-auto w-full ${
+              location.pathname.startsWith("/app/explorer") ||
+              location.pathname.startsWith("/app/implementations") ||
+              location.pathname.startsWith("/app/validations") ||
+              location.pathname.startsWith("/app/benchmarks") ||
+              location.pathname.startsWith("/app/exports")
+                ? "max-w-[1680px]"
+                : "max-w-[1440px]"
+            }`}
+          >
             <Outlet />
           </div>
         </main>

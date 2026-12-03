@@ -39,7 +39,7 @@ export function ValidationSequenceSection() {
     <>
       {/* How Validation Works: Sequence Diagram */}
       <section className="border-b border-border bg-surface-1/35 py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="font-mono text-[12px] uppercase tracking-wider text-ember-text">
@@ -140,7 +140,7 @@ export function ValidationSequenceSection() {
 
       {/* Security & Isolation Concrete Controls */}
       <section className="border-b border-border bg-canvas py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-5">
               <div className="font-mono text-[12px] uppercase tracking-wider text-verified">

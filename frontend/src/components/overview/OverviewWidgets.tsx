@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   Lock,
@@ -161,7 +162,13 @@ export interface ChecklistStep {
   state: "done" | "current" | "locked";
 }
 
-export function PipelineStepper({ steps }: { steps: ChecklistStep[] }) {
+export function PipelineStepper({
+  steps,
+  ctaVariant = "primary",
+}: {
+  steps: ChecklistStep[];
+  ctaVariant?: "primary" | "secondary";
+}) {
   const doneCount = steps.filter((s) => s.state === "done").length;
   const allComplete = doneCount === steps.length;
   const [expandedWhenDone, setExpandedWhenDone] = useState(false);
@@ -256,7 +263,7 @@ export function PipelineStepper({ steps }: { steps: ChecklistStep[] }) {
             <p className="mt-0.5 text-[13px] text-ink-secondary">{currentStep.description}</p>
           </div>
           <Link to={currentStep.route} className="shrink-0">
-            <Button size="sm">
+            <Button size="sm" variant={ctaVariant}>
               <span>{currentStep.cta}</span>
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Button>
@@ -277,6 +284,30 @@ export interface ActivityEvent {
   route?: string;
 }
 
+interface ActivityGroup {
+  key: string;
+  items: ActivityEvent[];
+}
+
+function groupConsecutiveEvents(events: ActivityEvent[]): ActivityGroup[] {
+  const groups: ActivityGroup[] = [];
+  for (const item of events) {
+    const prev = groups[groups.length - 1];
+    const head = prev?.items[0];
+    const sameGroup =
+      head &&
+      head.category === item.category &&
+      head.label === item.label &&
+      head.detail === item.detail;
+    if (sameGroup && prev) {
+      prev.items.push(item);
+    } else {
+      groups.push({ key: item.id, items: [item] });
+    }
+  }
+  return groups;
+}
+
 export function LiveActivityFeed({
   events,
   nowMs,
@@ -284,6 +315,8 @@ export function LiveActivityFeed({
   events: ActivityEvent[];
   nowMs: number;
 }) {
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+
   if (events.length === 0) {
     return (
       <EmptyState
@@ -294,13 +327,18 @@ export function LiveActivityFeed({
     );
   }
 
+  const groups = groupConsecutiveEvents(events);
+
   return (
     <ol className="relative space-y-0 pl-5">
       <div
         className="absolute bottom-3 left-[7px] top-3 w-px bg-border-strong"
         aria-hidden="true"
       />
-      {events.map((item) => {
+      {groups.map((group) => {
+        const item = group.items[0];
+        const isGroup = group.items.length > 1;
+        const isOpen = Boolean(expandedGroups[group.key]);
         const dotColor =
           item.tone === "success"
             ? "bg-verified"
@@ -313,7 +351,7 @@ export function LiveActivityFeed({
                   : "bg-tungsten";
 
         return (
-          <li key={item.id} className="relative py-3 first:pt-1 last:pb-1">
+          <li key={group.key} className="relative py-3 first:pt-1 last:pb-1">
             <span
               className={`absolute -left-5 top-[18px] h-2.5 w-2.5 rounded-[3px] ring-4 ring-surface-1 ${dotColor}`}
               aria-hidden="true"
@@ -325,12 +363,53 @@ export function LiveActivityFeed({
                   <span className="truncate text-[14px] font-medium text-ink-primary">
                     {item.label}
                   </span>
+                  {isGroup ? (
+                    <Badge tone="neutral">{group.items.length} similar events</Badge>
+                  ) : null}
                 </div>
                 <p className="truncate font-mono text-[12px] text-ink-secondary">{item.detail}</p>
+                {isGroup ? (
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setExpandedGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
+                    }
+                    className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11.5px] text-ember-text hover:underline"
+                  >
+                    {isOpen ? (
+                      <ChevronDown className="h-3 w-3" strokeWidth={1.5} />
+                    ) : (
+                      <ChevronRight className="h-3 w-3" strokeWidth={1.5} />
+                    )}
+                    <span>
+                      {isOpen
+                        ? "Collapse grouped events"
+                        : `${group.items.length} similar events, view history`}
+                    </span>
+                  </button>
+                ) : null}
+                {isGroup && isOpen ? (
+                  <ul className="mt-2 space-y-1.5 border-l border-border pl-3">
+                    {group.items.map((sub) => (
+                      <li
+                        key={sub.id}
+                        className="flex items-center justify-between gap-3 font-mono text-[11.5px] text-ink-secondary"
+                      >
+                        <Timestamp value={sub.timestamp} mode="both" nowMs={nowMs} />
+                        {sub.route ? (
+                          <Link to={sub.route} className="text-ember-text hover:underline">
+                            View
+                          </Link>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
               <div className="shrink-0 text-right font-mono text-[11.5px] tabular-nums text-ink-tertiary">
                 <div>
-                  <Timestamp value={item.timestamp} mode="relative" nowMs={nowMs} />
+                  <Timestamp value={item.timestamp} mode="relative" prefix={isGroup ? "latest " : ""} nowMs={nowMs} />
                 </div>
                 {item.route ? (
                   <Link to={item.route} className="text-ember-text hover:underline">
