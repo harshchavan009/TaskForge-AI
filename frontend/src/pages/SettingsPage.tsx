@@ -4,7 +4,6 @@ import { apiFetch, humanizeApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useLiveHealth } from "../lib/health";
 import { usePreferences } from "../lib/preferences";
-import { PALETTE_OPTIONS, useTheme } from "../lib/theme";
 import { ThemeToggle } from "../components/layout/ThemeToggle";
 import type { User, UserRole } from "../types/api";
 import {
@@ -24,7 +23,6 @@ export function SettingsPage() {
   const { user } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const { palette, setPalette, resolvedTheme } = useTheme();
   const { ambientEnabled, setAmbientEnabled } = usePreferences();
   const { state: healthState, health, latencyMs } = useLiveHealth(15000);
 
@@ -109,60 +107,10 @@ export function SettingsPage() {
         <Card className="lg:col-span-6">
           <CardHeader
             title="Appearance"
-            description="Palette, theme mode, and 3D backdrop preferences saved per browser"
+            description="Theme mode and 3D backdrop preferences saved per browser"
             action={<Sliders className="h-4 w-4 text-ember-text" strokeWidth={1.5} />}
           />
           <div className="space-y-4 p-5">
-            <div className="rounded-[8px] border border-border bg-surface-2 p-4">
-              <div className="mb-3">
-                <div className="text-[14px] font-medium text-ink-primary">Palette</div>
-                <p className="mt-0.5 text-[13px] text-ink-secondary">
-                  Select a workspace color palette across Dark and Light modes
-                </p>
-              </div>
-              <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Color palette">
-                {PALETTE_OPTIONS.map((opt) => {
-                  const active = palette === opt.id;
-                  const swatches = resolvedTheme === "dark" ? opt.darkSwatch : opt.lightSwatch;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => {
-                        setPalette(opt.id);
-                        toast.success("Palette updated", opt.label);
-                      }}
-                      className={`flex items-center justify-between gap-3 rounded-[8px] border px-3.5 py-2.5 text-left transition-colors ${
-                        active
-                          ? "border-ember bg-surface-3 shadow-card-active"
-                          : "border-border bg-surface-1 hover:border-border-strong hover:bg-surface-2"
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[13.5px] font-semibold text-ink-primary">
-                          {opt.label}
-                        </div>
-                        <div className="truncate text-[12px] text-ink-secondary">
-                          {opt.description}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1" aria-hidden="true">
-                        {swatches.map((hex) => (
-                          <span
-                            key={hex}
-                            className="h-4 w-4 rounded-[4px] border border-border-strong"
-                            style={{ backgroundColor: hex }}
-                          />
-                        ))}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-border bg-surface-2 p-4">
               <div>
                 <div className="text-[14px] font-medium text-ink-primary">Color Theme</div>

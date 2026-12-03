@@ -17,7 +17,7 @@ export function Button({
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary:
-      "bg-ember text-ember-fg hover:bg-ember-hover active:bg-ember-pressed border border-transparent shadow-card",
+      "bg-btn text-btn-fg hover:bg-btn-hover active:bg-btn-pressed border border-btn-ring shadow-btn-primary",
     secondary:
       "bg-surface-2 text-ink-primary border border-border-strong hover:bg-surface-3 shadow-card",
     danger:

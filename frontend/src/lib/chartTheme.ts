@@ -28,7 +28,7 @@ function readToken(style: CSSStyleDeclaration | null, name: string, fallback: st
  * Recharts bars, sparklines, status bars, and badges match the chosen palette and theme.
  */
 export function useChartPalette(): ForgeChartPalette {
-  const { resolvedTheme, palette } = useTheme();
+  const { resolvedTheme } = useTheme();
 
   return useMemo(() => {
     const style =
@@ -56,5 +56,5 @@ export function useChartPalette(): ForgeChartPalette {
       tooltipBorder: readToken(style, "--border-strong", "rgba(170,190,230,0.22)"),
       tooltipText: readToken(style, "--text-primary", "#EAF0FA"),
     };
-  }, [resolvedTheme, palette]);
+  }, [resolvedTheme]);
 }

@@ -43,6 +43,13 @@ export default {
           fg: "var(--accent-ember-fg)",
           soft: "var(--accent-ember-soft)",
         },
+        btn: {
+          DEFAULT: "var(--btn-primary-bg)",
+          hover: "var(--btn-primary-hover)",
+          pressed: "var(--btn-primary-pressed)",
+          fg: "var(--btn-primary-fg)",
+          ring: "var(--btn-primary-border)",
+        },
         brass: {
           DEFAULT: "var(--accent-brass)",
           soft: "var(--accent-brass-soft)",
@@ -82,6 +89,7 @@ export default {
       boxShadow: {
         card: "inset 0 1px 0 0 var(--highlight-top), var(--shadow-panel)",
         "card-active": "inset 0 1px 0 0 var(--highlight-top), var(--shadow-active)",
+        "btn-primary": "var(--btn-primary-shadow)",
       },
       transitionTimingFunction: {
         forge: "var(--ease-forge)",
