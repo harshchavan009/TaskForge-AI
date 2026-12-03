@@ -2,8 +2,11 @@ import { useTheme } from "./theme";
 
 export interface ForgeChartPalette {
   ember: string;
+  brass: string;
   verified: string;
   tungsten: string;
+  rust: string;
+  sand: string;
   gridStroke: string;
   axisStroke: string;
   tooltipBg: string;
@@ -12,31 +15,37 @@ export interface ForgeChartPalette {
 }
 
 /**
- * Returns theme-aware Recharts colors matching Foundry (dark) and Stone and Ink (light)
- * with zero white backgrounds.
+ * Color-blind-safe V3 data visualization palette aligned with Foundry Deep (dark)
+ * and Ivory and Bronze (light). Zero white backgrounds.
  */
 export function useChartPalette(): ForgeChartPalette {
   const { resolvedTheme } = useTheme();
   if (resolvedTheme === "light") {
     return {
-      ember: "#B05212",
-      verified: "#1B6E59",
-      tungsten: "#3D5066",
-      gridStroke: "rgba(30, 26, 20, 0.12)",
-      axisStroke: "#5A554B",
-      tooltipBg: "#F6F3EC",
-      tooltipBorder: "rgba(30, 26, 20, 0.24)",
-      tooltipText: "#1C1A16",
+      ember: "#A8470F",
+      brass: "#735613",
+      verified: "#1D6B50",
+      tungsten: "#2E5062",
+      rust: "#963E26",
+      sand: "#9C8359",
+      gridStroke: "rgba(58, 42, 22, 0.14)",
+      axisStroke: "#4F4638",
+      tooltipBg: "#FAF6EC",
+      tooltipBorder: "rgba(58, 42, 22, 0.26)",
+      tooltipText: "#1B1610",
     };
   }
   return {
-    ember: "#E8863A",
-    verified: "#4FB89A",
-    tungsten: "#8FA3B8",
-    gridStroke: "rgba(236, 228, 214, 0.08)",
-    axisStroke: "#A39E93",
-    tooltipBg: "#181D22",
-    tooltipBorder: "rgba(236, 228, 214, 0.16)",
-    tooltipText: "#ECE6DA",
+    ember: "#F08A3C",
+    brass: "#D9B26A",
+    verified: "#5CC7A5",
+    tungsten: "#9FB4C7",
+    rust: "#C86D51",
+    sand: "#D8C7A8",
+    gridStroke: "rgba(240, 226, 200, 0.09)",
+    axisStroke: "#B3AA99",
+    tooltipBg: "#181D23",
+    tooltipBorder: "rgba(240, 226, 200, 0.18)",
+    tooltipText: "#F1E9DA",
   };
 }

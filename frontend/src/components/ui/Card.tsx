@@ -13,11 +13,11 @@ export function Card({
 }) {
   const rClass = radius === "card" ? "rounded-[8px]" : "rounded-[12px]";
   const stateClasses = active
-    ? "border-ember/45 shadow-card-active"
-    : "border-border shadow-card focus-within:border-ember/40 focus-within:shadow-card-active";
+    ? "border-ember/50 shadow-card-active"
+    : "border-border shadow-card focus-within:border-ember/45 focus-within:shadow-card-active";
   return (
     <div
-      className={`${rClass} border bg-surface-1/78 backdrop-blur-[20px] transition-[border-color,box-shadow] duration-150 ${stateClasses} ${className}`}
+      className={`forge-glass-panel ${rClass} border transition-[border-color,box-shadow] duration-150 ${stateClasses} ${className}`}
     >
       {children}
     </div>
@@ -34,9 +34,9 @@ export function CardHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-5 py-3.5">
+    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-5 py-4">
       <div>
-        <h2 className="text-[15px] font-semibold leading-6 tracking-[-0.01em] text-ink-primary">
+        <h2 className="text-[18px] font-semibold leading-[26px] tracking-[-0.015em] text-ink-primary">
           {title}
         </h2>
         {description ? (

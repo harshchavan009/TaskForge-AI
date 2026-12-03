@@ -66,3 +66,23 @@ Below are backend API additions observed during OpenAPI inspection (`GET /openap
   }
 ]
 ```
+
+---
+
+## 4. Read-Only LLM Provider Configuration Status (`GET /api/v1/providers` or inside `/api/v1/health`)
+
+### Why Needed
+- Currently the OpenAPI contract exposes no endpoint indicating whether server-side `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` environment variables are configured.
+- In Workflow Studio, Implementation, Benchmarks, and Settings, users should see a read-only green/gray configuration indicator per provider (never pasting keys in UI), with unconfigured LLM providers disabled automatically cleanly.
+
+### Requested Response Schema (`GET /api/v1/providers`)
+```json
+{
+  "default_provider": "openai",
+  "providers": [
+    { "name": "openai", "configured": false },
+    { "name": "anthropic", "configured": false },
+    { "name": "gemini", "configured": false }
+  ]
+}
+```

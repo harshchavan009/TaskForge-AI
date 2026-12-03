@@ -8,15 +8,16 @@ import {
   XCircle,
 } from "lucide-react";
 
-export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info" | "ember";
+export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info" | "ember" | "brass";
 
 const TONE_MAP: Record<BadgeTone, string> = {
   neutral: "bg-surface-2 text-ink-secondary border-border-strong",
-  success: "bg-verified-soft text-verified border-verified/30",
-  warning: "bg-warning-soft text-warning border-warning/30",
-  danger: "bg-danger-soft text-danger border-danger/30",
-  info: "bg-tungsten-soft text-tungsten border-tungsten/30",
-  ember: "bg-ember-soft text-ember-text border-ember/30",
+  success: "bg-verified-soft text-verified border-verified/35",
+  warning: "bg-warning-soft text-warning border-warning/35",
+  danger: "bg-danger-soft text-danger border-danger/35",
+  info: "bg-tungsten-soft text-tungsten border-tungsten/35",
+  ember: "bg-ember-soft text-ember-text border-ember/35",
+  brass: "bg-brass-soft text-brass border-brass/35",
 };
 
 export function statusTone(status: string): BadgeTone {

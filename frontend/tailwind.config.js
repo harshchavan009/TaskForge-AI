@@ -9,13 +9,13 @@ export default {
         mono: ['"Geist Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       fontSize: {
-        display: ["4rem", { lineHeight: "4.25rem", letterSpacing: "-0.02em", fontWeight: "600" }],
-        h1: ["2.5rem", { lineHeight: "2.75rem", letterSpacing: "-0.02em", fontWeight: "600" }],
-        h2: ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.02em", fontWeight: "600" }],
-        h3: ["1.25rem", { lineHeight: "1.75rem", letterSpacing: "-0.015em", fontWeight: "600" }],
+        display: ["3.5rem", { lineHeight: "3.85rem", letterSpacing: "-0.02em", fontWeight: "600" }],
+        h1: ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.02em", fontWeight: "600" }],
+        h2: ["1.125rem", { lineHeight: "1.625rem", letterSpacing: "-0.015em", fontWeight: "600" }],
+        h3: ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }],
         body: ["0.9375rem", { lineHeight: "1.5rem" }],
         small: ["0.8125rem", { lineHeight: "1.25rem" }],
-        mono: ["0.78125rem", { lineHeight: "1.25rem" }],
+        mono: ["0.8125rem", { lineHeight: "1.25rem" }],
       },
       colors: {
         canvas: "rgb(var(--bg-base-rgb) / <alpha-value>)",
@@ -42,6 +42,10 @@ export default {
           text: "var(--accent-ember-text)",
           fg: "var(--accent-ember-fg)",
           soft: "var(--accent-ember-soft)",
+        },
+        brass: {
+          DEFAULT: "var(--accent-brass)",
+          soft: "var(--accent-brass-soft)",
         },
         verified: {
           DEFAULT: "var(--accent-verified)",
@@ -71,11 +75,12 @@ export default {
         74: "0.74",
         76: "0.76",
         78: "0.78",
+        82: "0.82",
+        86: "0.86",
       },
       boxShadow: {
-        card: "inset 0 1px 0 0 var(--highlight-top)",
-        "card-active":
-          "inset 0 1px 0 0 var(--highlight-top), 0 0 0 1px rgba(232, 134, 58, 0.22), 0 12px 32px -12px rgba(232, 134, 58, 0.16)",
+        card: "inset 0 1px 0 0 var(--highlight-top), var(--shadow-panel)",
+        "card-active": "inset 0 1px 0 0 var(--highlight-top), var(--shadow-active)",
       },
       transitionTimingFunction: {
         forge: "var(--ease-forge)",
