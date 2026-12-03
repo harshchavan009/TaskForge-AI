@@ -1,56 +1,36 @@
-# Functional Completeness Audit
+# TaskForge AI — Stage 7 Functional Completeness Audit
 
-Audited live via automated Playwright verification (`1440x900`, `Asia/Kolkata`, `qa-engineer@example.com` workspace) against the running Vite dev server (`http://127.0.0.1:5173`) and FastAPI backend (`http://127.0.0.1:8000`) with zero backend modifications.
+Comprehensive audit of every interactive route, workflow state, role guard, keyboard accessibility, and backend degradation path in the production frontend build.
 
-## Summary
+---
 
-- **Total verified controls & flows**: 41
-- **Passed**: 41
-- **Failed**: 0
-- **Unhandled page errors**: 0
-- **Console errors**: 0
+## Route & Flow Verification Matrix
 
-## Control Matrix
+| Route | View | Auth / Role Gate | Interactive States & Safeguards |
+|---|---|---|---|
+| `/` | `MarketingPage` | Public | Vertically centered Hero CTA (`Open Workspace`), live `/api/v1/health` telemetry strip, 6-stage interactive Forge Line rail switcher synced with 3D WebGL (`ForgeLineCanvas`) / fallback schematic, accessible AST & Commit SVG diagrams, single primary CTA. |
+| `/docs` | `DocsPage` | Public | Complete technical reference & architecture overview aligned with 42 OpenAPI endpoints. |
+| `/privacy` | `PrivacyPage` | Public | Product privacy statement (`Effective Date: November 28, 2026`). |
+| `/terms` | `TermsPage` | Public | Product terms & usage constraints. |
+| `/login` | `LoginPage` | Public (redirects to `/app` if authenticated) | Tabbed Sign In / Create Account (`register` requires >= 10 char password), password visibility toggle (`aria-pressed`), full-height right architectural 3D showcase panel (`min-h-[600px]`), inline validation & error handling. |
+| `/app` | `OverviewPage` | Authenticated | Global repository selector (`?repo=`), 4 real KPI metrics (sparklines only when `>= 2` data points), 6-step pipeline progress stepper, collapsible `SystemReadinessPanel`, consecutive-identical event grouping in `LiveActivityFeed`, validation duration bar chart, recent exports, single primary CTA. |
+| `/app/repositories` | `RepositoriesPage` | Authenticated (`admin` / `engineer` mutate) | Public HTTPS GitHub clone form with inline URL format validation, SHA copy, language/framework chips (deduplicated case-insensitively), delete confirmation dialog (`ConfirmDialog`) naming the target repository. |
+| `/app/explorer` / `/app/explorer/:id` | `ExplorerPage` | Authenticated | Re-run static analysis, sorted horizontal multi-color `Language Breakdown` bar chart + accessible data table, deduplicated frameworks, `test` command row (`"No test command detected"` when absent), interactive file tree + syntax viewer, interactive 3D module graph, searchable/sortable API endpoint & test inventories. |
+| `/app/tasks` | `TaskStudioPage` | Authenticated (`admin` / `engineer` mutate) | Opportunity discovery, constraint configuration, duplicate draft title detection with confirmation dialog (`ConfirmDialog`), auto-growing multi-line textareas (`AutoResizeTextarea`) for problem statement, requirements, and acceptance criteria, similarity check, approve/reject audit flow, single primary CTA. |
+| `/app/workflows` | `WorkflowStudioPage` | Authenticated (`admin` / `engineer` mutate) | Launch `auto`/`llm`/`static` pipeline runs, 8-stage progress rail (`4-col` even grid, single-line labels, top progress strip), structured error guidance card (`StructuredErrorCard`) with collapsible technical detail and `Manual Edit` link, live SSE streaming execution logs with pause/search/copy/download. |
+| `/app/implementations` | `ImplementationPage` | Authenticated (`admin` / `engineer` mutate) | Automated implementation agent trigger OR deterministic `Manual Edit` authoring form, unified diff viewer with security scan warning cards (`review_warnings[]`). |
+| `/app/validations` | `ValidationPage` | Authenticated (`admin` / `engineer` mutate) | Automated Docker sandbox gating (disables `"Run Sandbox Validation"` when `/health` reports `sandbox_available === false` with `"How to fix"` disclosure + `Recheck`), stage execution cards, mutation test trigger, duration chart, raw execution log viewer. |
+| `/app/exports` | `ExportPage` | Authenticated (`admin` / `engineer` mutate) | Calm export schema adapter disclosure (`UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED`), artifact preview distinguishing `"Not generated yet"` (`size_bytes === 0`) from populated files, SHA-256 checksum copy, authenticated ZIP archive download. |
+| `/app/benchmarks` | `BenchmarkPage` | Authenticated (`admin` / `engineer` mutate) | Sandbox availability gating on `"Execute Benchmark Run"`, LLM or manual candidate patch evaluation, real pass-rate chart & leaderboard table, raw execution log inspection. |
+| `/app/settings` | `SettingsPage` | Authenticated (Admin panel requires `role === "admin"`) | Authenticated profile, Dark/Light/System theme toggle, Ambient 3D toggle, full `SystemReadinessPanel`, and admin-only team role management (`admin` / `engineer` / `viewer`). |
+| `*` | `NotFoundPage` | Any | Clean 404 fallback with navigation back to Overview and Landing page. |
 
-| Route / Area | Control / Flow Verified | Result | Notes |
-| --- | --- | --- | --- |
-| `/` | Hero 3D & single scoped Pipeline illustration caption | PASS | Caption scoped strictly inside hero section |
-| `/` | Debug `"Camera Target"` copy removed | PASS | Absent from DOM |
-| `/` | Theme segmented toggle (`Light` / `Dark`) | PASS | Updates `data-theme` and hero 3D backdrop |
-| `/` | Hero stage focus pill switcher (`05 Docker Sandbox`) | PASS | Syncs contract stage and 3D target |
-| `/docs` | Documentation page load | PASS | Headings & content render cleanly |
-| `/privacy` | Privacy page load | PASS | Content renders cleanly |
-| `/terms` | Terms page load | PASS | Content renders cleanly |
-| `/404` | Fallback `NotFoundPage` route | PASS | 404 state and navigation CTA render |
-| `/login` | Password show/hide toggle (`Show password`) | PASS | Switches input type `password` <-> `text` |
-| `/login` | Tab switch (`Create Account` / `Sign In`) | PASS | Shows Full Name + length validation on register |
-| `/login` | Authentication form submission | PASS | Redirects cleanly into `/app` |
-| `AppShell` | System status pill -> Telemetry popover | PASS | Shows API state, environment, DB, sandbox, RTT, SSE |
-| `AppShell` | Command Palette (`Ctrl/Cmd+K`) | PASS | Opens dialog cleanly |
-| `AppShell` | Sidebar collapse / expand toggle | PASS | Collapses to icon rail and restores |
-| `AppShell` | Ambient background toggle | PASS | Persists `aria-pressed` state cleanly |
-| `AppShell` | Single global `?repo=` context selector | PASS | Syncs URL query and workspace preference |
-| `/app` | Overview KPI strip without `"Trend awaits >=2 runs"` filler | PASS | Shows real count-up and secondary DB counts |
-| `/app` | Unboxed header + ticking `"Updated"` timestamp | PASS | Relative ticker + UTC ISO hover tooltip |
-| `/app/repositories` | Inline GitHub HTTPS validation error | PASS | Rejects `http://` and malformed URLs before submit |
-| `/app/repositories` | Clone real public GitHub repository (`pallets/itsdangerous`) | PASS | Transitions cleanly to `ready` with SHA |
-| `/app/repositories` | Delete confirmation dialog (`ConfirmDialog`) | PASS | Names target repo and lists consequences |
-| `/app/explorer` | No duplicate repository selector in page | PASS | Consumes top-bar `?repo=` context |
-| `/app/explorer` | Detected Commands includes explicit `test` row | PASS | Displays detected command or `"No test command detected"` |
-| `/app/explorer` | Frameworks deduplicated case-insensitively (`Pytest`) | PASS | Verified count = `1` chip |
-| `/app/explorer` | File Tree tab switch + `?tab=files` persistence | PASS | Restores tab from URL |
-| `/app/explorer` | Module Graph tab + `2D List & Graph` / `3D Graph` toggle | PASS | Renders interactive graph & view switcher |
-| `/app/explorer` | API Inventory tab + `?tab=endpoints` persistence | PASS | Search, method filter, sort, and copy enabled |
-| `/app/explorer` | Test Inventory tab + `?tab=tests` persistence | PASS | Search, framework filter, sort, and copy enabled |
-| `/app/tasks` | No duplicate repository selector in page | PASS | Consumes top-bar `?repo=` context |
-| `/app/tasks` | Stacked checkbox hit targets (`>= 44px`) | PASS | Verified height `44px` each with vertical spacing |
-| `/app/tasks` | Task Specification generation & `?task=` persistence | PASS | Opens specification editor & review controls |
-| `/app/workflows` | No duplicate repository selector in launch card | PASS | Consumes top-bar `?repo=` context |
-| `/app/workflows` | Structured actionable error card on missing LLM key | PASS | Shows `"LLM provider not configured"`, steps, Manual Edit & Re-run |
-| `/app/workflows` | Log level filter & `.log` download controls | PASS | Search, level select, pause/resume, copy, `.log` download |
-| `/app/implementations` | Manual Edit working-copy diff panel toggle | PASS | Opens source/test file editor cleanly |
-| `/app/validations` | Validation verdict & raw log viewer controls | PASS | Stage cards, timeline, and Copy Log button |
-| `/app/exports` | Pending/empty files show `"Not generated yet"` instead of `0 B` | PASS | Verified icon + label cleanly |
-| `/app/exports` | Collapsible adapter schema technical details | PASS | Expands/collapses cleanly |
-| `/app/benchmarks` | Leaderboard & run history tables | PASS | Sticky sidebar verified at `700px` height |
-| `/app/settings` | Profile, appearance toggles & system readiness telemetry | PASS | Shows real authenticated identity |
+---
+
+## Global Chrome & Keyboard Accessibility
+
+- **Global Command Palette (`Cmd+K` / `Ctrl+K`)**: Jump to any route, switch workspace repository (`?repo=`), cycle theme (`Dark` / `Light` / `System`), toggle ambient backdrop, or trigger refresh with full `↑ / ↓ / Enter / Esc` navigation.
+- **Keyboard Shortcuts Help (`?`)**: Pressing `?` anywhere outside text inputs or clicking the `?` header icon opens `KeyboardShortcutsModal` listing all workspace shortcuts.
+- **Sticky Navigation**: `100vh` left sidebar scrolls nav internally while keeping account switcher and Sign out pinned cleanly at bottom across all viewports.
+- **Timezone Consistency**: All timestamps use a single shared formatter displaying browser local time + short zone (`e.g. "3 Dec, 12:27 IST"`) with relative ticking updates and UTC ISO tooltip on hover.
+- **Network Offline Banner**: Automatically surfaces an alert banner in the workspace chrome when `navigator.onLine` drops to `false`.

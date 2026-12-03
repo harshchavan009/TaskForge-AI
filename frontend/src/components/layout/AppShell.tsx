@@ -10,6 +10,7 @@ import {
   FileDiff,
   FlaskConical,
   FolderGit2,
+  HelpCircle,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -35,6 +36,7 @@ import { shortSha } from "../../lib/utils";
 import { Badge, Button, Select, Timestamp } from "../ui";
 import { AmbientBackground } from "../three/AmbientBackground";
 import { CommandPalette } from "./CommandPalette";
+import { KeyboardShortcutsModal } from "./KeyboardShortcutsModal";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface NavItem {
@@ -98,6 +100,7 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(() =>
     typeof navigator !== "undefined" ? !navigator.onLine : false,
   );
@@ -127,6 +130,22 @@ export function AppShell() {
         setMobileOpen(false);
         setStatusOpen(false);
         setUserMenuOpen(false);
+        setShortcutsOpen(false);
+        return;
+      }
+      if (e.key === "?" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        if (
+          tag === "input" ||
+          tag === "textarea" ||
+          tag === "select" ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
       }
     };
     const onClickOutside = (e: MouseEvent) => {
@@ -716,6 +735,16 @@ export function AppShell() {
 
             <ThemeToggle compact />
 
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Keyboard shortcuts (?)"
+              title="Keyboard shortcuts (?)"
+              className="hidden h-8 w-8 items-center justify-center rounded-[8px] border border-border bg-surface-2 text-ink-secondary transition-colors hover:bg-surface-3 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60 sm:inline-flex"
+            >
+              <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </button>
+
             <Link
               to="/docs"
               aria-label="Documentation"
@@ -753,6 +782,10 @@ export function AppShell() {
           </div>
         </main>
       </div>
+      <KeyboardShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+      />
     </div>
   );
 }
