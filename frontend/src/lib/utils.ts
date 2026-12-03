@@ -12,6 +12,23 @@ export function shortSha(sha: string | null | undefined): string {
 }
 
 /**
+ * Deduplicates string tags case-insensitively while preserving order.
+ */
+export function dedupeStringsCaseInsensitive(items: Array<string | null | undefined>): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    const trimmed = (item || "").trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+/**
  * Normalizes ISO timestamps returned by FastAPI/SQLite: if timezone designator
  * is missing, assumes UTC by appending "Z" before converting to local Date.
  */

@@ -7,12 +7,14 @@ export function Checkbox({
   label,
   disabled = false,
   id,
+  className = "",
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label?: React.ReactNode;
   disabled?: boolean;
   id?: string;
+  className?: string;
 }) {
   const toggle = () => {
     if (!disabled) onChange(!checked);
@@ -23,7 +25,7 @@ export function Checkbox({
       htmlFor={id}
       className={`inline-flex min-h-[44px] items-center gap-3 py-2 text-[14px] leading-5 text-ink-primary ${
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
-      }`}
+      } ${className}`}
     >
       <button
         id={id}

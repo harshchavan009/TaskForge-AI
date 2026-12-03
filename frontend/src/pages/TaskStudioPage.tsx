@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
@@ -25,9 +26,11 @@ import {
   Card,
   CardHeader,
   Checkbox,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Input,
+  PageHeader,
   Select,
   Skeleton,
   StatusChip,
@@ -42,14 +45,25 @@ import { usePreferences } from "../lib/preferences";
 export function TaskStudioPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
-  const { activeRepoId, setActiveRepoId } = usePreferences();
+  const { activeRepoId } = usePreferences();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
-  const [selectedRepoId, setSelectedRepoId] = useState("");
   const [selectedOppId, setSelectedOppId] = useState<string | null>(null);
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [studioError, setStudioError] = useState<string | null>(null);
+  const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
+
+  const selectedTaskId = searchParams.get("task");
+  const setSelectedTaskId = (taskId: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (taskId) {
+      next.set("task", taskId);
+    } else {
+      next.delete("task");
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   // Generation constraints
   const [customTitle, setCustomTitle] = useState("");
@@ -83,18 +97,13 @@ export function TaskStudioPage() {
     [repositories],
   );
 
-  useEffect(() => {
-    if (readyRepos.length === 0) return;
-    if (activeRepoId && readyRepos.some((r) => r.id === activeRepoId)) {
-      if (selectedRepoId !== activeRepoId) {
-        setSelectedRepoId(activeRepoId);
-      }
-      return;
-    }
-    if (!selectedRepoId) {
-      setSelectedRepoId(readyRepos[0].id);
-    }
-  }, [readyRepos, selectedRepoId, activeRepoId]);
+  const urlRepoParam = searchParams.get("repo") || "";
+  const selectedRepoId =
+    (urlRepoParam && readyRepos.some((r) => r.id === urlRepoParam) ? urlRepoParam : "") ||
+    (activeRepoId && readyRepos.some((r) => r.id === activeRepoId) ? activeRepoId : "") ||
+    readyRepos[0]?.id ||
+    "";
+  const selectedRepo = readyRepos.find((r) => r.id === selectedRepoId) || null;
 
   const {
     data: opportunities,
@@ -230,6 +239,7 @@ export function TaskStudioPage() {
           ? "Ready for reference implementation."
           : "Marked rejected in audit log.",
       );
+      setConfirmRejectOpen(false);
     },
     onError: (err) => {
       const msg = humanizeApiError(err, "Failed to submit review");
@@ -255,12 +265,6 @@ export function TaskStudioPage() {
     },
   });
 
-  const repoOptions = readyRepos.map((r) => ({
-    value: r.id,
-    label: `${r.owner_name}/${r.repo_name}`,
-    hint: shortSha(r.resolved_commit_sha),
-  }));
-
   const difficultyOptions = [
     { value: "easy", label: "easy" },
     { value: "medium", label: "medium" },
@@ -269,35 +273,15 @@ export function TaskStudioPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-            Task Generation Studio
-          </h1>
-          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-            Discover codebase opportunities, configure task constraints, review specifications, and
-            verify uniqueness.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-64">
-            <Select
-              aria-label="Select repository"
-              value={selectedRepoId}
-              onChange={(val) => {
-                setSelectedRepoId(val);
-                setActiveRepoId(val);
-                setSelectedOppId(null);
-                setSelectedTaskId(null);
-              }}
-              options={repoOptions}
-              disabled={reposLoading || readyRepos.length === 0}
-              placeholder="No ready repositories"
-            />
-          </div>
-
-          {canMutate && selectedRepoId ? (
+      <PageHeader
+        title="Task Studio"
+        description={
+          selectedRepo
+            ? `Ground feature opportunities and specifications on ${selectedRepo.owner_name}/${selectedRepo.repo_name} (${shortSha(selectedRepo.resolved_commit_sha)}).`
+            : "Discover codebase opportunities, configure task constraints, review specifications, and verify uniqueness."
+        }
+        actions={
+          canMutate && selectedRepoId ? (
             <Button
               variant="secondary"
               onClick={() => discoverMutation.mutate()}
@@ -306,9 +290,9 @@ export function TaskStudioPage() {
               <Sparkles className="h-4 w-4 text-ember-text" strokeWidth={1.5} />
               <span>{discoverMutation.isPending ? "Discovering..." : "Discover Opportunities"}</span>
             </Button>
-          ) : null}
-        </div>
-      </Card>
+          ) : null
+        }
+      />
 
       {studioError ? (
         <div
@@ -464,13 +448,15 @@ export function TaskStudioPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 pt-1">
+                  <div className="flex flex-col gap-1.5 pt-1">
                     <Checkbox
+                      className="flex w-full"
                       checked={requireRegressionTests}
                       onChange={setRequireRegressionTests}
                       label="Require regression tests"
                     />
                     <Checkbox
+                      className="flex w-full"
                       checked={preservePublicApi}
                       onChange={setPreservePublicApi}
                       label="Preserve existing public API contracts"
@@ -759,7 +745,7 @@ export function TaskStudioPage() {
                             <Button
                               variant="danger"
                               size="sm"
-                              onClick={() => reviewMutation.mutate("reject")}
+                              onClick={() => setConfirmRejectOpen(true)}
                               disabled={reviewMutation.isPending}
                             >
                               <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -784,6 +770,17 @@ export function TaskStudioPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmRejectOpen}
+        title={selectedTask ? `Reject "${selectedTask.title}"?` : "Reject task?"}
+        description="Rejecting records an audit review entry and prevents this task from proceeding to validation unless re-approved."
+        confirmLabel="Reject task"
+        danger
+        busy={reviewMutation.isPending}
+        onConfirm={() => reviewMutation.mutate("reject")}
+        onCancel={() => setConfirmRejectOpen(false)}
+      />
     </div>
   );
 }

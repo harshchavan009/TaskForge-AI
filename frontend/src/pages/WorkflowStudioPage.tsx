@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import {
   Activity,
   AlertCircle,
@@ -9,6 +10,8 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Download,
+  FolderGit2,
   Pause,
   Play,
   RotateCcw,
@@ -32,12 +35,14 @@ import {
   Checkbox,
   EmptyState,
   ErrorState,
+  PageHeader,
   Select,
   Skeleton,
   StatusChip,
   Timestamp,
   useToast,
 } from "../components/ui";
+import { StructuredErrorCard } from "../components/workflow/StructuredErrorCard";
 import { formatUtcIso, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
@@ -57,21 +62,33 @@ function canonicalStageLabel(status: string): string {
 export function WorkflowStudioPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
-  const { activeRepoId, setActiveRepoId } = usePreferences();
+  const { activeRepoId } = usePreferences();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
-  const [selectedRepoId, setSelectedRepoId] = useState("");
   const [mode, setMode] = useState<"auto" | "llm" | "static">("auto");
   const [provider, setProvider] = useState<"openai" | "anthropic" | "gemini">("openai");
   const [runMutationTesting, setRunMutationTesting] = useState(false);
   const [autoExport, setAutoExport] = useState(true);
-  const [selectedWorkflowId, setSelectedWorkflowId] = useState<string | null>(null);
+
+  const selectedWorkflowId = searchParams.get("wf");
+  const setSelectedWorkflowId = (wfId: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (wfId) {
+      next.set("wf", wfId);
+    } else {
+      next.delete("wf");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   const [liveStages, setLiveStages] = useState<WorkflowStageState[] | null>(null);
   const [liveLogs, setLiveLogs] = useState<WorkflowLogEntry[] | null>(null);
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [logsExpanded, setLogsExpanded] = useState(true);
   const [logSearch, setLogSearch] = useState("");
+  const [logLevel, setLogLevel] = useState<"ALL" | "info" | "warning" | "error">("ALL");
   const [scrollPaused, setScrollPaused] = useState(false);
   const [copiedLogs, setCopiedLogs] = useState(false);
   const [wfError, setWfError] = useState<string | null>(null);
@@ -87,18 +104,13 @@ export function WorkflowStudioPage() {
     [repositories],
   );
 
-  useEffect(() => {
-    if (readyRepos.length === 0) return;
-    if (activeRepoId && readyRepos.some((r) => r.id === activeRepoId)) {
-      if (selectedRepoId !== activeRepoId) {
-        setSelectedRepoId(activeRepoId);
-      }
-      return;
-    }
-    if (!selectedRepoId) {
-      setSelectedRepoId(readyRepos[0].id);
-    }
-  }, [readyRepos, selectedRepoId, activeRepoId]);
+  const urlRepoParam = searchParams.get("repo") || "";
+  const selectedRepoId =
+    (urlRepoParam && readyRepos.some((r) => r.id === urlRepoParam) ? urlRepoParam : "") ||
+    (activeRepoId && readyRepos.some((r) => r.id === activeRepoId) ? activeRepoId : "") ||
+    readyRepos[0]?.id ||
+    "";
+  const selectedRepo = readyRepos.find((r) => r.id === selectedRepoId) || null;
 
   const workflowsInterval = useVisibleRefetchInterval(6000);
 
@@ -246,14 +258,31 @@ export function WorkflowStudioPage() {
 
   const filteredLogs = useMemo(() => {
     const q = logSearch.trim().toLowerCase();
-    if (!q) return displayedLogs;
-    return displayedLogs.filter(
-      (entry) =>
+    return displayedLogs.filter((entry) => {
+      if (logLevel !== "ALL" && entry.level.toLowerCase() !== logLevel) return false;
+      if (!q) return true;
+      return (
         entry.message.toLowerCase().includes(q) ||
         entry.stage.toLowerCase().includes(q) ||
-        entry.level.toLowerCase().includes(q),
-    );
-  }, [displayedLogs, logSearch]);
+        entry.level.toLowerCase().includes(q)
+      );
+    });
+  }, [displayedLogs, logSearch, logLevel]);
+
+  const handleDownloadLogs = () => {
+    const lines = filteredLogs
+      .map((entry) => `[${formatUtcIso(entry.ts)}] [${entry.stage}] [${entry.level}] ${entry.message}`)
+      .join("\n");
+    const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `workflow-${activeWorkflow ? activeWorkflow.id.slice(0, 8) : "run"}.log`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     if (logsExpanded && !scrollPaused && logViewportRef.current) {
@@ -278,12 +307,6 @@ export function WorkflowStudioPage() {
     }
   };
 
-  const repoOptions = readyRepos.map((r) => ({
-    value: r.id,
-    label: `${r.owner_name}/${r.repo_name}`,
-    hint: shortSha(r.resolved_commit_sha),
-  }));
-
   const modeOptions = [
     { value: "auto", label: "auto" },
     { value: "llm", label: "llm" },
@@ -291,47 +314,58 @@ export function WorkflowStudioPage() {
   ];
 
   const providerOptions = [
-    { value: "openai", label: "openai" },
-    { value: "anthropic", label: "anthropic" },
-    { value: "gemini", label: "gemini" },
+    { value: "openai", label: "openai (server .env)" },
+    { value: "anthropic", label: "anthropic (server .env)" },
+    { value: "gemini", label: "gemini (server .env)" },
   ];
+
+  const logLevelOptions = [
+    { value: "ALL", label: "All levels" },
+    { value: "info", label: "Info" },
+    { value: "warning", label: "Warning" },
+    { value: "error", label: "Error" },
+  ];
+
+  const activeFailedStage = displayedStages.find((s) => s.status === "failed");
+  const activeFailureError =
+    activeWorkflow?.error_message || activeFailedStage?.error || null;
 
   return (
     <div className="space-y-6">
-      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-            Agent Workflow Studio
-          </h1>
-          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-            Stateful LangGraph pipeline execution with bounded retries, real token tracking, and
-            live Server-Sent Events log streaming.
-          </p>
-        </div>
-      </Card>
+      <PageHeader
+        title="Workflow Studio"
+        description="Stateful LangGraph pipeline execution with bounded retries, token tracking, and live Server-Sent Events log streaming."
+      />
 
       {canMutate ? (
         <Card>
           <CardHeader
             title="Launch Pipeline Run"
-            description="Executes analysis, planning, generation, implementation, tests, review, validation, and export"
+            description="Executes analysis, planning, generation, implementation, tests, review, validation, and export on the selected repository context"
           />
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-5">
             <div className="md:col-span-2">
               <span className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
-                Repository
+                Active Repository
               </span>
-              <Select
-                aria-label="Repository"
-                value={selectedRepoId}
-                onChange={(val) => {
-                  setSelectedRepoId(val);
-                  setActiveRepoId(val);
-                }}
-                options={repoOptions}
-                disabled={readyRepos.length === 0}
-                placeholder="No ready repositories"
-              />
+              <div className="flex h-10 items-center justify-between gap-2 rounded-[8px] border border-border-strong bg-surface-2 px-3 font-mono text-[13px]">
+                <span className="inline-flex min-w-0 items-center gap-2 truncate text-ink-primary">
+                  <FolderGit2 className="h-4 w-4 shrink-0 text-ember-text" strokeWidth={1.5} />
+                  <span className="truncate">
+                    {selectedRepo
+                      ? `${selectedRepo.owner_name}/${selectedRepo.repo_name}`
+                      : "No ready repositories"}
+                  </span>
+                </span>
+                {selectedRepo ? (
+                  <span className="shrink-0 text-[11.5px] text-ink-tertiary">
+                    {shortSha(selectedRepo.resolved_commit_sha)}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 font-mono text-[11px] text-ink-tertiary">
+                Switch workspace repository from the top navigation bar.
+              </p>
             </div>
 
             <div>
@@ -356,9 +390,12 @@ export function WorkflowStudioPage() {
                 onChange={(v) => setProvider(v as "openai" | "anthropic" | "gemini")}
                 options={providerOptions}
               />
+              <p className="mt-1 font-mono text-[11px] text-ink-tertiary">
+                Configured via backend .env (verified at run start).
+              </p>
             </div>
 
-            <div className="flex items-end">
+            <div className="flex items-start pt-[26px]">
               <Button
                 className="w-full"
                 disabled={!selectedRepoId || startMutation.isPending}
@@ -478,6 +515,20 @@ export function WorkflowStudioPage() {
                   }
                 />
 
+                {activeFailureError ? (
+                  <div className="border-b border-border px-5 py-4">
+                    <StructuredErrorCard
+                      error={activeFailureError}
+                      taskId={activeWorkflow.task_id}
+                      repoId={activeWorkflow.repository_id}
+                      onRerun={
+                        canMutate ? () => retryMutation.mutate(activeWorkflow.id) : undefined
+                      }
+                      rerunning={retryMutation.isPending}
+                    />
+                  </div>
+                ) : null}
+
                 {/* 3D-depth perspective pipeline rail synced to live SSE stage states */}
                 <div className="relative p-5 [perspective:1200px]">
                   <div
@@ -590,7 +641,9 @@ export function WorkflowStudioPage() {
                           </div>
 
                           {stage.error ? (
-                            <p className="mt-2 text-[12.5px] text-danger">{stage.error}</p>
+                            <p className="mt-2 font-mono text-[11.5px] text-danger">
+                              Failed — see actionable guidance above
+                            </p>
                           ) : null}
                         </div>
                       );
@@ -634,6 +687,15 @@ export function WorkflowStudioPage() {
                         <span>{copiedLogs ? "Copied" : "Copy"}</span>
                       </Button>
                       <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleDownloadLogs}
+                        disabled={filteredLogs.length === 0}
+                      >
+                        <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>.log</span>
+                      </Button>
+                      <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => setLogsExpanded((prev) => !prev)}
@@ -651,25 +713,35 @@ export function WorkflowStudioPage() {
                 />
                 {logsExpanded ? (
                   <div>
-                    <div className="flex items-center gap-2 border-b border-border bg-surface-2/75 px-4 py-2">
-                      <Search className="h-3.5 w-3.5 text-ink-tertiary" strokeWidth={1.5} />
-                      <input
-                        type="text"
-                        value={logSearch}
-                        onChange={(e) => setLogSearch(e.target.value)}
-                        aria-label="Search execution logs"
-                        placeholder="Search logs by stage, level, or message..."
-                        className="w-full bg-transparent font-mono text-[12.5px] text-ink-primary placeholder:text-ink-tertiary focus:outline-none"
-                      />
-                      {logSearch ? (
-                        <button
-                          type="button"
-                          onClick={() => setLogSearch("")}
-                          className="font-mono text-[11px] text-ink-tertiary hover:text-ink-primary"
-                        >
-                          Clear
-                        </button>
-                      ) : null}
+                    <div className="flex flex-wrap items-center gap-3 border-b border-border bg-surface-2/75 px-4 py-2">
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <Search className="h-3.5 w-3.5 shrink-0 text-ink-tertiary" strokeWidth={1.5} />
+                        <input
+                          type="text"
+                          value={logSearch}
+                          onChange={(e) => setLogSearch(e.target.value)}
+                          aria-label="Search execution logs"
+                          placeholder="Search logs by stage, level, or message..."
+                          className="w-full bg-transparent font-mono text-[12.5px] text-ink-primary placeholder:text-ink-tertiary focus:outline-none"
+                        />
+                        {logSearch ? (
+                          <button
+                            type="button"
+                            onClick={() => setLogSearch("")}
+                            className="font-mono text-[11px] text-ink-tertiary hover:text-ink-primary"
+                          >
+                            Clear
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="w-32 shrink-0">
+                        <Select
+                          aria-label="Filter log level"
+                          value={logLevel}
+                          onChange={(v) => setLogLevel(v as "ALL" | "info" | "warning" | "error")}
+                          options={logLevelOptions}
+                        />
+                      </div>
                     </div>
                     <div
                       ref={logViewportRef}

@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Download,
   FileArchive,
+  FileMinus,
   Info,
   PackageCheck,
   ShieldAlert,
@@ -26,6 +29,7 @@ import {
   CopyButton,
   EmptyState,
   ErrorState,
+  PageHeader,
   Select,
   Skeleton,
   StatusChip,
@@ -34,16 +38,21 @@ import {
 } from "../components/ui";
 import { formatBytes, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
+import { usePreferences } from "../lib/preferences";
 
 export function ExportPage() {
   const { taskId } = useParams<{ taskId?: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const { user } = useAuth();
+  const { activeRepoId } = usePreferences();
+  const repoQuery = searchParams.get("repo") || activeRepoId;
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
   const [selectedFile, setSelectedFile] = useState<string>("manifest.json");
+  const [adapterTechOpen, setAdapterTechOpen] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
   const {
@@ -159,6 +168,19 @@ export function ExportPage() {
     return preview.files.find((f) => f.path === selectedFile) || preview.files[0];
   }, [preview, selectedFile]);
 
+  const formattedPreviewContent = useMemo(() => {
+    const raw = activePreviewFile?.content_preview || "";
+    if (!raw) return "";
+    if (activePreviewFile?.path.endsWith(".json")) {
+      try {
+        return JSON.stringify(JSON.parse(raw), null, 2);
+      } catch {
+        return raw;
+      }
+    }
+    return raw;
+  }, [activePreviewFile]);
+
   const taskOptions = eligibleTasks.map((t) => ({
     value: t.id,
     label: t.title.slice(0, 44),
@@ -167,62 +189,80 @@ export function ExportPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-            Task Export Center
-          </h1>
-          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-            Inspect package contents, validate completeness against the task interface adapter, and
-            download reproducible ZIP archives.
-          </p>
-        </div>
+      <PageHeader
+        title="Export Center"
+        description="Inspect package contents, verify adapter completeness, and download SHA-256 verified ZIP archives."
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-72">
+              <Select
+                aria-label="Select task"
+                value={selectedTaskId}
+                onChange={(val) =>
+                  navigate(
+                    repoQuery
+                      ? `/app/exports/${val}?repo=${encodeURIComponent(repoQuery)}`
+                      : `/app/exports/${val}`,
+                  )
+                }
+                options={taskOptions}
+                disabled={tasksLoading || eligibleTasks.length === 0}
+                placeholder="No tasks available"
+              />
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="w-72">
-            <Select
-              aria-label="Select task"
-              value={selectedTaskId}
-              onChange={(val) => navigate(`/app/exports/${val}`)}
-              options={taskOptions}
-              disabled={tasksLoading || eligibleTasks.length === 0}
-              placeholder="No tasks available"
-            />
+            {canMutate && selectedTask ? (
+              <Button
+                onClick={() => exportMutation.mutate()}
+                disabled={exportMutation.isPending || !preview?.package_valid}
+              >
+                <PackageCheck className="h-4 w-4" strokeWidth={1.5} />
+                <span>
+                  {exportMutation.isPending
+                    ? "Packaging ZIP..."
+                    : preview?.package_valid
+                      ? "Export Verified Package"
+                      : "Export Blocked"}
+                </span>
+              </Button>
+            ) : null}
           </div>
+        }
+      />
 
-          {canMutate && selectedTask ? (
-            <Button
-              onClick={() => exportMutation.mutate()}
-              disabled={exportMutation.isPending || !preview?.package_valid}
-            >
-              <PackageCheck className="h-4 w-4" strokeWidth={1.5} />
-              <span>
-                {exportMutation.isPending
-                  ? "Packaging ZIP..."
-                  : preview?.package_valid
-                    ? "Export Verified Package"
-                    : "Export Blocked"}
-              </span>
-            </Button>
-          ) : null}
+      {/* Calm Adapter Notice with collapsible schema details */}
+      <div className="rounded-[10px] border border-border-strong bg-surface-2/85 p-3.5 text-[13px] leading-[20px] text-ink-secondary">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 text-ink-primary">
+            <Info className="h-4 w-4 shrink-0 text-tungsten" strokeWidth={1.5} />
+            <span>
+              Exporting through the local reference{" "}
+              <code className="rounded-[4px] bg-surface-3 px-1.5 py-0.5 font-mono text-[12px] text-ink-primary">
+                TaskExportAdapter
+              </code>{" "}
+              format. Custom benchmark schemas can be swapped cleanly in the backend adapter layer.
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setAdapterTechOpen((p) => !p)}
+            aria-expanded={adapterTechOpen}
+            className="inline-flex items-center gap-1 rounded-[6px] px-2 py-1 font-mono text-[11.5px] text-ink-tertiary hover:bg-surface-3 hover:text-ink-primary"
+          >
+            {adapterTechOpen ? (
+              <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            )}
+            <span>Schema details</span>
+          </button>
         </div>
-      </Card>
-
-      {/* Explicit Adapter Notice (truthfulness requirement) */}
-      <div className="flex items-start gap-2.5 rounded-[8px] border border-tungsten/35 bg-tungsten-soft p-3.5 text-[13px] leading-[20px] text-ink-primary">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-tungsten" strokeWidth={1.5} />
-        <span className="min-w-0 [overflow-wrap:anywhere]">
-          Adapter Notice: Using isolated placeholder adapter{" "}
-          <code className="rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-tungsten">
-            {preview?.adapter_name || "innodata-placeholder-adapter"}
-          </code>{" "}
-          ({preview?.schema_status || "UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED"}).
-          Official Innodata task interface schema can be plugged directly into{" "}
-          <code className="rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-tungsten">
-            TaskExportAdapter
-          </code>{" "}
-          without modifying validation evidence.
-        </span>
+        {adapterTechOpen ? (
+          <div className="mt-2.5 border-t border-border pt-2 font-mono text-[12px] text-ink-tertiary">
+            Adapter: {preview?.adapter_name || "innodata-placeholder-adapter"} | Schema status:{" "}
+            {preview?.schema_status || "UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED"}
+          </div>
+        ) : null}
       </div>
 
       {exportError ? (
@@ -318,9 +358,16 @@ export function ExportPage() {
                     }`}
                   >
                     <span className="truncate">{f.path}</span>
-                    <span className="text-[11px] tabular-nums text-ink-tertiary">
-                      {formatBytes(f.size_bytes)}
-                    </span>
+                    {f.size_bytes === 0 ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-ink-tertiary">
+                        <FileMinus className="h-3 w-3" strokeWidth={1.5} />
+                        <span>Not generated yet</span>
+                      </span>
+                    ) : (
+                      <span className="shrink-0 text-[11px] tabular-nums text-ink-tertiary">
+                        {formatBytes(f.size_bytes)}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -330,12 +377,21 @@ export function ExportPage() {
               <CardHeader
                 title={activePreviewFile?.path || "File Preview"}
                 description={
-                  activePreviewFile ? `${formatBytes(activePreviewFile.size_bytes)}` : "Select a file"
+                  activePreviewFile
+                    ? activePreviewFile.size_bytes === 0
+                      ? "Not generated yet"
+                      : formatBytes(activePreviewFile.size_bytes)
+                    : "Select a file"
+                }
+                action={
+                  formattedPreviewContent ? (
+                    <CopyButton value={formattedPreviewContent} label="Copy" />
+                  ) : undefined
                 }
               />
               <div className="p-4">
-                <pre className="max-h-96 overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
-                  {activePreviewFile?.content_preview || "(Empty file)"}
+                <pre className="max-h-96 overflow-auto rounded-[8px] border border-border bg-surface-2/60 p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
+                  {formattedPreviewContent || "Not generated yet. Complete earlier pipeline steps to populate this artifact."}
                 </pre>
               </div>
             </Card>

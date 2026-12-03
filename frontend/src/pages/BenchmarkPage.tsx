@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   BarChart3,
@@ -30,6 +31,7 @@ import {
   EmptyState,
   ErrorState,
   Input,
+  PageHeader,
   Select,
   Skeleton,
   StatusChip,
@@ -44,12 +46,22 @@ import { useAuth } from "../lib/auth";
 
 export function BenchmarkPage() {
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const palette = useChartPalette();
   const { user } = useAuth();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
-  const [selectedTaskId, setSelectedTaskId] = useState("");
+  const selectedTaskId = searchParams.get("task") || "";
+  const setSelectedTaskId = (taskId: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (taskId) {
+      next.set("task", taskId);
+    } else {
+      next.delete("task");
+    }
+    setSearchParams(next, { replace: true });
+  };
   const [agentName, setAgentName] = useState("candidate-agent");
   const [provider, setProvider] = useState<"openai" | "anthropic" | "gemini">("openai");
   const [modelName, setModelName] = useState("gpt-4o-mini");
@@ -174,22 +186,17 @@ export function BenchmarkPage() {
   }));
 
   const providerOptions = [
-    { value: "openai", label: "openai" },
-    { value: "anthropic", label: "anthropic" },
-    { value: "gemini", label: "gemini" },
+    { value: "openai", label: "openai (server .env)" },
+    { value: "anthropic", label: "anthropic (server .env)" },
+    { value: "gemini", label: "gemini (server .env)" },
   ];
 
   return (
     <div className="space-y-6">
-      <Card className="px-6 py-5">
-        <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-          Benchmarking Workspace
-        </h1>
-        <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-          Evaluate external coding agents against validated tasks inside the isolated sandbox and
-          compare real pass rates, latency, and failure categories.
-        </p>
-      </Card>
+      <PageHeader
+        title="Benchmarks"
+        description="Evaluate external coding agents against validated tasks inside the isolated sandbox and compare real pass rates, latency, and failure categories."
+      />
 
       {canMutate ? (
         <Card>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
@@ -26,9 +26,11 @@ import {
   Button,
   Card,
   CardHeader,
+  CopyButton,
   EmptyState,
   ErrorState,
   Input,
+  PageHeader,
   Select,
   Skeleton,
   StatusChip,
@@ -39,6 +41,7 @@ import { useVisibleRefetchInterval } from "../lib/live";
 import { useChartPalette } from "../lib/chartTheme";
 import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
+import { usePreferences } from "../lib/preferences";
 
 function StageResultCard({
   title,
@@ -255,60 +258,62 @@ export function ValidationPage() {
     hint: shortSha(t.starting_commit_sha),
   }));
 
+  const [searchParams] = useSearchParams();
+  const { activeRepoId } = usePreferences();
+  const repoQuery = searchParams.get("repo") || activeRepoId;
+
   return (
     <div className="space-y-6">
-      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-            Testing and Validation Center
-          </h1>
-          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-            Execute baseline, feature, and regression test suites inside an isolated Docker sandbox
-            (non-root, network disabled).
-          </p>
-        </div>
+      <PageHeader
+        title="Validation"
+        description="Execute baseline, feature, and regression test suites inside an isolated Docker sandbox (non-root, network disabled)."
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-72">
+              <Select
+                aria-label="Select task"
+                value={selectedTaskId}
+                onChange={(val) => {
+                  setSelectedValidationId(null);
+                  setShowRawLog(false);
+                  navigate(
+                    repoQuery
+                      ? `/app/validations/${val}?repo=${encodeURIComponent(repoQuery)}`
+                      : `/app/validations/${val}`,
+                  );
+                }}
+                options={taskOptions}
+                disabled={tasksLoading || eligibleTasks.length === 0}
+                placeholder="No tasks available"
+              />
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="w-72">
-            <Select
-              aria-label="Select task"
-              value={selectedTaskId}
-              onChange={(val) => {
-                setSelectedValidationId(null);
-                setShowRawLog(false);
-                navigate(`/app/validations/${val}`);
-              }}
-              options={taskOptions}
-              disabled={tasksLoading || eligibleTasks.length === 0}
-              placeholder="No tasks available"
-            />
+            {canMutate && selectedTask ? (
+              <>
+                <div className="w-52">
+                  <Input
+                    aria-label="Test command override"
+                    type="text"
+                    value={commandOverride}
+                    onChange={(e) => setCommandOverride(e.target.value)}
+                    placeholder="Test cmd override (e.g. pytest)"
+                    className="font-mono"
+                  />
+                </div>
+                <Button
+                  onClick={() => runValidationMutation.mutate()}
+                  disabled={runValidationMutation.isPending}
+                >
+                  <Play className="h-4 w-4" strokeWidth={1.5} />
+                  <span>
+                    {runValidationMutation.isPending ? "Validating..." : "Run Sandbox Validation"}
+                  </span>
+                </Button>
+              </>
+            ) : null}
           </div>
-
-          {canMutate && selectedTask ? (
-            <>
-              <div className="w-52">
-                <Input
-                  aria-label="Test command override"
-                  type="text"
-                  value={commandOverride}
-                  onChange={(e) => setCommandOverride(e.target.value)}
-                  placeholder="Test cmd override (e.g. pytest)"
-                  className="font-mono"
-                />
-              </div>
-              <Button
-                onClick={() => runValidationMutation.mutate()}
-                disabled={runValidationMutation.isPending}
-              >
-                <Play className="h-4 w-4" strokeWidth={1.5} />
-                <span>
-                  {runValidationMutation.isPending ? "Validating..." : "Run Sandbox Validation"}
-                </span>
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </Card>
+        }
+      />
 
       {valError ? (
         <div
@@ -487,14 +492,19 @@ export function ValidationPage() {
                       <span className="text-[13px] text-ink-secondary">
                         Execution transcript persisted for auditability.
                       </span>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setShowRawLog((prev) => !prev)}
-                      >
-                        <FileText className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        <span>{showRawLog ? "Hide Raw Log" : "View Raw Execution Log"}</span>
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        {showRawLog && rawLog?.content ? (
+                          <CopyButton value={rawLog.content} label="Copy Log" />
+                        ) : null}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setShowRawLog((prev) => !prev)}
+                        >
+                          <FileText className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          <span>{showRawLog ? "Hide Raw Log" : "View Raw Execution Log"}</span>
+                        </Button>
+                      </div>
                     </div>
                   ) : null}
 

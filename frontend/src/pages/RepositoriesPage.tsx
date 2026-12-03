@@ -18,20 +18,26 @@ import {
   Button,
   Card,
   CardHeader,
+  ConfirmDialog,
   CopyButton,
   EmptyState,
   ErrorState,
   Input,
+  PageHeader,
   Skeleton,
   StatusChip,
   Timestamp,
   useToast,
 } from "../components/ui";
-import { formatBytes, safeExternalHttpsUrl, shortSha } from "../lib/utils";
+import { useChartPalette } from "../lib/chartTheme";
+import {
+  dedupeStringsCaseInsensitive,
+  formatBytes,
+  safeExternalHttpsUrl,
+  shortSha,
+} from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
-
-const LANGUAGE_BAR_COLORS = ["#E8863A", "#8FA3B8", "#4FB89A", "#E3B341", "#6C7A89"];
 
 function validateGithubHttpsUrl(raw: string): string | null {
   const trimmed = raw.trim();
@@ -66,10 +72,20 @@ export function RepositoriesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const palette = useChartPalette();
+  const barColors = [
+    palette.ember,
+    palette.tungsten,
+    palette.verified,
+    palette.brass,
+    palette.rust,
+    palette.sand,
+  ];
   const { setActiveRepoId } = usePreferences();
   const [githubUrl, setGithubUrl] = useState("");
   const [requestedRef, setRequestedRef] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmDeleteRepo, setConfirmDeleteRepo] = useState<Repository | null>(null);
 
   const canMutate = user?.role === "admin" || user?.role === "engineer";
   const pollInterval = useVisibleRefetchInterval(5000);
@@ -116,11 +132,13 @@ export function RepositoriesPage() {
     mutationFn: (repoId: string) =>
       apiFetch<void>(`/repositories/${repoId}`, { method: "DELETE" }),
     onSuccess: () => {
+      setConfirmDeleteRepo(null);
       toast.success("Repository removed");
       queryClient.invalidateQueries({ queryKey: ["repositories"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
     },
     onError: (err) => {
+      setConfirmDeleteRepo(null);
       toast.error("Delete failed", humanizeApiError(err, "Failed to remove repository"));
     },
   });
@@ -142,15 +160,10 @@ export function RepositoriesPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="px-6 py-5">
-        <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-          Repository Workspace
-        </h1>
-        <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-          Connect public HTTPS GitHub repositories. TaskForge clones into an immutable snapshot and
-          pins the exact commit SHA.
-        </p>
-      </Card>
+      <PageHeader
+        title="Repositories"
+        description="Connect public HTTPS GitHub repositories. TaskForge clones into an immutable snapshot and pins the exact commit SHA."
+      />
 
       {canMutate ? (
         <Card>
@@ -264,6 +277,9 @@ export function RepositoriesPage() {
                 const langEntries = Object.entries(repo.languages || {}).sort((a, b) => b[1] - a[1]);
                 const totalLangFiles = langEntries.reduce((sum, [, count]) => sum + count, 0);
                 const topLanguages = langEntries.slice(0, 5);
+                const frameworks = dedupeStringsCaseInsensitive(
+                  repo.detected_metadata?.frameworks || [],
+                );
                 const manifests = repo.detected_metadata?.manifests || [];
                 const isCloning = repo.status === "pending" || repo.status === "cloning";
                 const safeRepoHref = safeExternalHttpsUrl(repo.github_url);
@@ -316,7 +332,7 @@ export function RepositoriesPage() {
                             size="sm"
                             onClick={() => {
                               setActiveRepoId(repo.id);
-                              navigate(`/app/explorer/${repo.id}`);
+                              navigate(`/app/explorer/${repo.id}?repo=${encodeURIComponent(repo.id)}`);
                             }}
                           >
                             <FileCode2 className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -327,7 +343,7 @@ export function RepositoriesPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => deleteMutation.mutate(repo.id)}
+                            onClick={() => setConfirmDeleteRepo(repo)}
                             disabled={deleteMutation.isPending}
                             aria-label={`Delete ${repo.owner_name}/${repo.repo_name}`}
                           >
@@ -371,7 +387,7 @@ export function RepositoriesPage() {
                               key={lang}
                               style={{
                                 width: `${Math.max(3, (count / totalLangFiles) * 100)}%`,
-                                backgroundColor: LANGUAGE_BAR_COLORS[idx % LANGUAGE_BAR_COLORS.length],
+                                backgroundColor: barColors[idx % barColors.length],
                               }}
                               title={`${lang}: ${((count / totalLangFiles) * 100).toFixed(1)}% (${count} files)`}
                             />
@@ -380,9 +396,7 @@ export function RepositoriesPage() {
                       </div>
                     ) : null}
 
-                    {topLanguages.length > 0 ||
-                    manifests.length > 0 ||
-                    (repo.detected_metadata?.frameworks?.length ?? 0) > 0 ? (
+                    {topLanguages.length > 0 || manifests.length > 0 || frameworks.length > 0 ? (
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
                         {topLanguages.map(([lang, count], idx) => {
                           const pct = totalLangFiles > 0 ? Math.round((count / totalLangFiles) * 100) : 0;
@@ -391,7 +405,7 @@ export function RepositoriesPage() {
                               <span
                                 className="mr-1.5 inline-block h-2 w-2 rounded-[2px]"
                                 style={{
-                                  backgroundColor: LANGUAGE_BAR_COLORS[idx % LANGUAGE_BAR_COLORS.length],
+                                  backgroundColor: barColors[idx % barColors.length],
                                 }}
                                 aria-hidden="true"
                               />
@@ -399,8 +413,8 @@ export function RepositoriesPage() {
                             </Badge>
                           );
                         })}
-                        {(repo.detected_metadata?.frameworks || []).map((fw) => (
-                          <Badge key={fw} tone="success">
+                        {frameworks.map((fw) => (
+                          <Badge key={fw.toLowerCase()} tone="success">
                             {fw}
                           </Badge>
                         ))}
@@ -431,6 +445,30 @@ export function RepositoriesPage() {
           )}
         </div>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteRepo)}
+        title={
+          confirmDeleteRepo
+            ? `Delete ${confirmDeleteRepo.owner_name}/${confirmDeleteRepo.repo_name}?`
+            : "Delete repository?"
+        }
+        description="This permanently removes the repository record and local clone snapshot from this workspace."
+        consequences={[
+          "Deletes all AST & module graph analyses for this snapshot.",
+          "Deletes generated tasks, reference implementations, validation runs, and exports linked to this repository.",
+          "Cannot be undone without re-cloning from GitHub.",
+        ]}
+        confirmLabel="Delete repository"
+        danger
+        busy={deleteMutation.isPending}
+        onConfirm={() => {
+          if (confirmDeleteRepo) {
+            deleteMutation.mutate(confirmDeleteRepo.id);
+          }
+        }}
+        onCancel={() => setConfirmDeleteRepo(null)}
+      />
     </div>
   );
 }

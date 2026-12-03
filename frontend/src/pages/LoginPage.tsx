@@ -1,11 +1,23 @@
 import React, { useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, ShieldCheck } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Container,
+  Eye,
+  EyeOff,
+  FileArchive,
+  GitCommitHorizontal,
+  Network,
+  ShieldCheck,
+} from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { ApiError } from "../lib/api";
+import { useTheme } from "../lib/theme";
 import { Button, Card, Input } from "../components/ui";
 import { ForgeLogo } from "../components/layout/AppShell";
 import { ThemeToggle } from "../components/layout/ThemeToggle";
+import { AmbientBackground } from "../components/three/AmbientBackground";
 
 function sanitizeRedirectPath(raw: string | null): string {
   if (!raw) return "/app";
@@ -20,13 +32,38 @@ function sanitizeRedirectPath(raw: string | null): string {
   return raw;
 }
 
+const LOGIN_SPECS = [
+  {
+    icon: GitCommitHorizontal,
+    title: "Commit SHA pinning",
+    detail: "Immutable read-only GitHub snapshots per task",
+  },
+  {
+    icon: Network,
+    title: "AST & Tree-sitter index",
+    detail: "Module import graphs, HTTP routes, and test discovery",
+  },
+  {
+    icon: Container,
+    title: "Docker sandbox (65534:65534)",
+    detail: "Network disabled, read-only rootfs, fail-to-pass verification",
+  },
+  {
+    icon: FileArchive,
+    title: "SHA-256 export archive",
+    detail: "Verified ZIP package emitted through swappable TaskExportAdapter",
+  },
+];
+
 export function LoginPage() {
   const { user, login, register, sessionNotice, clearSessionNotice } = useAuth();
+  const { resolvedTheme } = useTheme();
   const [searchParams] = useSearchParams();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,8 +79,21 @@ export function LoginPage() {
     return <Navigate to={redirectTo} replace />;
   }
 
+  const emailInvalid =
+    email.trim().length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const passwordTooShort =
+    mode === "register" && password.length > 0 && password.length < 10;
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (emailInvalid) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (passwordTooShort) {
+      setError("Password must be at least 10 characters for account registration.");
+      return;
+    }
     setError(null);
     clearSessionNotice();
     setSubmitting(true);
@@ -65,36 +115,37 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-canvas text-ink-primary">
-      <div
-        className="pointer-events-none fixed inset-0"
-        style={{ background: "var(--glow-copper)" }}
-        aria-hidden="true"
-      />
-
-      <header className="relative z-10 mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 rounded-[8px] px-2 py-1 text-[13px] text-ink-secondary transition-colors hover:text-ink-primary"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-          <span>Back to overview</span>
-        </Link>
-        <ThemeToggle compact />
+    <div className="relative flex min-h-screen flex-col text-ink-primary">
+      <header className="relative z-20 border-b border-border bg-surface-1/82 backdrop-blur-[18px]">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-[8px] px-2 py-1 text-[13px] text-ink-secondary transition-colors hover:text-ink-primary"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Back to overview</span>
+          </Link>
+          <ThemeToggle compact />
+        </div>
       </header>
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md space-y-6">
+      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-center">
+        {/* Left Auth Column */}
+        <div className="mx-auto w-full max-w-md space-y-6 lg:col-span-5 lg:mx-0">
           <div className="space-y-2">
             <ForgeLogo />
+            <h1 className="pt-2 text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
+              {mode === "login" ? "Sign in to workspace" : "Create workspace account"}
+            </h1>
             <p className="text-[14px] leading-[22px] text-ink-secondary">
-              From Real Codebases to Verified AI Engineering Benchmarks.
+              Access repository snapshots, static AST explorers, Docker validation suites, and verified
+              benchmark exports.
             </p>
           </div>
 
           <Card className="p-6">
             <div
-              className="mb-5 grid grid-cols-2 gap-1.5 rounded-[8px] border border-border bg-canvas p-1"
+              className="mb-5 grid grid-cols-2 gap-1.5 rounded-[8px] border border-border bg-surface-2 p-1"
               role="tablist"
               aria-label="Authentication mode"
             >
@@ -108,7 +159,7 @@ export function LoginPage() {
                 }}
                 className={`rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
                   mode === "login"
-                    ? "bg-surface-3 text-ink-primary"
+                    ? "bg-surface-1 text-ink-primary shadow-card"
                     : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
@@ -124,7 +175,7 @@ export function LoginPage() {
                 }}
                 className={`rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
                   mode === "register"
-                    ? "bg-surface-3 text-ink-primary"
+                    ? "bg-surface-1 text-ink-primary shadow-card"
                     : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
@@ -185,9 +236,15 @@ export function LoginPage() {
                   type="email"
                   required
                   value={email}
+                  aria-invalid={emailInvalid}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="engineer@company.com"
                 />
+                {emailInvalid ? (
+                  <p className="mt-1 font-mono text-[11.5px] text-danger">
+                    Enter a valid email address.
+                  </p>
+                ) : null}
               </div>
 
               <div>
@@ -197,15 +254,37 @@ export function LoginPage() {
                 >
                   Password
                 </label>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  minLength={mode === "register" ? 10 : 1}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === "register" ? "Minimum 10 characters" : "Enter password"}
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={mode === "register" ? 10 : 1}
+                    value={password}
+                    aria-invalid={passwordTooShort}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === "register" ? "Minimum 10 characters" : "Enter password"}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-tertiary hover:bg-surface-2 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.5} />
+                    )}
+                  </button>
+                </div>
+                {passwordTooShort ? (
+                  <p className="mt-1 font-mono text-[11.5px] text-danger">
+                    Use at least 10 characters for a new account.
+                  </p>
+                ) : null}
               </div>
 
               <Button type="submit" size="lg" className="w-full" disabled={submitting}>
@@ -221,7 +300,7 @@ export function LoginPage() {
           <div className="flex items-center justify-between gap-2 px-1 text-[12px] text-ink-tertiary">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-verified" strokeWidth={1.5} />
-              <span>Argon2id credential verification</span>
+              <span>Argon2id + httpOnly session cookies</span>
             </span>
             <div className="flex items-center gap-3">
               <Link to="/privacy" className="hover:text-ink-primary">
@@ -230,6 +309,49 @@ export function LoginPage() {
               <Link to="/terms" className="hover:text-ink-primary">
                 Terms
               </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Architectural Studio Split Panel */}
+        <div className="hidden lg:col-span-7 lg:block">
+          <div className="relative overflow-hidden rounded-[12px] border border-border-strong bg-surface-1/85 shadow-card">
+            <div className="relative h-72 w-full overflow-hidden border-b border-border">
+              <AmbientBackground variant="dashboard" enabled />
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    resolvedTheme === "light"
+                      ? "linear-gradient(180deg, rgba(250,246,236,0.08) 0%, rgba(250,246,236,0.75) 100%)"
+                      : "linear-gradient(180deg, rgba(18,22,27,0.10) 0%, rgba(18,22,27,0.82) 100%)",
+                }}
+              />
+              <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-4">
+                <div>
+                  <div className="font-mono text-[11px] uppercase tracking-wider text-ember-text">
+                    The Forge Line
+                  </div>
+                  <div className="mt-1 text-[18px] font-semibold text-ink-primary">
+                    Grounded Software Engineering Benchmark Pipeline
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2">
+              {LOGIN_SPECS.map((spec) => {
+                const Icon = spec.icon;
+                return (
+                  <div key={spec.title} className="bg-surface-1/90 p-4">
+                    <div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink-primary">
+                      <Icon className="h-4 w-4 text-ember-text" strokeWidth={1.5} />
+                      <span>{spec.title}</span>
+                    </div>
+                    <p className="mt-1 text-[12.5px] leading-5 text-ink-secondary">{spec.detail}</p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

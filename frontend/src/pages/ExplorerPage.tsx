@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
+  ArrowUpDown,
   Cpu,
   FileCode2,
   FlaskConical,
@@ -30,6 +31,8 @@ import {
   CopyButton,
   EmptyState,
   ErrorState,
+  Input,
+  PageHeader,
   Select,
   Skeleton,
   StatusChip,
@@ -39,14 +42,16 @@ import {
 import { FileTreeView } from "../components/explorer/FileTreeView";
 import { ModuleGraphView } from "../components/explorer/ModuleGraphView";
 import { useChartPalette } from "../lib/chartTheme";
-import { shortSha } from "../lib/utils";
+import { dedupeStringsCaseInsensitive, shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
 
 type ExplorerTab = "overview" | "files" | "graph" | "endpoints" | "tests";
+const VALID_TABS: ExplorerTab[] = ["overview", "files", "graph", "endpoints", "tests"];
 
 export function ExplorerPage() {
   const { repositoryId } = useParams<{ repositoryId?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -55,9 +60,26 @@ export function ExplorerPage() {
   const { activeRepoId, setActiveRepoId } = usePreferences();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
 
-  const [activeTab, setActiveTab] = useState<ExplorerTab>("overview");
+  const tabParam = searchParams.get("tab") as ExplorerTab | null;
+  const activeTab: ExplorerTab = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "overview";
+  const setActiveTab = (nextTab: ExplorerTab) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", nextTab);
+    setSearchParams(next, { replace: true });
+  };
+
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+
+  const [endpointSearch, setEndpointSearch] = useState(() => searchParams.get("epq") || "");
+  const [endpointMethod, setEndpointMethod] = useState(() => searchParams.get("epm") || "ALL");
+  const [endpointSortAsc, setEndpointSortAsc] = useState(true);
+
+  const [testSearch, setTestSearch] = useState(() => searchParams.get("tq") || "");
+  const [testFrameworkFilter, setTestFrameworkFilter] = useState(
+    () => searchParams.get("tfw") || "ALL",
+  );
+  const [testSortAsc, setTestSortAsc] = useState(true);
 
   const {
     data: repositories,
@@ -76,12 +98,20 @@ export function ExplorerPage() {
     [repositories],
   );
 
+  const urlRepoParam = searchParams.get("repo") || "";
   const selectedRepoId =
-    repositoryId ||
+    (repositoryId && readyRepos.some((r) => r.id === repositoryId) ? repositoryId : "") ||
+    (urlRepoParam && readyRepos.some((r) => r.id === urlRepoParam) ? urlRepoParam : "") ||
     (activeRepoId && readyRepos.some((r) => r.id === activeRepoId) ? activeRepoId : "") ||
     readyRepos[0]?.id ||
     "";
   const selectedRepo = readyRepos.find((r) => r.id === selectedRepoId) || null;
+
+  useEffect(() => {
+    if (repositoryId && readyRepos.some((r) => r.id === repositoryId) && activeRepoId !== repositoryId) {
+      setActiveRepoId(repositoryId);
+    }
+  }, [repositoryId, readyRepos, activeRepoId, setActiveRepoId]);
 
   useEffect(() => {
     setSelectedFilePath(null);
@@ -144,6 +174,86 @@ export function ExplorerPage() {
       .map(([language, files]) => ({ language, files }));
   }, [analysis]);
 
+  const deduplicatedFrameworks = useMemo(() => {
+    if (!analysis) return [];
+    return dedupeStringsCaseInsensitive([
+      ...(analysis.frameworks || []),
+      ...(analysis.test_frameworks || []),
+    ]);
+  }, [analysis]);
+
+  const detectedCommandRows = useMemo(() => {
+    if (!analysis) return [];
+    const commands = analysis.detected_commands || {};
+    const entries = Object.entries(commands).filter(([k]) => k.toLowerCase() !== "test");
+    const testCmd = commands.test || commands.TEST || "";
+    return [
+      ...entries.map(([key, cmd]) => ({ key, cmd, detected: true })),
+      {
+        key: "test",
+        cmd: testCmd || "No test command detected",
+        detected: Boolean(testCmd),
+      },
+    ];
+  }, [analysis]);
+
+  const endpointMethods = useMemo(() => {
+    const methods = new Set<string>();
+    (analysis?.api_endpoints || []).forEach((ep) => methods.add(ep.method.toUpperCase()));
+    return [
+      { value: "ALL", label: "All methods" },
+      ...Array.from(methods)
+        .sort()
+        .map((m) => ({ value: m, label: m })),
+    ];
+  }, [analysis]);
+
+  const filteredEndpoints = useMemo(() => {
+    const q = endpointSearch.trim().toLowerCase();
+    const list = (analysis?.api_endpoints || []).filter((ep) => {
+      if (endpointMethod !== "ALL" && ep.method.toUpperCase() !== endpointMethod) return false;
+      if (!q) return true;
+      return (
+        ep.path.toLowerCase().includes(q) ||
+        ep.handler.toLowerCase().includes(q) ||
+        ep.file_path.toLowerCase().includes(q) ||
+        ep.framework.toLowerCase().includes(q)
+      );
+    });
+    return [...list].sort((a, b) =>
+      endpointSortAsc ? a.path.localeCompare(b.path) : b.path.localeCompare(a.path),
+    );
+  }, [analysis, endpointSearch, endpointMethod, endpointSortAsc]);
+
+  const testFrameworks = useMemo(() => {
+    const fw = new Set<string>();
+    (analysis?.test_inventory || []).forEach((t) => fw.add(t.framework));
+    return [
+      { value: "ALL", label: "All frameworks" },
+      ...Array.from(fw)
+        .sort()
+        .map((f) => ({ value: f, label: f })),
+    ];
+  }, [analysis]);
+
+  const filteredTests = useMemo(() => {
+    const q = testSearch.trim().toLowerCase();
+    const list = (analysis?.test_inventory || []).filter((t) => {
+      if (testFrameworkFilter !== "ALL" && t.framework !== testFrameworkFilter) return false;
+      if (!q) return true;
+      return (
+        t.test_name.toLowerCase().includes(q) ||
+        t.file_path.toLowerCase().includes(q) ||
+        t.framework.toLowerCase().includes(q)
+      );
+    });
+    return [...list].sort((a, b) =>
+      testSortAsc
+        ? a.test_name.localeCompare(b.test_name)
+        : b.test_name.localeCompare(a.test_name),
+    );
+  }, [analysis, testSearch, testFrameworkFilter, testSortAsc]);
+
   const notAnalyzedYet = fetchError instanceof ApiError && fetchError.status === 404;
 
   const tabs: Array<{ id: ExplorerTab; label: string; icon: typeof Cpu }> = [
@@ -162,40 +272,17 @@ export function ExplorerPage() {
     },
   ];
 
-  const repoOptions = readyRepos.map((repo) => ({
-    value: repo.id,
-    label: `${repo.owner_name}/${repo.repo_name}`,
-    hint: shortSha(repo.resolved_commit_sha),
-  }));
-
   return (
     <div className="space-y-6">
-      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-            Repository Intelligence Explorer
-          </h1>
-          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-            Static AST, Tree-sitter, and manifest analysis executed against immutable snapshots.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-64">
-            <Select
-              aria-label="Select repository"
-              value={selectedRepoId}
-              onChange={(val) => {
-                setActiveRepoId(val);
-                navigate(`/app/explorer/${val}`);
-              }}
-              options={repoOptions}
-              disabled={reposLoading || readyRepos.length === 0}
-              placeholder="No ready repositories"
-            />
-          </div>
-
-          {canMutate && selectedRepo ? (
+      <PageHeader
+        title="Code Explorer"
+        description={
+          selectedRepo
+            ? `Inspecting immutable snapshot ${selectedRepo.owner_name}/${selectedRepo.repo_name} (${shortSha(selectedRepo.resolved_commit_sha)}) using the top-bar repository context.`
+            : "Static AST, Tree-sitter, and manifest analysis executed against immutable snapshots."
+        }
+        actions={
+          canMutate && selectedRepo ? (
             <Button
               onClick={() => analyzeMutation.mutate(selectedRepo.id)}
               disabled={analyzeMutation.isPending}
@@ -209,9 +296,9 @@ export function ExplorerPage() {
                     : "Run Static Analysis"}
               </span>
             </Button>
-          ) : null}
-        </div>
-      </Card>
+          ) : null
+        }
+      />
 
       {analysisError ? (
         <div
@@ -242,7 +329,7 @@ export function ExplorerPage() {
           <EmptyState
             icon={<FileCode2 className="h-5 w-5" strokeWidth={1.5} />}
             title="No ready repositories available"
-            description="Connect and clone a repository in Repository Workspace before inspecting its architecture."
+            description="Connect and clone a repository in Repositories before inspecting its architecture."
             action={
               <Button variant="secondary" size="sm" onClick={() => navigate("/app/repositories")}>
                 Go to Repositories
@@ -326,14 +413,9 @@ export function ExplorerPage() {
                     {analysis.architecture_summary}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {analysis.frameworks.map((fw) => (
-                      <Badge key={fw} tone="info">
+                    {deduplicatedFrameworks.map((fw) => (
+                      <Badge key={fw.toLowerCase()} tone="info">
                         {fw}
-                      </Badge>
-                    ))}
-                    {analysis.test_frameworks.map((tf) => (
-                      <Badge key={tf} tone="success">
-                        {tf}
                       </Badge>
                     ))}
                   </div>
@@ -380,24 +462,20 @@ export function ExplorerPage() {
                 <Card>
                   <CardHeader
                     title="Detected Commands"
-                    description="Commands inferred directly from repository configuration"
+                    description="Build, install, run, and test commands from manifests"
                   />
                   <div className="space-y-2 p-5">
-                    {Object.keys(analysis.detected_commands).length === 0 ? (
-                      <p className="text-[14px] text-ink-secondary">
-                        No build, lint, or test commands declared in repository manifests.
-                      </p>
-                    ) : (
-                      Object.entries(analysis.detected_commands).map(([key, cmd]) => (
-                        <div
-                          key={key}
-                          className="flex items-center justify-between gap-3 rounded-[6px] border border-border bg-canvas px-3 py-2 font-mono text-[12.5px]"
-                        >
-                          <span className="text-ink-secondary">{key}</span>
-                          <span className="text-tungsten">{cmd}</span>
-                        </div>
-                      ))
-                    )}
+                    {detectedCommandRows.map((row) => (
+                      <div
+                        key={row.key}
+                        className="flex items-center justify-between gap-3 rounded-[8px] border border-border bg-surface-2/65 px-3 py-2 font-mono text-[12.5px]"
+                      >
+                        <span className="text-ink-secondary">{row.key}</span>
+                        <span className={row.detected ? "text-tungsten" : "text-ink-tertiary"}>
+                          {row.cmd}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </Card>
               </div>
@@ -481,7 +559,7 @@ export function ExplorerPage() {
                       retrying={fileFetching}
                     />
                   ) : fileContent ? (
-                    <pre className="max-h-[520px] overflow-auto rounded-[8px] border border-border bg-canvas p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
+                    <pre className="max-h-[520px] overflow-auto rounded-[8px] border border-border bg-surface-2/60 p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
                       {fileContent.content}
                     </pre>
                   ) : (
@@ -500,7 +578,7 @@ export function ExplorerPage() {
             <Card>
               <CardHeader
                 title="Module Dependency Graph"
-                description="Built from real Python AST and Tree-sitter import statements"
+                description="Built from Python AST and Tree-sitter import statements"
               />
               <div className="p-5">
                 <ModuleGraphView
@@ -523,6 +601,35 @@ export function ExplorerPage() {
               <CardHeader
                 title="API Endpoint Inventory"
                 description="HTTP routes extracted from decorators and router calls"
+                action={
+                  analysis.api_endpoints.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        value={endpointSearch}
+                        onChange={(e) => setEndpointSearch(e.target.value)}
+                        placeholder="Search path, handler, file..."
+                        aria-label="Filter API endpoints"
+                        className="w-48 font-mono text-[12.5px]"
+                      />
+                      <div className="w-36">
+                        <Select
+                          aria-label="Filter endpoints by HTTP method"
+                          value={endpointMethod}
+                          onChange={setEndpointMethod}
+                          options={endpointMethods}
+                        />
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setEndpointSortAsc((p) => !p)}
+                      >
+                        <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>{endpointSortAsc ? "A-Z" : "Z-A"}</span>
+                      </Button>
+                    </div>
+                  ) : null
+                }
               />
               <div className="p-5">
                 {analysis.api_endpoints.length === 0 ? (
@@ -530,6 +637,12 @@ export function ExplorerPage() {
                     icon={<RouteIcon className="h-5 w-5" strokeWidth={1.5} />}
                     title="No HTTP endpoints detected"
                     description="FastAPI, Flask, Express, and Fastify routes appear here when present in source files."
+                  />
+                ) : filteredEndpoints.length === 0 ? (
+                  <EmptyState
+                    icon={<RouteIcon className="h-5 w-5" strokeWidth={1.5} />}
+                    title="No matching endpoints"
+                    description="Clear your search filter or method selection to view all endpoints."
                   />
                 ) : (
                   <div className="overflow-x-auto">
@@ -540,11 +653,12 @@ export function ExplorerPage() {
                           <th className="py-2 pr-4 font-medium">Path</th>
                           <th className="py-2 pr-4 font-medium">Handler</th>
                           <th className="py-2 pr-4 font-medium">Location</th>
-                          <th className="py-2 font-medium">Framework</th>
+                          <th className="py-2 pr-4 font-medium">Framework</th>
+                          <th className="py-2 text-right font-medium">Copy</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border text-ink-primary">
-                        {analysis.api_endpoints.map((ep, idx) => (
+                        {filteredEndpoints.map((ep, idx) => (
                           <tr key={`${ep.method}-${ep.path}-${idx}`}>
                             <td className="py-2.5 pr-4">
                               <Badge tone="info">{ep.method}</Badge>
@@ -554,7 +668,10 @@ export function ExplorerPage() {
                             <td className="py-2.5 pr-4 text-ink-secondary">
                               {ep.file_path}:{ep.line_number}
                             </td>
-                            <td className="py-2.5 text-ink-tertiary">{ep.framework}</td>
+                            <td className="py-2.5 pr-4 text-ink-tertiary">{ep.framework}</td>
+                            <td className="py-2.5 text-right">
+                              <CopyButton value={`${ep.method} ${ep.path}`} label="Copy route" />
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -570,6 +687,35 @@ export function ExplorerPage() {
               <CardHeader
                 title="Test Inventory"
                 description="Test functions, classes, and specs discovered across the snapshot"
+                action={
+                  analysis.test_inventory.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        value={testSearch}
+                        onChange={(e) => setTestSearch(e.target.value)}
+                        placeholder="Search test name or file..."
+                        aria-label="Filter discovered tests"
+                        className="w-48 font-mono text-[12.5px]"
+                      />
+                      <div className="w-40">
+                        <Select
+                          aria-label="Filter tests by framework"
+                          value={testFrameworkFilter}
+                          onChange={setTestFrameworkFilter}
+                          options={testFrameworks}
+                        />
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setTestSortAsc((p) => !p)}
+                      >
+                        <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>{testSortAsc ? "A-Z" : "Z-A"}</span>
+                      </Button>
+                    </div>
+                  ) : null
+                }
               />
               <div className="p-5">
                 {analysis.test_inventory.length === 0 ? (
@@ -577,6 +723,12 @@ export function ExplorerPage() {
                     icon={<FlaskConical className="h-5 w-5" strokeWidth={1.5} />}
                     title="No tests discovered"
                     description="Pytest functions, unittest classes, and Jest/Vitest specs appear here when detected."
+                  />
+                ) : filteredTests.length === 0 ? (
+                  <EmptyState
+                    icon={<FlaskConical className="h-5 w-5" strokeWidth={1.5} />}
+                    title="No matching tests"
+                    description="Adjust your search query or framework filter."
                   />
                 ) : (
                   <div className="overflow-x-auto">
@@ -586,17 +738,24 @@ export function ExplorerPage() {
                           <th className="py-2 pr-4 font-medium">Test Name</th>
                           <th className="py-2 pr-4 font-medium">Framework</th>
                           <th className="py-2 pr-4 font-medium">Kind</th>
-                          <th className="py-2 font-medium">File Location</th>
+                          <th className="py-2 pr-4 font-medium">File Location</th>
+                          <th className="py-2 text-right font-medium">Copy</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border text-ink-primary">
-                        {analysis.test_inventory.map((test, idx) => (
+                        {filteredTests.map((test, idx) => (
                           <tr key={`${test.file_path}-${test.test_name}-${idx}`}>
                             <td className="py-2.5 pr-4 text-verified">{test.test_name}</td>
                             <td className="py-2.5 pr-4 text-ink-secondary">{test.framework}</td>
                             <td className="py-2.5 pr-4 text-ink-tertiary">{test.kind}</td>
-                            <td className="py-2.5 text-ink-secondary">
+                            <td className="py-2.5 pr-4 text-ink-secondary">
                               {test.file_path}:{test.line_number}
+                            </td>
+                            <td className="py-2.5 text-right">
+                              <CopyButton
+                                value={`${test.file_path}::${test.test_name}`}
+                                label="Copy test path"
+                              />
                             </td>
                           </tr>
                         ))}

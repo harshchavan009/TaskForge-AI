@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  AlertCircle,
   AlertTriangle,
   FileDiff,
   Play,
@@ -20,6 +19,7 @@ import {
   EmptyState,
   ErrorState,
   Input,
+  PageHeader,
   Select,
   Skeleton,
   StatusChip,
@@ -28,16 +28,21 @@ import {
   useToast,
 } from "../components/ui";
 import { UnifiedDiffViewer } from "../components/diff/UnifiedDiffViewer";
+import { StructuredErrorCard } from "../components/workflow/StructuredErrorCard";
 import { shortSha } from "../lib/utils";
 import { useAuth } from "../lib/auth";
+import { usePreferences } from "../lib/preferences";
 
 export function ImplementationPage() {
   const { taskId } = useParams<{ taskId?: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const { user } = useAuth();
+  const { activeRepoId } = usePreferences();
   const canMutate = user?.role === "admin" || user?.role === "engineer";
+  const repoQuery = searchParams.get("repo") || activeRepoId;
 
   const [provider, setProvider] = useState<"openai" | "anthropic" | "gemini">("openai");
   const [generateTests, setGenerateTests] = useState(true);
@@ -135,65 +140,65 @@ export function ImplementationPage() {
   }));
 
   const providerOptions = [
-    { value: "openai", label: "openai" },
-    { value: "anthropic", label: "anthropic" },
-    { value: "gemini", label: "gemini" },
+    { value: "openai", label: "openai (server .env)" },
+    { value: "anthropic", label: "anthropic (server .env)" },
+    { value: "gemini", label: "gemini (server .env)" },
   ];
 
   return (
     <div className="space-y-6">
-      <Card className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
-            Reference Implementation Workspace
-          </h1>
-          <p className="mt-1 text-[15px] leading-[22px] text-ink-secondary">
-            Generate or apply reference code and feature tests in isolated working copies, inspect
-            unified diffs, and review static warnings.
-          </p>
-        </div>
+      <PageHeader
+        title="Implementation"
+        description="Generate or manually author reference patches and feature tests in isolated working copies."
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-72">
+              <Select
+                aria-label="Select task"
+                value={selectedTaskId}
+                onChange={(val) =>
+                  navigate(
+                    repoQuery
+                      ? `/app/implementations/${val}?repo=${encodeURIComponent(repoQuery)}`
+                      : `/app/implementations/${val}`,
+                  )
+                }
+                options={taskOptions}
+                disabled={tasksLoading || eligibleTasks.length === 0}
+                placeholder="No tasks available"
+              />
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="w-72">
-            <Select
-              aria-label="Select task"
-              value={selectedTaskId}
-              onChange={(val) => navigate(`/app/implementations/${val}`)}
-              options={taskOptions}
-              disabled={tasksLoading || eligibleTasks.length === 0}
-              placeholder="No tasks available"
-            />
+            {canMutate && selectedTask ? (
+              <>
+                <div className="w-44">
+                  <Select
+                    aria-label="Select LLM provider"
+                    value={provider}
+                    onChange={(v) => setProvider(v as "openai" | "anthropic" | "gemini")}
+                    options={providerOptions}
+                  />
+                </div>
+
+                <Button onClick={handleRunAgent} disabled={implementMutation.isPending}>
+                  <Play className="h-4 w-4" strokeWidth={1.5} />
+                  <span>
+                    {implementMutation.isPending ? "Implementing..." : "Run Implementation Agent"}
+                  </span>
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  onClick={() => setShowManualForm((prev) => !prev)}
+                >
+                  <Wrench className="h-4 w-4" strokeWidth={1.5} />
+                  <span>Manual Edit</span>
+                </Button>
+              </>
+            ) : null}
           </div>
-
-          {canMutate && selectedTask ? (
-            <>
-              <div className="w-36">
-                <Select
-                  aria-label="Select LLM provider"
-                  value={provider}
-                  onChange={(v) => setProvider(v as "openai" | "anthropic" | "gemini")}
-                  options={providerOptions}
-                />
-              </div>
-
-              <Button onClick={handleRunAgent} disabled={implementMutation.isPending}>
-                <Play className="h-4 w-4" strokeWidth={1.5} />
-                <span>
-                  {implementMutation.isPending ? "Implementing..." : "Run Implementation Agent"}
-                </span>
-              </Button>
-
-              <Button
-                variant="secondary"
-                onClick={() => setShowManualForm((prev) => !prev)}
-              >
-                <Wrench className="h-4 w-4" strokeWidth={1.5} />
-                <span>Manual Edit</span>
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </Card>
+        }
+      />
 
       {canMutate && selectedTask ? (
         <div>
@@ -206,13 +211,13 @@ export function ImplementationPage() {
       ) : null}
 
       {errorBanner ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-[8px] border border-danger/40 bg-danger-soft p-3 text-[13px] text-ink-primary"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
-          <span>{errorBanner}</span>
-        </div>
+        <StructuredErrorCard
+          error={errorBanner}
+          taskId={selectedTask?.id}
+          repoId={repoQuery}
+          onRerun={canMutate && selectedTask ? handleRunAgent : undefined}
+          rerunning={implementMutation.isPending}
+        />
       ) : null}
 
       {showManualForm && selectedTask ? (
