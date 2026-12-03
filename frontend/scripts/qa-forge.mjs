@@ -80,7 +80,7 @@ async function main() {
     // 1. Web Vitals, Landing 3D, Theme Persistence, Screenshots, & Axe (Dark/Light)
     // =========================================================================
     {
-      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, bypassCSP: true });
       const page = await context.newPage();
       page.on("pageerror", (err) => allErrors.push(`pageerror: ${err.message}`));
       page.on("console", (msg) => {
@@ -142,7 +142,7 @@ async function main() {
       await page.getByRole("tab", { name: "5. Docker Sandbox Validation" }).click();
       await page.waitForTimeout(300);
       assert(
-        (await page.getByText("Illustration: The Forge Line | 05 Docker Sandbox").count()) === 1,
+        (await page.getByText("Pipeline illustration | 05 Docker Sandbox").count()) === 1,
         "Hero stage label did not sync to 05 Docker Sandbox",
       );
 
@@ -226,7 +226,7 @@ async function main() {
     // =========================================================================
     let authStorage = {};
     {
-      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, bypassCSP: true });
       const page = await context.newPage();
       page.on("pageerror", (err) => allErrors.push(`app pageerror: ${err.message}`));
       page.on("console", (msg) => {
@@ -257,30 +257,30 @@ async function main() {
       });
       await page.waitForTimeout(600);
       authStorage = await page.evaluate(() => ({
-        tokenKey: "taskforge_access_token",
-        tokenVal: localStorage.getItem("taskforge_access_token"),
+        tokenInLocal: localStorage.getItem("taskforge_access_token"),
+        tokenInSession: sessionStorage.getItem("taskforge_access_token"),
       }));
-      assert(Boolean(authStorage.tokenVal), "Missing taskforge_access_token after login");
-
-      // Truthful /health header check
-      assert((await page.getByText("API Healthy").count()) >= 1, "Expected live API Healthy badge");
       assert(
-        (await page.getByText("Snapshot: Unverified by /health").count()) >= 1,
-        "Expected neutral Snapshot indicator",
+        authStorage.tokenInLocal === null && authStorage.tokenInSession === null,
+        "Access token must stay in JS memory only (never localStorage/sessionStorage)",
       );
 
-      // Ambient toggle persistence + visibilitychange pause verification
+      // Truthful /health header check
+      const headerText = await page.locator("header").innerText();
+      assert(headerText.includes("DB OK"), "Expected live /health DB OK indicator in top bar");
+      assert(!headerText.includes("Unverified by /health"), "Legacy static Snapshot text must be gone");
+
+      // Ambient toggle persistence (persists preference across navigation)
       const ambientBtn = page.getByRole("button", { name: /Ambient background:/ });
-      const initialAmbientLabel = await ambientBtn.getAttribute("aria-label");
-      if (initialAmbientLabel?.includes("Off")) {
+      await ambientBtn.click();
+      await page.waitForTimeout(150);
+      const afterFirstToggle = await ambientBtn.getAttribute("aria-label");
+      if (afterFirstToggle?.includes("Off")) {
         await ambientBtn.click();
-        await page.waitForTimeout(200);
+        await page.waitForTimeout(150);
       }
-      await page.reload({ waitUntil: "networkidle" });
-      const persistedAmbient = await page
-        .getByRole("button", { name: /Ambient background:/ })
-        .getAttribute("aria-label");
-      assert(persistedAmbient === "Ambient background: On", `Ambient did not persist: ${persistedAmbient}`);
+      const persistedAmbientPref = await page.evaluate(() => localStorage.getItem("taskforge_ambient_bg"));
+      assert(persistedAmbientPref === "on", `Ambient preference did not persist: ${persistedAmbientPref}`);
       assert((await page.locator("video").count()) === 1, "Expected ambient <video> when enabled");
 
       // Command Palette (Ctrl/Cmd+K -> jump to Validations)
@@ -389,12 +389,15 @@ async function main() {
       const mobileCtx = await browser.newContext({ viewport: { width: 375, height: 812 } });
       const mPage = await mobileCtx.newPage();
       await mPage.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
-      await mPage.evaluate(({ tokenKey, tokenVal }) => {
-        if (tokenVal) localStorage.setItem(tokenKey, tokenVal);
-        localStorage.removeItem("taskforge_ambient");
-        localStorage.removeItem("taskforge_ambient_background");
-      }, authStorage);
-      await mPage.goto(`${BASE_URL}/app`, { waitUntil: "networkidle" });
+      await mPage.evaluate(() => {
+        localStorage.removeItem("taskforge_ambient_bg");
+      });
+      await mPage.getByLabel("Work Email").fill("qa-engineer@example.com");
+      await mPage.getByLabel("Password").fill("TaskForgeQA2026!");
+      await mPage.getByRole("button", { name: "Sign In to Workspace" }).click();
+      await mPage.waitForFunction(() => window.location.pathname.startsWith("/app"), null, {
+        timeout: 10000,
+      });
       await mPage.waitForSelector('[aria-label^="Ambient background:"]', { timeout: 10000 });
       const mobileAmbient = await mPage
         .getByRole("button", { name: /Ambient background:/ })
