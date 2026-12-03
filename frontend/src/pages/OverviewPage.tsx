@@ -596,7 +596,7 @@ export function OverviewPage() {
                       fontSize: "12.5px",
                     }}
                   />
-                  <Bar dataKey="duration" fill={palette.ember} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="duration" fill={palette.ember} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             )}

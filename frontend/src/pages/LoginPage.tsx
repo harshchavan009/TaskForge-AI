@@ -339,11 +339,16 @@ export function LoginPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2">
-              {LOGIN_SPECS.map((spec) => {
+            <div className="grid grid-cols-1 border-t border-border sm:grid-cols-2">
+              {LOGIN_SPECS.map((spec, idx) => {
                 const Icon = spec.icon;
                 return (
-                  <div key={spec.title} className="bg-surface-1/90 p-4">
+                  <div
+                    key={spec.title}
+                    className={`bg-surface-1 p-4 ${idx < 2 ? "border-b border-border" : ""} ${
+                      idx % 2 === 0 ? "sm:border-r sm:border-border" : ""
+                    }`}
+                  >
                     <div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink-primary">
                       <Icon className="h-4 w-4 text-ember-text" strokeWidth={1.5} />
                       <span>{spec.title}</span>

@@ -438,7 +438,7 @@ export function BenchmarkPage() {
                       fontSize: "12.5px",
                     }}
                   />
-                  <Bar dataKey="passRate" fill={palette.ember} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="passRate" fill={palette.ember} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             )}

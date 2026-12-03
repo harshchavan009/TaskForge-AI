@@ -452,7 +452,7 @@ export function ExplorerPage() {
                               fontSize: "12.5px",
                             }}
                           />
-                          <Bar dataKey="files" fill={palette.ember} radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="files" fill={palette.ember} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                         </BarChart>
                       </ResponsiveContainer>
                     )}
