@@ -1,4 +1,4 @@
-/* TaskForge AI: Design System — Three Switchable Palettes (A, B, C) across Dark & Light */
+/* TaskForge AI: Design System - Six Switchable Palettes (A-F) across Dark & Light */
 
 :root {
   --ease-forge: cubic-bezier(0.22, 1, 0.36, 1);
@@ -478,4 +478,463 @@
   --diff-code-delete-edit-background-color: rgba(179, 50, 31, 0.2);
   --diff-gutter-selected-background-color: #EDE5D4;
   --diff-code-selected-background-color: rgba(168, 71, 15, 0.12);
+}
+
+/* ============================================================================
+   PALETTE D: "Nordic Steel and Cobalt" (Cool Steel Dark & Glacier Slate Light)
+   ============================================================================ */
+[data-palette="palette-d"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-base-rgb: 9 13 18;
+  --surface-1-rgb: 15 21 29;
+  --surface-2-rgb: 22 30 41;
+  --surface-3-rgb: 30 40 54;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #090D12 0%, #0D141D 100%);
+
+  --surface-glass: rgba(15, 21, 29, 0.84);
+  --surface-glass-elevated: rgba(22, 30, 41, 0.88);
+  --border-hairline: rgba(180, 205, 235, 0.10);
+  --border-strong: rgba(180, 205, 235, 0.20);
+  --highlight-top: rgba(237, 242, 248, 0.07);
+  --shadow-panel: 0 18px 42px -18px rgba(3, 7, 14, 0.58);
+  --shadow-active: 0 0 0 1px rgba(88, 172, 255, 0.42), 0 18px 42px -16px rgba(88, 172, 255, 0.16);
+
+  --text-primary: #EDF2F8;
+  --text-secondary: #A5B4C8;
+  --text-tertiary: #8799B0;
+  --text-muted-deco: #6E8099;
+
+  --accent-ember: #58ACFF;
+  --accent-ember-hover: #7CC0FF;
+  --accent-ember-pressed: #3C92E8;
+  --accent-ember-text: #58ACFF;
+  --accent-ember-fg: #08131E;
+  --accent-ember-soft: rgba(88, 172, 255, 0.14);
+
+  --accent-link: #5CD6D0;
+  --accent-brass: #E6A962;
+  --accent-brass-soft: rgba(230, 169, 98, 0.14);
+
+  --accent-verified: #49D19E;
+  --accent-verified-soft: rgba(73, 209, 158, 0.14);
+  --accent-tungsten: #7CC0FF;
+  --accent-tungsten-soft: rgba(124, 192, 255, 0.14);
+
+  --danger: #FF7575;
+  --danger-soft: rgba(255, 117, 117, 0.13);
+  --warning: #F4B740;
+  --warning-soft: rgba(244, 183, 64, 0.14);
+  --success: #49D19E;
+  --success-soft: rgba(73, 209, 158, 0.14);
+
+  --chart-1: #58ACFF;
+  --chart-2: #5CD6D0;
+  --chart-3: #49D19E;
+  --chart-4: #E6A962;
+  --chart-5: #8C9EB5;
+  --chart-6: #7CC0FF;
+  --chart-rust: #8C9EB5;
+  --chart-sand: #E6A962;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(88, 172, 255, 0.08), transparent 60%);
+  --scrim-backdrop: rgba(9, 13, 18, 0.80);
+
+  --diff-background-color: #090D12;
+  --diff-text-color: #EDF2F8;
+  --diff-gutter-insert-background-color: rgba(73, 209, 158, 0.16);
+  --diff-gutter-insert-text-color: #49D19E;
+  --diff-gutter-delete-background-color: rgba(255, 117, 117, 0.16);
+  --diff-gutter-delete-text-color: #FF7575;
+  --diff-code-insert-background-color: rgba(73, 209, 158, 0.10);
+  --diff-code-delete-background-color: rgba(255, 117, 117, 0.10);
+  --diff-code-insert-edit-background-color: rgba(73, 209, 158, 0.22);
+  --diff-code-delete-edit-background-color: rgba(255, 117, 117, 0.22);
+  --diff-gutter-selected-background-color: #1E2836;
+  --diff-code-selected-background-color: rgba(88, 172, 255, 0.14);
+}
+
+[data-palette="palette-d"][data-theme="light"] {
+  color-scheme: light;
+
+  --bg-base-rgb: 238 242 246;
+  --surface-1-rgb: 248 250 252;
+  --surface-2-rgb: 242 245 249;
+  --surface-3-rgb: 229 234 240;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #EEF2F6 0%, #E7ECF2 100%);
+
+  --surface-glass: rgba(248, 250, 252, 0.88);
+  --surface-glass-elevated: rgba(242, 245, 249, 0.92);
+  --border-hairline: rgba(15, 28, 46, 0.12);
+  --border-strong: rgba(15, 28, 46, 0.24);
+  --highlight-top: rgba(252, 254, 255, 0.90);
+  --shadow-panel: 0 14px 32px -14px rgba(15, 28, 46, 0.12);
+  --shadow-active: 0 0 0 1px rgba(20, 85, 166, 0.34), 0 14px 34px -14px rgba(20, 85, 166, 0.15);
+
+  --text-primary: #0F1C2E;
+  --text-secondary: #3D4E66;
+  --text-tertiary: #4D5F77;
+  --text-muted-deco: #697B93;
+
+  --accent-ember: #1455A6;
+  --accent-ember-hover: #1B66C2;
+  --accent-ember-pressed: #0E4387;
+  --accent-ember-text: #1455A6;
+  --accent-ember-fg: #F4F8FC;
+  --accent-ember-soft: rgba(20, 85, 166, 0.11);
+
+  --accent-link: #0F6470;
+  --accent-brass: #7C4B09;
+  --accent-brass-soft: rgba(124, 75, 9, 0.11);
+
+  --accent-verified: #0E684B;
+  --accent-verified-soft: rgba(14, 104, 75, 0.11);
+  --accent-tungsten: #1455A6;
+  --accent-tungsten-soft: rgba(20, 85, 166, 0.11);
+
+  --danger: #B02C2C;
+  --danger-soft: rgba(176, 44, 44, 0.10);
+  --warning: #784700;
+  --warning-soft: rgba(120, 71, 0, 0.11);
+  --success: #0E684B;
+  --success-soft: rgba(14, 104, 75, 0.11);
+
+  --chart-1: #1455A6;
+  --chart-2: #7C4B09;
+  --chart-3: #0E684B;
+  --chart-4: #0F6470;
+  --chart-5: #9E5238;
+  --chart-6: #4D5F77;
+  --chart-rust: #9E5238;
+  --chart-sand: #7C4B09;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(20, 85, 166, 0.06), transparent 60%);
+  --scrim-backdrop: rgba(15, 28, 46, 0.44);
+
+  --diff-background-color: #F8FAFC;
+  --diff-text-color: #0F1C2E;
+  --diff-gutter-insert-background-color: rgba(14, 104, 75, 0.13);
+  --diff-gutter-insert-text-color: #0E684B;
+  --diff-gutter-delete-background-color: rgba(176, 44, 44, 0.13);
+  --diff-gutter-delete-text-color: #B02C2C;
+  --diff-code-insert-background-color: rgba(14, 104, 75, 0.08);
+  --diff-code-delete-background-color: rgba(176, 44, 44, 0.08);
+  --diff-code-insert-edit-background-color: rgba(14, 104, 75, 0.19);
+  --diff-code-delete-edit-background-color: rgba(176, 44, 44, 0.19);
+  --diff-gutter-selected-background-color: #E5EAF0;
+  --diff-code-selected-background-color: rgba(20, 85, 166, 0.10);
+}
+
+/* ============================================================================
+   PALETTE E: "Obsidian and Terracotta" (Warm Espresso Dark & Sandstone Light)
+   ============================================================================ */
+[data-palette="palette-e"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-base-rgb: 13 10 10;
+  --surface-1-rgb: 21 17 16;
+  --surface-2-rgb: 29 23 22;
+  --surface-3-rgb: 39 32 30;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #0D0A0A 0%, #140F0E 100%);
+
+  --surface-glass: rgba(21, 17, 16, 0.84);
+  --surface-glass-elevated: rgba(29, 23, 22, 0.88);
+  --border-hairline: rgba(240, 218, 210, 0.10);
+  --border-strong: rgba(240, 218, 210, 0.20);
+  --highlight-top: rgba(246, 236, 232, 0.07);
+  --shadow-panel: 0 18px 42px -18px rgba(8, 4, 4, 0.60);
+  --shadow-active: 0 0 0 1px rgba(240, 120, 91, 0.42), 0 18px 42px -16px rgba(240, 120, 91, 0.16);
+
+  --text-primary: #F6ECE8;
+  --text-secondary: #C0AFA9;
+  --text-tertiary: #9B8A84;
+  --text-muted-deco: #7D6D67;
+
+  --accent-ember: #F0785B;
+  --accent-ember-hover: #F79077;
+  --accent-ember-pressed: #D45B3E;
+  --accent-ember-text: #F0785B;
+  --accent-ember-fg: #140907;
+  --accent-ember-soft: rgba(240, 120, 91, 0.14);
+
+  --accent-link: #DFB56B;
+  --accent-brass: #DFB56B;
+  --accent-brass-soft: rgba(223, 181, 107, 0.14);
+
+  --accent-verified: #5AC89F;
+  --accent-verified-soft: rgba(90, 200, 159, 0.14);
+  --accent-tungsten: #8CBAD0;
+  --accent-tungsten-soft: rgba(140, 186, 208, 0.14);
+
+  --danger: #FF787D;
+  --danger-soft: rgba(255, 120, 125, 0.13);
+  --warning: #F0B44B;
+  --warning-soft: rgba(240, 180, 75, 0.14);
+  --success: #5AC89F;
+  --success-soft: rgba(90, 200, 159, 0.14);
+
+  --chart-1: #F0785B;
+  --chart-2: #DFB56B;
+  --chart-3: #5AC89F;
+  --chart-4: #8CBAD0;
+  --chart-5: #C0AFA9;
+  --chart-6: #E8956A;
+  --chart-rust: #F0785B;
+  --chart-sand: #DFB56B;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(240, 120, 91, 0.08), transparent 60%);
+  --scrim-backdrop: rgba(13, 10, 10, 0.80);
+
+  --diff-background-color: #0D0A0A;
+  --diff-text-color: #F6ECE8;
+  --diff-gutter-insert-background-color: rgba(90, 200, 159, 0.16);
+  --diff-gutter-insert-text-color: #5AC89F;
+  --diff-gutter-delete-background-color: rgba(255, 120, 125, 0.16);
+  --diff-gutter-delete-text-color: #FF787D;
+  --diff-code-insert-background-color: rgba(90, 200, 159, 0.10);
+  --diff-code-delete-background-color: rgba(255, 120, 125, 0.10);
+  --diff-code-insert-edit-background-color: rgba(90, 200, 159, 0.22);
+  --diff-code-delete-edit-background-color: rgba(255, 120, 125, 0.22);
+  --diff-gutter-selected-background-color: #27201E;
+  --diff-code-selected-background-color: rgba(240, 120, 91, 0.14);
+}
+
+[data-palette="palette-e"][data-theme="light"] {
+  color-scheme: light;
+
+  --bg-base-rgb: 244 240 237;
+  --surface-1-rgb: 250 248 246;
+  --surface-2-rgb: 245 241 238;
+  --surface-3-rgb: 234 227 222;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #F4F0ED 0%, #EDE5DF 100%);
+
+  --surface-glass: rgba(250, 248, 246, 0.88);
+  --surface-glass-elevated: rgba(245, 241, 238, 0.92);
+  --border-hairline: rgba(38, 20, 16, 0.12);
+  --border-strong: rgba(38, 20, 16, 0.24);
+  --highlight-top: rgba(253, 250, 248, 0.90);
+  --shadow-panel: 0 14px 32px -14px rgba(38, 20, 16, 0.12);
+  --shadow-active: 0 0 0 1px rgba(166, 44, 30, 0.34), 0 14px 34px -14px rgba(166, 44, 30, 0.15);
+
+  --text-primary: #241410;
+  --text-secondary: #59423B;
+  --text-tertiary: #685049;
+  --text-muted-deco: #826A63;
+
+  --accent-ember: #A62C1E;
+  --accent-ember-hover: #8D2316;
+  --accent-ember-pressed: #731B11;
+  --accent-ember-text: #A62C1E;
+  --accent-ember-fg: #FBF7F4;
+  --accent-ember-soft: rgba(166, 44, 30, 0.11);
+
+  --accent-link: #1F556E;
+  --accent-brass: #784C0E;
+  --accent-brass-soft: rgba(120, 76, 14, 0.11);
+
+  --accent-verified: #14664B;
+  --accent-verified-soft: rgba(20, 102, 75, 0.11);
+  --accent-tungsten: #1F556E;
+  --accent-tungsten-soft: rgba(31, 85, 110, 0.11);
+
+  --danger: #A62626;
+  --danger-soft: rgba(166, 38, 38, 0.10);
+  --warning: #784700;
+  --warning-soft: rgba(120, 71, 0, 0.11);
+  --success: #14664B;
+  --success-soft: rgba(20, 102, 75, 0.11);
+
+  --chart-1: #A62C1E;
+  --chart-2: #784C0E;
+  --chart-3: #14664B;
+  --chart-4: #1F556E;
+  --chart-5: #B56241;
+  --chart-6: #685049;
+  --chart-rust: #B56241;
+  --chart-sand: #784C0E;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(166, 44, 30, 0.06), transparent 60%);
+  --scrim-backdrop: rgba(36, 20, 16, 0.44);
+
+  --diff-background-color: #FAF8F6;
+  --diff-text-color: #241410;
+  --diff-gutter-insert-background-color: rgba(20, 102, 75, 0.13);
+  --diff-gutter-insert-text-color: #14664B;
+  --diff-gutter-delete-background-color: rgba(166, 38, 38, 0.13);
+  --diff-gutter-delete-text-color: #A62626;
+  --diff-code-insert-background-color: rgba(20, 102, 75, 0.08);
+  --diff-code-delete-background-color: rgba(166, 38, 38, 0.08);
+  --diff-code-insert-edit-background-color: rgba(20, 102, 75, 0.19);
+  --diff-code-delete-edit-background-color: rgba(166, 38, 38, 0.19);
+  --diff-gutter-selected-background-color: #EAE3DE;
+  --diff-code-selected-background-color: rgba(166, 44, 30, 0.10);
+}
+
+/* ============================================================================
+   PALETTE F: "Charcoal and Olive Gold" (Sage Charcoal Dark & Parchment Moss Light)
+   ============================================================================ */
+[data-palette="palette-f"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-base-rgb: 11 12 10;
+  --surface-1-rgb: 18 20 17;
+  --surface-2-rgb: 26 29 24;
+  --surface-3-rgb: 35 39 33;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #0B0C0A 0%, #10120F 100%);
+
+  --surface-glass: rgba(18, 20, 17, 0.84);
+  --surface-glass-elevated: rgba(26, 29, 24, 0.88);
+  --border-hairline: rgba(220, 226, 204, 0.10);
+  --border-strong: rgba(220, 226, 204, 0.20);
+  --highlight-top: rgba(238, 240, 230, 0.07);
+  --shadow-panel: 0 18px 42px -18px rgba(4, 6, 4, 0.60);
+  --shadow-active: 0 0 0 1px rgba(224, 190, 99, 0.42), 0 18px 42px -16px rgba(224, 190, 99, 0.16);
+
+  --text-primary: #EEF0E6;
+  --text-secondary: #B1B6A4;
+  --text-tertiary: #8F9682;
+  --text-muted-deco: #737A67;
+
+  --accent-ember: #E0BE63;
+  --accent-ember-hover: #ECD07E;
+  --accent-ember-pressed: #C7A348;
+  --accent-ember-text: #E0BE63;
+  --accent-ember-fg: #131209;
+  --accent-ember-soft: rgba(224, 190, 99, 0.14);
+
+  --accent-link: #88C98F;
+  --accent-brass: #D6B05A;
+  --accent-brass-soft: rgba(214, 176, 90, 0.14);
+
+  --accent-verified: #68CE8A;
+  --accent-verified-soft: rgba(104, 206, 138, 0.14);
+  --accent-tungsten: #89B4C9;
+  --accent-tungsten-soft: rgba(137, 180, 201, 0.14);
+
+  --danger: #F57A6E;
+  --danger-soft: rgba(245, 122, 110, 0.13);
+  --warning: #EBB44A;
+  --warning-soft: rgba(235, 180, 74, 0.14);
+  --success: #68CE8A;
+  --success-soft: rgba(104, 206, 138, 0.14);
+
+  --chart-1: #E0BE63;
+  --chart-2: #88C98F;
+  --chart-3: #89B4C9;
+  --chart-4: #D48562;
+  --chart-5: #B1B6A4;
+  --chart-6: #68CE8A;
+  --chart-rust: #D48562;
+  --chart-sand: #E0BE63;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(224, 190, 99, 0.08), transparent 60%);
+  --scrim-backdrop: rgba(11, 12, 10, 0.80);
+
+  --diff-background-color: #0B0C0A;
+  --diff-text-color: #EEF0E6;
+  --diff-gutter-insert-background-color: rgba(104, 206, 138, 0.16);
+  --diff-gutter-insert-text-color: #68CE8A;
+  --diff-gutter-delete-background-color: rgba(245, 122, 110, 0.16);
+  --diff-gutter-delete-text-color: #F57A6E;
+  --diff-code-insert-background-color: rgba(104, 206, 138, 0.10);
+  --diff-code-delete-background-color: rgba(245, 122, 110, 0.10);
+  --diff-code-insert-edit-background-color: rgba(104, 206, 138, 0.22);
+  --diff-code-delete-edit-background-color: rgba(245, 122, 110, 0.22);
+  --diff-gutter-selected-background-color: #232721;
+  --diff-code-selected-background-color: rgba(224, 190, 99, 0.14);
+}
+
+[data-palette="palette-f"][data-theme="light"] {
+  color-scheme: light;
+
+  --bg-base-rgb: 242 242 236;
+  --surface-1-rgb: 250 249 245;
+  --surface-2-rgb: 244 244 237;
+  --surface-3-rgb: 232 232 222;
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --bg-canvas-gradient: linear-gradient(180deg, #F2F2EC 0%, #E9EAE1 100%);
+
+  --surface-glass: rgba(250, 249, 245, 0.88);
+  --surface-glass-elevated: rgba(244, 244, 237, 0.92);
+  --border-hairline: rgba(26, 30, 20, 0.12);
+  --border-strong: rgba(26, 30, 20, 0.24);
+  --highlight-top: rgba(253, 253, 250, 0.90);
+  --shadow-panel: 0 14px 32px -14px rgba(26, 30, 20, 0.12);
+  --shadow-active: 0 0 0 1px rgba(58, 84, 34, 0.34), 0 14px 34px -14px rgba(58, 84, 34, 0.15);
+
+  --text-primary: #1A1E14;
+  --text-secondary: #48503D;
+  --text-tertiary: #565F4A;
+  --text-muted-deco: #6E7861;
+
+  --accent-ember: #3A5422;
+  --accent-ember-hover: #48662B;
+  --accent-ember-pressed: #2C4119;
+  --accent-ember-text: #3A5422;
+  --accent-ember-fg: #F7F8F2;
+  --accent-ember-soft: rgba(58, 84, 34, 0.11);
+
+  --accent-link: #1D5E66;
+  --accent-brass: #735208;
+  --accent-brass-soft: rgba(115, 82, 8, 0.11);
+
+  --accent-verified: #166641;
+  --accent-verified-soft: rgba(22, 102, 65, 0.11);
+  --accent-tungsten: #25586E;
+  --accent-tungsten-soft: rgba(37, 88, 110, 0.11);
+
+  --danger: #A82E28;
+  --danger-soft: rgba(168, 46, 40, 0.10);
+  --warning: #754B03;
+  --warning-soft: rgba(117, 75, 3, 0.11);
+  --success: #166641;
+  --success-soft: rgba(22, 102, 65, 0.11);
+
+  --chart-1: #3A5422;
+  --chart-2: #735208;
+  --chart-3: #1D5E66;
+  --chart-4: #9E5238;
+  --chart-5: #565F4A;
+  --chart-6: #166641;
+  --chart-rust: #9E5238;
+  --chart-sand: #735208;
+
+  --glow-copper: radial-gradient(ellipse at 65% 18%, rgba(58, 84, 34, 0.06), transparent 60%);
+  --scrim-backdrop: rgba(26, 30, 20, 0.44);
+
+  --diff-background-color: #FAF9F5;
+  --diff-text-color: #1A1E14;
+  --diff-gutter-insert-background-color: rgba(22, 102, 65, 0.13);
+  --diff-gutter-insert-text-color: #166641;
+  --diff-gutter-delete-background-color: rgba(168, 46, 40, 0.13);
+  --diff-gutter-delete-text-color: #A82E28;
+  --diff-code-insert-background-color: rgba(22, 102, 65, 0.08);
+  --diff-code-delete-background-color: rgba(168, 46, 40, 0.08);
+  --diff-code-insert-edit-background-color: rgba(22, 102, 65, 0.19);
+  --diff-code-delete-edit-background-color: rgba(168, 46, 40, 0.19);
+  --diff-gutter-selected-background-color: #E8E8DE;
+  --diff-code-selected-background-color: rgba(58, 84, 34, 0.10);
 }

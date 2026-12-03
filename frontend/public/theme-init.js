@@ -9,7 +9,14 @@
       resolved = "dark";
     }
     var storedPalette = localStorage.getItem("taskforge_palette") || "palette-a";
-    if (storedPalette !== "palette-a" && storedPalette !== "palette-b" && storedPalette !== "palette-c") {
+    if (
+      storedPalette !== "palette-a" &&
+      storedPalette !== "palette-b" &&
+      storedPalette !== "palette-c" &&
+      storedPalette !== "palette-d" &&
+      storedPalette !== "palette-e" &&
+      storedPalette !== "palette-f"
+    ) {
       storedPalette = "palette-a";
     }
     var root = document.documentElement;

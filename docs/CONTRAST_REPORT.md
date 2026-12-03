@@ -1,4 +1,4 @@
-# WCAG 2.1 AA Contrast Report (Three Switchable Palettes)
+# WCAG 2.1 AA Contrast Report (Six Switchable Palettes: A-F)
 
 Measured computationally using W3C WCAG 2.1 relative luminance (`L = 0.2126 R + 0.7152 G + 0.0722 B`).
 Target thresholds: **4.50:1** minimum for normal body/label text, **3.00:1** minimum for large display headings (`>= 24px` or `>= 18.66px` bold) and non-text UI boundaries.
@@ -115,13 +115,114 @@ Target thresholds: **4.50:1** minimum for normal body/label text, **3.00:1** min
 
 ---
 
+## Palette D: "Nordic Steel and Cobalt" (Cool Steel Dark & Glacier Slate Light)
+
+### Palette D - Dark
+| Token | Hex | Min Ratio across #090D12 / #0F151D / #161E29 / #1E2836 | Status |
+|---|---|---:|---|
+| `text-primary` | `#EDF2F8` | **13.21:1** | AA PASS |
+| `text-secondary` | `#A5B4C8` | **7.06:1** | AA PASS |
+| `text-tertiary` | `#8799B0` | **5.11:1** | AA PASS |
+| `accent-primary` | `#58ACFF` | **6.20:1** | AA PASS |
+| `accent-link` | `#5CD6D0` | **8.49:1** | AA PASS |
+| `accent-brass` | `#E6A962` | **7.24:1** | AA PASS |
+| `verified` | `#49D19E` | **7.72:1** | AA PASS |
+| `danger` | `#FF7575` | **5.70:1** | AA PASS |
+| `warning` | `#F4B740` | **8.28:1** | AA PASS |
+| `info` | `#7CC0FF` | **7.68:1** | AA PASS |
+| Primary CTA (`#08131E` on `#58ACFF`) | - | **7.81:1** | AAA PASS |
+
+### Palette D - Light
+| Token | Hex | Min Ratio across #EEF2F6 / #F8FAFC / #F2F5F9 / #E5EAF0 | Status |
+|---|---|---:|---|
+| `text-primary` | `#0F1C2E` | **14.16:1** | AA PASS |
+| `text-secondary` | `#3D4E66` | **7.00:1** | AA PASS |
+| `text-tertiary` | `#4D5F77` | **5.39:1** | AA PASS |
+| `accent-primary` | `#1455A6` | **6.03:1** | AA PASS |
+| `accent-link` | `#0F6470` | **5.64:1** | AA PASS |
+| `accent-brass` | `#7C4B09` | **6.05:1** | AA PASS |
+| `verified` | `#0E684B` | **5.60:1** | AA PASS |
+| `danger` | `#B02C2C` | **5.35:1** | AA PASS |
+| `warning` | `#784700` | **6.43:1** | AA PASS |
+| `info` | `#1455A6` | **6.03:1** | AA PASS |
+| Primary CTA (`#F4F8FC` on `#1455A6`) | - | **6.83:1** | AA PASS |
+
+---
+
+## Palette E: "Obsidian and Terracotta" (Warm Espresso Dark & Sandstone Light)
+
+### Palette E - Dark
+| Token | Hex | Min Ratio across #0D0A0A / #151110 / #1D1716 / #27201E | Status |
+|---|---|---:|---|
+| `text-primary` | `#F6ECE8` | **13.79:1** | AA PASS |
+| `text-secondary` | `#C0AFA9` | **7.58:1** | AA PASS |
+| `text-tertiary` | `#9B8A84` | **4.85:1** | AA PASS |
+| `accent-primary` | `#F0785B` | **5.75:1** | AA PASS |
+| `accent-link` | `#DFB56B` | **8.36:1** | AA PASS |
+| `verified` | `#5AC89F` | **7.77:1** | AA PASS |
+| `danger` | `#FF787D` | **6.28:1** | AA PASS |
+| `warning` | `#F0B44B` | **8.64:1** | AA PASS |
+| `info` | `#8CBAD0` | **7.66:1** | AA PASS |
+| Primary CTA (`#140907` on `#F0785B`) | - | **7.04:1** | AAA PASS |
+
+### Palette E - Light
+| Token | Hex | Min Ratio across #F4F0ED / #FAF8F6 / #F5F1EE / #EAE3DE | Status |
+|---|---|---:|---|
+| `text-primary` | `#241410` | **13.99:1** | AA PASS |
+| `text-secondary` | `#59423B` | **7.30:1** | AA PASS |
+| `text-tertiary` | `#685049` | **5.84:1** | AA PASS |
+| `accent-primary` | `#A62C1E` | **5.51:1** | AA PASS |
+| `accent-link` | `#1F556E` | **6.40:1** | AA PASS |
+| `accent-brass` | `#784C0E` | **5.83:1** | AA PASS |
+| `verified` | `#14664B` | **5.46:1** | AA PASS |
+| `danger` | `#A62626` | **5.65:1** | AA PASS |
+| `warning` | `#784700` | **6.13:1** | AA PASS |
+| `info` | `#1F556E` | **6.40:1** | AA PASS |
+| Primary CTA (`#FBF7F4` on `#A62C1E`) | - | **6.57:1** | AA PASS |
+
+---
+
+## Palette F: "Charcoal and Olive Gold" (Sage Charcoal Dark & Parchment Moss Light)
+
+### Palette F - Dark
+| Token | Hex | Min Ratio across #0B0C0A / #121411 / #1A1D18 / #232721 | Status |
+|---|---|---:|---|
+| `text-primary` | `#EEF0E6` | **13.18:1** | AA PASS |
+| `text-secondary` | `#B1B6A4` | **7.30:1** | AA PASS |
+| `text-tertiary` | `#8F9682` | **4.95:1** | AA PASS |
+| `accent-primary` | `#E0BE63` | **8.47:1** | AA PASS |
+| `accent-link` | `#88C98F` | **7.80:1** | AA PASS |
+| `accent-brass` | `#D6B05A` | **7.38:1** | AA PASS |
+| `verified` | `#68CE8A` | **7.79:1** | AA PASS |
+| `danger` | `#F57A6E` | **5.70:1** | AA PASS |
+| `warning` | `#EBB44A` | **8.07:1** | AA PASS |
+| `info` | `#89B4C9` | **6.82:1** | AA PASS |
+| Primary CTA (`#131209` on `#E0BE63`) | - | **10.48:1** | AAA PASS |
+
+### Palette F - Light
+| Token | Hex | Min Ratio across #F2F2EC / #FAF9F5 / #F4F4ED / #E8E8DE | Status |
+|---|---|---:|---|
+| `text-primary` | `#1A1E14` | **13.74:1** | AA PASS |
+| `text-secondary` | `#48503D` | **6.84:1** | AA PASS |
+| `text-tertiary` | `#565F4A` | **5.44:1** | AA PASS |
+| `accent-primary` | `#3A5422` | **6.89:1** | AA PASS |
+| `accent-link` | `#1D5E66` | **5.99:1** | AA PASS |
+| `accent-brass` | `#735208` | **5.79:1** | AA PASS |
+| `verified` | `#166641` | **5.66:1** | AA PASS |
+| `danger` | `#A82E28` | **5.52:1** | AA PASS |
+| `warning` | `#754B03` | **6.16:1** | AA PASS |
+| `info` | `#25586E` | **6.31:1** | AA PASS |
+| Primary CTA (`#F7F8F2` on `#3A5422`) | - | **7.96:1** | AAA PASS |
+
+---
+
 ## Tinted Status Badge Contrast (Composited over `surface-2`)
 
-| Badge Variant | Palette A (Dark / Light) | Palette B (Dark / Light) | Palette C (Dark / Light) | Status |
-|---|---:|---:|---:|---|
-| Primary / Accent | 7.57:1 / 12.21:1 | 6.38:1 / 6.40:1 | 5.44:1 / 5.60:1 | AA PASS |
-| Brass / Gold | 6.66:1 / 5.51:1 | 6.79:1 / 5.83:1 | 6.44:1 / 5.06:1 | AA PASS |
-| Verified | 6.88:1 / 5.12:1 | 6.38:1 / 5.05:1 | 6.24:1 / 4.73:1 | AA PASS |
-| Danger | 5.83:1 / 5.44:1 | 5.91:1 / 5.18:1 | 5.03:1 / 4.58:1 | AA PASS |
-| Warning | 7.01:1 / 5.92:1 | 7.16:1 / 6.07:1 | 6.88:1 / 5.10:1 | AA PASS |
-| Info | 5.96:1 / 5.23:1 | 6.08:1 / 5.39:1 | 6.07:1 / 6.25:1 | AA PASS |
+| Badge Variant | Palette A (Dark / Light) | Palette B (Dark / Light) | Palette C (Dark / Light) | Palette D (Dark / Light) | Palette E (Dark / Light) | Palette F (Dark / Light) | Status |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Primary / Accent | 7.57:1 / 12.21:1 | 6.38:1 / 6.40:1 | 5.44:1 / 5.60:1 | 5.46:1 / 5.64:1 | 5.16:1 / 5.24:1 | 7.05:1 / 6.50:1 | AA PASS |
+| Brass / Gold | 6.66:1 / 5.51:1 | 6.79:1 / 5.83:1 | 6.44:1 / 5.06:1 | 6.26:1 / 5.69:1 | 6.98:1 / 5.60:1 | 6.31:1 / 5.51:1 | AA PASS |
+| Verified | 6.88:1 / 5.12:1 | 6.38:1 / 5.05:1 | 6.24:1 / 4.73:1 | 6.56:1 / 5.27:1 | 6.66:1 / 5.25:1 | 6.61:1 / 5.37:1 | AA PASS |
+| Danger | 5.83:1 / 5.44:1 | 5.91:1 / 5.18:1 | 5.03:1 / 4.58:1 | 5.31:1 / 5.07:1 | 5.66:1 / 5.44:1 | 5.25:1 / 5.27:1 | AA PASS |
+| Warning | 7.01:1 / 5.92:1 | 7.16:1 / 6.07:1 | 6.88:1 / 5.10:1 | 7.00:1 / 6.01:1 | 7.19:1 / 5.87:1 | 6.80:1 / 5.83:1 | AA PASS |
+| Info | 5.96:1 / 5.23:1 | 6.08:1 / 5.39:1 | 6.07:1 / 6.25:1 | 6.49:1 / 5.64:1 | 6.52:1 / 6.12:1 | 5.90:1 / 5.97:1 | AA PASS |

@@ -2,7 +2,13 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 
 export type ThemePreference = "dark" | "light" | "system";
 export type ResolvedTheme = "dark" | "light";
-export type PaletteId = "palette-a" | "palette-b" | "palette-c";
+export type PaletteId =
+  | "palette-a"
+  | "palette-b"
+  | "palette-c"
+  | "palette-d"
+  | "palette-e"
+  | "palette-f";
 
 export interface PaletteOption {
   id: PaletteId;
@@ -33,6 +39,27 @@ export const PALETTE_OPTIONS: PaletteOption[] = [
     description: "Foundry Deep dark & Ivory and Bronze light",
     darkSwatch: ["#0B0D10", "#181D23", "#F08A3C", "#D9B26A"],
     lightSwatch: ["#F2ECE0", "#FAF6EC", "#A8470F", "#735613"],
+  },
+  {
+    id: "palette-d",
+    label: "Palette D: Nordic Steel and Cobalt",
+    description: "Cool steel slate dark & crisp glacier slate light",
+    darkSwatch: ["#090D12", "#161E29", "#58ACFF", "#5CD6D0"],
+    lightSwatch: ["#EEF2F6", "#F8FAFC", "#1455A6", "#0F6470"],
+  },
+  {
+    id: "palette-e",
+    label: "Palette E: Obsidian and Terracotta",
+    description: "Warm espresso obsidian dark & sandstone alabaster light",
+    darkSwatch: ["#0D0A0A", "#1D1716", "#F0785B", "#DFB56B"],
+    lightSwatch: ["#F4F0ED", "#FAF8F6", "#A62C1E", "#784C0E"],
+  },
+  {
+    id: "palette-f",
+    label: "Palette F: Charcoal and Olive Gold",
+    description: "Deep sage charcoal dark & warm parchment moss light",
+    darkSwatch: ["#0B0C0A", "#1A1D18", "#E0BE63", "#88C98F"],
+    lightSwatch: ["#F2F2EC", "#FAF9F5", "#3A5422", "#735208"],
   },
 ];
 
@@ -67,7 +94,14 @@ function getInitialTheme(): ThemePreference {
 function getInitialPalette(): PaletteId {
   if (typeof window === "undefined") return "palette-a";
   const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
-  if (stored === "palette-a" || stored === "palette-b" || stored === "palette-c") {
+  if (
+    stored === "palette-a" ||
+    stored === "palette-b" ||
+    stored === "palette-c" ||
+    stored === "palette-d" ||
+    stored === "palette-e" ||
+    stored === "palette-f"
+  ) {
     return stored;
   }
   return "palette-a";
