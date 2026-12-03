@@ -390,7 +390,11 @@ export function ExportPage() {
                 }
               />
               <div className="p-4">
-                <pre className="max-h-96 overflow-auto rounded-[8px] border border-border bg-surface-2/60 p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary">
+                <pre
+                  tabIndex={0}
+                  aria-label="Selected package file preview"
+                  className="max-h-96 overflow-auto rounded-[8px] border border-border bg-surface-2/60 p-4 font-mono text-[12.5px] leading-[20px] text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
+                >
                   {formattedPreviewContent || "Not generated yet. Complete earlier pipeline steps to populate this artifact."}
                 </pre>
               </div>

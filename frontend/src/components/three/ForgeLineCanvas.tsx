@@ -69,6 +69,7 @@ export default function ForgeLineCanvas({ activeStageIndex, maxDpr }: ForgeLineC
   return (
     <div
       ref={containerRef}
+      role="region"
       className="relative h-full w-full overflow-hidden bg-transparent"
       aria-label="Pipeline illustration: Interactive 3D scene of The Forge Line"
     >

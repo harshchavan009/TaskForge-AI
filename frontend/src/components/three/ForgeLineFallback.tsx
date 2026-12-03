@@ -39,6 +39,7 @@ export function ForgeLineFallback({
 
   return (
     <div
+      role="region"
       className={`relative h-full w-full overflow-hidden ${
         isLight ? "text-[#1B1610]" : "text-[#F1E9DA]"
       } ${transparentVideoBackdrop ? "bg-transparent" : isLight ? "bg-[#F2ECE0]" : "bg-[#0B0D10]"}`}

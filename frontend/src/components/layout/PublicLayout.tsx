@@ -28,7 +28,7 @@ export function PublicLayout({
           overlayHeader ? "fixed inset-x-0 top-0" : "sticky top-0"
         } z-40 border-b border-border bg-surface-1/72 backdrop-blur-[20px]`}
       >
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8">
           <Link
             to="/"
             className="rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
@@ -48,7 +48,7 @@ export function PublicLayout({
             </Link>
             <ThemeToggle />
             <Link to="/app">
-              <Button size="sm">Open Workspace</Button>
+              <Button size="sm" variant="secondary">Open Workspace</Button>
             </Link>
           </nav>
 
