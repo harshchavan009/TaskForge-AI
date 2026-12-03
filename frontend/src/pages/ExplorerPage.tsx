@@ -285,8 +285,8 @@ export function ExplorerPage() {
         title="Code Explorer"
         description={
           selectedRepo
-            ? `Inspecting immutable snapshot ${selectedRepo.owner_name}/${selectedRepo.repo_name} (${shortSha(selectedRepo.resolved_commit_sha)}) using the top-bar repository context.`
-            : "Static AST, Tree-sitter, and manifest analysis executed against immutable snapshots."
+            ? `Inspecting immutable snapshot ${selectedRepo.owner_name}/${selectedRepo.repo_name} (${shortSha(selectedRepo.resolved_commit_sha)}) for the selected workspace repository.`
+            : "Static source indexing and symbol dependency inspection on immutable snapshots."
         }
         actions={
           canMutate && selectedRepo ? (

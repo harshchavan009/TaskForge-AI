@@ -140,9 +140,9 @@ export function ImplementationPage() {
   }));
 
   const providerOptions = [
-    { value: "openai", label: "openai (server .env)" },
-    { value: "anthropic", label: "anthropic (server .env)" },
-    { value: "gemini", label: "gemini (server .env)" },
+    { value: "openai", label: "OpenAI (server config)" },
+    { value: "anthropic", label: "Anthropic (server config)" },
+    { value: "gemini", label: "Gemini (server config)" },
   ];
 
   return (

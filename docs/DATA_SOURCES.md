@@ -1,0 +1,24 @@
+# TaskForge AI — Frontend Data Sources & API Grounding Audit
+
+Every user-facing metric, chart, status indicator, and table in TaskForge AI binds directly to verified OpenAPI endpoints (`http://127.0.0.1:8000/openapi.json`). No mocked metrics, synthetic numbers, or fabricated statuses exist in the frontend.
+
+---
+
+## Live Endpoint Mapping
+
+| UI Surface / Widget | Endpoint | Exact Fields Consumed | Honest Empty / Unavailable Fallback |
+|---|---|---|---|
+| **Top Bar Telemetry & System Readiness** | `GET /api/v1/health` | `status`, `app_name`, `environment`, `database_ok`, `version`, `sandbox_available`, `sandbox_isolation`, `snapshot_mode_verified` (+ browser measured `latencyMs`) | Shows `Unreachable` / `Offline` when unreachable; disables sandbox-dependent buttons when `sandbox_available === false` with `"How to fix"` guidance. |
+| **LLM Provider Readiness** *(System Readiness)* | None exposed in OpenAPI *(logged in `docs/BACKEND_REQUESTS.md`)* | Inferred strictly if recent workflow run errors report missing provider key | Shows honest `Unknown` (`Not Configured` only when observed in real workflow failure log); never asks for secrets in UI. |
+| **Overview KPI Strip & Sparklines** | `GET /api/v1/dashboard/summary`, `/repositories`, `/tasks`, `/workflows` | `connected_repositories`, `ready_repositories`, `failed_repositories`, `generated_tasks`, `validated_tasks`, `failed_tasks`, `running_workflows` | Sparklines render strictly when `>= 2` real chronological records exist; otherwise omits sparkline cleanly and shows real count breakdown. |
+| **Pipeline Onboarding Stepper** | Computed from `/repositories`, `/repositories/{id}/analysis`, `/tasks`, `/implementations`, `/validations`, `/exports` | Real persisted record presence & statuses | Locks downstream steps until prerequisite artifacts exist. |
+| **Live Activity Feed** | Derived from real timestamps across `/repositories`, `/tasks`, `/workflows`, `/exports` | `created_at`, `updated_at`, `resolved_commit_sha`, `status` | Groups consecutive identical events; displays `"No activity events recorded yet"` when empty. |
+| **Repositories Workspace** | `GET/POST/DELETE /api/v1/repositories` | `id`, `owner_name`, `repo_name`, `resolved_commit_sha`, `default_branch`, `file_count`, `size_bytes`, `languages`, `detected_metadata`, `frameworks`, `test_frameworks` | Empty state prompts GitHub HTTPS connection; delete requires explicit `ConfirmDialog`. |
+| **Code Explorer** | `GET/POST /api/v1/repositories/{id}/analyze`, `/file`, `/tree` | `architecture_summary`, `languages`, `detected_commands`, `dependencies`, `api_endpoints`, `test_inventory`, `module_graph` | Deduplicates frameworks case-insensitively; shows `"No test command detected"` if `detected_commands.test` is empty. |
+| **Task Studio** | `GET/POST /api/v1/repositories/{id}/opportunities*`, `GET/POST/PATCH /api/v1/tasks*` | `title`, `problem_statement`, `requirements[]`, `acceptance_criteria[]`, `duplicate_check`, `status` | Warns and requires confirmation before generating duplicate open drafts of the same title. |
+| **Workflow Studio & Live Logs** | `GET/POST /api/v1/workflows*`, `GET /api/v1/workflows/{id}/events` (SSE) | `status`, `stages[]`, `error_message`, SSE event stream | Surfaces missing LLM keys via `StructuredErrorCard` with actionable steps and Manual Edit deep-link. |
+| **Implementation Diffs** | `GET/POST /api/v1/tasks/{id}/implement`, `/implementation` | `patch_diff`, `test_patch_diff`, `files_modified`, `review_warnings`, `generation_source` | Supports deterministic Manual Edit fallback when automated LLM keys are unconfigured. |
+| **Validation Runs & Logs** | `GET/POST /api/v1/tasks/{id}/validate`, `/validations`, `/validations/{id}/log`, `/validations/{id}/mutation-test` | `overall_state`, `baseline_result`, `pre_patch_result`, `post_patch_result`, `regression_result`, `mutation_result`, `raw_log` | Disables `"Run Sandbox Validation"` whenever `/health` reports `sandbox_available === false`. |
+| **Export Center** | `GET /api/v1/tasks/{id}/export-preview`, `POST /api/v1/tasks/{id}/export`, `GET /api/v1/exports*` | `package_valid`, `missing_items`, `files[]` (`size_bytes`, `content_preview`), `adapter_name`, `schema_status`, `checksum_sha256` | Displays `"Not generated yet"` badge for `size_bytes === 0` or missing files; discloses placeholder adapter status honestly. |
+| **Benchmarks & Leaderboard** | `POST /api/v1/benchmarks/run`, `GET /api/v1/benchmarks/runs`, `/leaderboard`, `/runs/{id}/log` | `agent_name`, `model_name`, `passed`, `pass_rate`, `failure_category`, `duration_seconds`, `has_execution_log` | Gates run execution when container sandbox is offline. |
+| **Workspace Settings & Admin** | `GET /api/v1/auth/me`, `GET/PATCH /api/v1/admin/users*` | `full_name`, `email`, `role`, `is_active`, `created_at` | Admin user table rendered strictly for `role === "admin"`. |

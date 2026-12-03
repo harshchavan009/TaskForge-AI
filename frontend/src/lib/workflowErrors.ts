@@ -22,8 +22,8 @@ export function classifyWorkflowError(rawError: string | null | undefined): Clas
       summary:
         "Automated generation needs a server-side API key for the chosen model provider.",
       steps: [
-        "Add the matching provider key to the backend .env file.",
-        "Restart the backend API server so the configuration loads.",
+        "Configure the matching model provider key in the server environment settings.",
+        "Restart the backend service so the configuration loads.",
         "Re-run the workflow, or switch to Manual Edit in Implementation.",
       ],
       rawMessage: raw,

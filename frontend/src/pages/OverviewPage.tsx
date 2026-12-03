@@ -394,7 +394,7 @@ export function OverviewPage() {
     <div className="space-y-7">
       <PageHeader
         title="Overview"
-        description="Live database metrics across connected repositories, generated tasks, pipeline runs, and sandbox evidence."
+        description="Live workspace metrics across connected repositories, generated tasks, pipeline runs, and validation evidence."
         actions={
           <>
             {dataUpdatedAt > 0 ? (
@@ -475,7 +475,7 @@ export function OverviewPage() {
         <Card className="lg:col-span-6">
           <CardHeader
             title="Live Activity"
-            description="Persisted clone, AST analysis, task, validation, and export events"
+            description="Recent repository cloning, analysis, task, validation, and export events"
           />
           <div className="p-5">
             <LiveActivityFeed events={activityEvents} nowMs={nowMs} />
@@ -485,7 +485,7 @@ export function OverviewPage() {
         <Card className="lg:col-span-6">
           <CardHeader
             title="Active & Recent Runs"
-            description="LangGraph execution rails recorded in the workspace database"
+            description="Recent automated and manual runs recorded in this workspace"
             action={
               <Link to={withRepo("/app/workflows")}>
                 <Button size="sm" variant="secondary">

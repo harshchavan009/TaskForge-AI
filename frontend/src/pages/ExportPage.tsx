@@ -402,7 +402,7 @@ export function ExportPage() {
       <Card>
         <CardHeader
           title="Export History"
-          description="Immutable SHA-256 verified task packages exported from database records"
+          description="Immutable SHA-256 verified task packages exported from verified runs"
         />
         <div className="p-5">
           {historyLoading ? (

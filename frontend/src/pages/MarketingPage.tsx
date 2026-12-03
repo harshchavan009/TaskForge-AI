@@ -86,7 +86,7 @@ const PIPELINE_STEPS = [
       "Validates package completeness against the task interface adapter, scrubs backend secrets, and writes a SHA-256 verified ZIP archive.",
     artifact:
       "taskforge-export.zip: manifest.json, task_spec.md, patches, validation_evidence.json",
-    guardrail: "Blocks export with HTTP 422 if any artifact or PASSED validation evidence is missing.",
+    guardrail: "Blocks export whenever any artifact or passing validation evidence is missing.",
   },
 ];
 
@@ -346,9 +346,6 @@ export function MarketingPage() {
               {liveHealth.latencyMs !== null
                 ? `RTT ${liveHealth.latencyMs} ms`
                 : "RTT --"}
-            </span>
-            <span className="hidden text-ink-tertiary sm:inline">
-              | /api/v1/health
             </span>
           </div>
         </div>

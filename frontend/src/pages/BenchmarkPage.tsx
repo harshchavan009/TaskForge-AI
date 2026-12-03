@@ -194,9 +194,9 @@ export function BenchmarkPage() {
   }));
 
   const providerOptions = [
-    { value: "openai", label: "openai (server .env)" },
-    { value: "anthropic", label: "anthropic (server .env)" },
-    { value: "gemini", label: "gemini (server .env)" },
+    { value: "openai", label: "OpenAI (server config)" },
+    { value: "anthropic", label: "Anthropic (server config)" },
+    { value: "gemini", label: "Gemini (server config)" },
   ];
 
   return (
@@ -402,7 +402,7 @@ export function BenchmarkPage() {
         <Card>
           <CardHeader
             title="Agent Leaderboard"
-            description="Aggregated strictly from executed benchmark runs in PostgreSQL"
+            description="Aggregated strictly from completed benchmark evaluations"
           />
           <div className="p-5">
             {boardLoading ? (

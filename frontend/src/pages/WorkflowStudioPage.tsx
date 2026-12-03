@@ -314,9 +314,9 @@ export function WorkflowStudioPage() {
   ];
 
   const providerOptions = [
-    { value: "openai", label: "openai (server .env)" },
-    { value: "anthropic", label: "anthropic (server .env)" },
-    { value: "gemini", label: "gemini (server .env)" },
+    { value: "openai", label: "OpenAI (server config)" },
+    { value: "anthropic", label: "Anthropic (server config)" },
+    { value: "gemini", label: "Gemini (server config)" },
   ];
 
   const logLevelOptions = [
@@ -334,14 +334,14 @@ export function WorkflowStudioPage() {
     <div className="space-y-6">
       <PageHeader
         title="Workflow Studio"
-        description="Stateful LangGraph pipeline execution with bounded retries, token tracking, and live Server-Sent Events log streaming."
+        description="Automated pipeline execution with bounded retries, usage telemetry, and live stage logs."
       />
 
       {canMutate ? (
         <Card>
           <CardHeader
             title="Launch Pipeline Run"
-            description="Executes analysis, planning, generation, implementation, tests, review, validation, and export on the selected repository context"
+            description="Runs static analysis, planning, specification, patch generation, test verification, review, sandbox checks, and packaging"
           />
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-5">
             <div className="md:col-span-2">
@@ -364,7 +364,7 @@ export function WorkflowStudioPage() {
                 ) : null}
               </div>
               <p className="mt-1 font-mono text-[11px] text-ink-tertiary">
-                Switch workspace repository from the top navigation bar.
+                Switch active repository using the workspace selector above.
               </p>
             </div>
 
@@ -391,7 +391,7 @@ export function WorkflowStudioPage() {
                 options={providerOptions}
               />
               <p className="mt-1 font-mono text-[11px] text-ink-tertiary">
-                Configured via backend .env (verified at run start).
+                Server key verified automatically when the run starts.
               </p>
             </div>
 
@@ -448,13 +448,13 @@ export function WorkflowStudioPage() {
           <EmptyState
             icon={<Activity className="h-5 w-5" strokeWidth={1.5} />}
             title="No workflow runs executed yet"
-            description="Launch a LangGraph pipeline above to stream real stage transitions and execution logs."
+            description="Start a pipeline run above to stream live stage transitions and execution logs."
           />
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-4">
-            <CardHeader title="Workflow Runs" description="Persisted LangGraph executions" />
+            <CardHeader title="Workflow Runs" description="Recorded pipeline runs" />
             <div className="max-h-[540px] space-y-2 overflow-y-auto p-3.5">
               {workflows.map((wf) => (
                 <button

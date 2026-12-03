@@ -210,7 +210,7 @@ export function CapabilitiesBento() {
                 SHA-256 Verified Export Bundles
               </h3>
               <p className="text-[14px] leading-[22px] text-ink-secondary">
-                Incomplete packages or missing validation evidence are blocked with HTTP 422. Ready
+                Incomplete packages or missing validation evidence are blocked prior to packaging. Ready
                 bundles scrub secrets and seal manifest, diffs, and logs into a downloadable ZIP.
               </p>
             </div>
