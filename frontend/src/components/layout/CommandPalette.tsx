@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   SunMoon,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "../../lib/theme";
 import { usePreferences } from "../../lib/preferences";
+import { useToast } from "../ui";
 
 interface PaletteItem {
   id: string;
@@ -39,8 +42,10 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const toast = useToast();
   const { cycleTheme, theme } = useTheme();
-  const { toggleAmbient, ambientEnabled } = usePreferences();
+  const { toggleAmbient, ambientEnabled, activeRepoId } = usePreferences();
 
   const shortcutLabel = useMemo(() => (isMacOS() ? "Cmd+K" : "Ctrl+K"), []);
 
@@ -54,6 +59,29 @@ export function CommandPalette() {
         icon: Plus,
         run: () => navigate("/app/repositories?connect=1"),
       },
+      {
+        id: "action-refresh",
+        group: "Actions",
+        label: "Refresh workspace telemetry",
+        shortcut: "Sync",
+        icon: RefreshCw,
+        run: () => {
+          queryClient.invalidateQueries();
+          toast.info("Workspace synced", "Refreshing live API telemetry.");
+        },
+      },
+      ...(activeRepoId
+        ? [
+            {
+              id: "action-open-active-explorer",
+              group: "Actions" as const,
+              label: "Inspect active repository in Code Explorer",
+              shortcut: "Repo",
+              icon: FileCode2,
+              run: () => navigate(`/app/explorer/${activeRepoId}`),
+            },
+          ]
+        : []),
       {
         id: "action-theme",
         group: "Actions",
@@ -159,7 +187,7 @@ export function CommandPalette() {
         run: () => navigate("/"),
       },
     ],
-    [ambientEnabled, cycleTheme, navigate, theme, toggleAmbient]
+    [activeRepoId, ambientEnabled, cycleTheme, navigate, queryClient, theme, toast, toggleAmbient]
   );
 
   const filtered = useMemo(() => {
@@ -236,7 +264,7 @@ export function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-[12px] border border-border-strong bg-surface-1 shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-[12px] border border-border-strong bg-surface-1/85 shadow-2xl backdrop-blur-[20px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-3">
