@@ -4,7 +4,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 
-export const STAGE_POSITIONS = [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25] as const;
+export const STAGE_POSITIONS = [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5] as const;
 
 interface ForgeLineSceneProps {
   activeStageIndex: number;
@@ -243,13 +243,17 @@ function SandboxChamber({
   x,
   isActive,
   isPassed,
+  isLight,
 }: {
   x: number;
   isActive: boolean;
   isPassed: boolean;
+  isLight: boolean;
 }) {
   const testRefs = useRef<Array<THREE.Mesh | null>>([]);
   const enterTimeRef = useRef<number | null>(null);
+  const idleBeadColor = isLight ? "#C8BCA8" : "#2D3640";
+  const passBeadColor = isLight ? "#1D6B50" : "#5CC7A5";
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -262,8 +266,8 @@ function SandboxChamber({
         if (!mesh) return;
         const lit = elapsed > idx * 0.32;
         const mat = mesh.material as THREE.MeshStandardMaterial;
-        mat.emissiveIntensity = THREE.MathUtils.lerp(mat.emissiveIntensity, lit ? 1.45 : 0.08, 0.14);
-        mat.color.set(lit ? "#4FB89A" : "#2D3640");
+        mat.emissiveIntensity = THREE.MathUtils.lerp(mat.emissiveIntensity, lit ? (isLight ? 0.65 : 1.45) : 0.08, 0.14);
+        mat.color.set(lit ? passBeadColor : idleBeadColor);
       });
     } else {
       enterTimeRef.current = null;
@@ -271,65 +275,69 @@ function SandboxChamber({
         if (!mesh) return;
         const mat = mesh.material as THREE.MeshStandardMaterial;
         mat.emissiveIntensity = THREE.MathUtils.lerp(mat.emissiveIntensity, 0.06, 0.14);
-        mat.color.set("#2D3640");
+        mat.color.set(idleBeadColor);
       });
     }
   });
 
-  const frameEmissive = isActive ? "#4FB89A" : "#181D22";
+  const frameEmissive = isActive ? passBeadColor : isLight ? "#D8CEBC" : "#181D22";
 
   return (
     <group position={[x, 0, 0]}>
-      {/* Glass isolation container */}
+      {/* Larger, high-clarity glass isolation container */}
       <mesh>
-        <boxGeometry args={[1.55, 1.55, 1.55]} />
+        <boxGeometry args={[1.74, 1.74, 1.74]} />
         <meshPhysicalMaterial
-          color="#8FA3B8"
+          color={isLight ? "#FDF9F0" : "#8FA3B8"}
           transparent
-          opacity={0.2}
+          opacity={isLight ? 0.28 : 0.22}
           roughness={0.08}
-          metalness={0.25}
-          clearcoat={0.6}
-          clearcoatRoughness={0.12}
+          metalness={isLight ? 0.08 : 0.24}
+          clearcoat={0.75}
+          clearcoatRoughness={0.1}
           depthWrite={false}
         />
       </mesh>
 
       {/* Container frame edges */}
       <BoxEdgeOutline
-        size={[1.56, 1.56, 1.56]}
-        color={isActive || isPassed ? "#4FB89A" : "#56616C"}
+        size={[1.75, 1.75, 1.75]}
+        color={isActive || isPassed ? passBeadColor : isLight ? "#9C8464" : "#56616C"}
       />
 
       {/* Top/Bottom brushed seal plates */}
-      <mesh position={[0, 0.82, 0]}>
-        <boxGeometry args={[1.64, 0.08, 1.64]} />
+      <mesh position={[0, 0.91, 0]}>
+        <boxGeometry args={[1.84, 0.09, 1.84]} />
         <meshStandardMaterial
-          color="#1D2329"
-          metalness={0.88}
-          roughness={0.3}
+          color={isLight ? "#D8CCB6" : "#1D2329"}
+          metalness={isLight ? 0.48 : 0.88}
+          roughness={isLight ? 0.34 : 0.3}
           emissive={frameEmissive}
           emissiveIntensity={isActive ? 0.35 : 0}
         />
       </mesh>
-      <mesh position={[0, -0.72, 0]}>
-        <boxGeometry args={[1.64, 0.08, 1.64]} />
-        <meshStandardMaterial color="#181D22" metalness={0.88} roughness={0.36} />
+      <mesh position={[0, -0.82, 0]}>
+        <boxGeometry args={[1.84, 0.09, 1.84]} />
+        <meshStandardMaterial
+          color={isLight ? "#CFC2AA" : "#181D22"}
+          metalness={isLight ? 0.48 : 0.88}
+          roughness={isLight ? 0.36 : 0.36}
+        />
       </mesh>
 
       {/* Four internal test verification nodes */}
-      {[-0.42, -0.14, 0.14, 0.42].map((offsetX, idx) => (
+      {[-0.46, -0.15, 0.15, 0.46].map((offsetX, idx) => (
         <mesh
           key={offsetX}
           ref={(el) => {
             testRefs.current[idx] = el;
           }}
-          position={[offsetX, -0.52, 0.48]}
+          position={[offsetX, -0.58, 0.54]}
         >
-          <sphereGeometry args={[0.075, 16, 16]} />
+          <sphereGeometry args={[0.085, 16, 16]} />
           <meshStandardMaterial
-            color="#2D3640"
-            emissive="#4FB89A"
+            color={idleBeadColor}
+            emissive={passBeadColor}
             emissiveIntensity={0.06}
             roughness={0.25}
           />
@@ -339,7 +347,15 @@ function SandboxChamber({
   );
 }
 
-function ExportPackageStation({ x, isActive }: { x: number; isActive: boolean }) {
+function ExportPackageStation({
+  x,
+  isActive,
+  isLight,
+}: {
+  x: number;
+  isActive: boolean;
+  isLight: boolean;
+}) {
   const packageRef = useRef<THREE.Group>(null);
 
   useFrame((_, delta) => {
@@ -361,42 +377,49 @@ function ExportPackageStation({ x, isActive }: { x: number; isActive: boolean })
     <group position={[x, 0, 0]}>
       {/* Export housing */}
       <mesh>
-        <boxGeometry args={[1.38, 1.38, 1.38]} />
+        <boxGeometry args={[1.48, 1.48, 1.48]} />
         <meshStandardMaterial
-          color="#1A2026"
+          color={isLight ? "#FAF6EC" : "#1A2026"}
           transparent
           opacity={0.24}
           roughness={0.18}
-          metalness={0.65}
+          metalness={isLight ? 0.12 : 0.65}
           depthWrite={false}
         />
       </mesh>
-      <BoxEdgeOutline size={[1.39, 1.39, 1.39]} color={isActive ? "#E8863A" : "#444D56"} />
+      <BoxEdgeOutline
+        size={[1.49, 1.49, 1.49]}
+        color={isActive ? (isLight ? "#A8470F" : "#E2B96E") : isLight ? "#A59277" : "#444D56"}
+      />
 
       {/* Sealed package that emerges when Export stage is active */}
       <group ref={packageRef} position={[0, -0.18, 0]}>
         <mesh>
-          <boxGeometry args={[0.62, 0.62, 0.62]} />
-          <meshStandardMaterial color="#20262C" metalness={0.78} roughness={0.32} />
-        </mesh>
-        {/* Copper seal strap */}
-        <mesh>
-          <boxGeometry args={[0.65, 0.1, 0.65]} />
+          <boxGeometry args={[0.66, 0.66, 0.66]} />
           <meshStandardMaterial
-            color="#E8863A"
-            emissive="#CC7229"
-            emissiveIntensity={isActive ? 0.95 : 0.2}
+            color={isLight ? "#5E4F3D" : "#20262C"}
+            metalness={isLight ? 0.45 : 0.78}
+            roughness={0.32}
+          />
+        </mesh>
+        {/* Champagne Gold / Bronze seal strap */}
+        <mesh>
+          <boxGeometry args={[0.69, 0.11, 0.69]} />
+          <meshStandardMaterial
+            color={isLight ? "#A8470F" : "#E2B96E"}
+            emissive={isLight ? "#8F3A09" : "#CCA052"}
+            emissiveIntensity={isActive ? 0.85 : 0.2}
             metalness={0.5}
             roughness={0.28}
           />
         </mesh>
         {/* Verified seal top medallion */}
-        <mesh position={[0, 0.32, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0.34, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.08, 0.16, 24]} />
           <meshStandardMaterial
-            color="#4FB89A"
-            emissive="#4FB89A"
-            emissiveIntensity={isActive ? 1.3 : 0.2}
+            color={isLight ? "#1D6B50" : "#5CC7A5"}
+            emissive={isLight ? "#1D6B50" : "#5CC7A5"}
+            emissiveIntensity={isActive ? 1.1 : 0.2}
           />
         </mesh>
       </group>
@@ -409,14 +432,26 @@ function StageChamber({
   x,
   isActive,
   isPassed,
+  isLight,
 }: {
   index: number;
   x: number;
   isActive: boolean;
   isPassed: boolean;
+  isLight: boolean;
 }) {
   const innerRef = useRef<THREE.Mesh>(null);
-  const edgeColor = isActive ? "#E8863A" : isPassed ? "#4FB89A" : "#454E58";
+  const edgeColor = isActive
+    ? isLight
+      ? "#A8470F"
+      : "#E2B96E"
+    : isPassed
+      ? isLight
+        ? "#1D6B50"
+        : "#5CC7A5"
+      : isLight
+        ? "#A28E72"
+        : "#454E58";
 
   useFrame((_, delta) => {
     if (innerRef.current) {
@@ -425,49 +460,49 @@ function StageChamber({
   });
 
   if (index === 4) {
-    return <SandboxChamber x={x} isActive={isActive} isPassed={isPassed} />;
+    return <SandboxChamber x={x} isActive={isActive} isPassed={isPassed} isLight={isLight} />;
   }
   if (index === 5) {
-    return <ExportPackageStation x={x} isActive={isActive} />;
+    return <ExportPackageStation x={x} isActive={isActive} isLight={isLight} />;
   }
 
   return (
     <group position={[x, 0, 0]}>
       {/* Outer translucent stage housing */}
       <mesh>
-        <boxGeometry args={[1.32, 1.32, 1.32]} />
+        <boxGeometry args={[1.42, 1.42, 1.42]} />
         <meshPhysicalMaterial
-          color="#6C7A89"
+          color={isLight ? "#FCF8EF" : "#6C7A89"}
           transparent
-          opacity={isActive ? 0.18 : 0.11}
+          opacity={isLight ? (isActive ? 0.28 : 0.18) : isActive ? 0.18 : 0.11}
           roughness={0.14}
-          metalness={0.22}
+          metalness={isLight ? 0.06 : 0.22}
           depthWrite={false}
         />
       </mesh>
-      <BoxEdgeOutline size={[1.33, 1.33, 1.33]} color={edgeColor} />
+      <BoxEdgeOutline size={[1.43, 1.43, 1.43]} color={edgeColor} />
 
       {/* Stage-specific geometric tooling */}
       {index === 0 ? (
         <mesh ref={innerRef} rotation={[0, 0, Math.PI / 4]}>
-          <torusGeometry args={[0.48, 0.025, 10, 32]} />
+          <torusGeometry args={[0.5, 0.028, 10, 32]} />
           <meshStandardMaterial
-            color="#E8863A"
-            emissive="#E8863A"
-            emissiveIntensity={isActive ? 0.8 : 0.15}
+            color={isLight ? "#A8470F" : "#E2B96E"}
+            emissive={isLight ? "#8F3A09" : "#E2B96E"}
+            emissiveIntensity={isActive ? (isLight ? 0.35 : 0.8) : 0.12}
             metalness={0.7}
-            roughness={0.3}
+            roughness={0.28}
           />
         </mesh>
       ) : null}
 
       {index === 1 ? (
         <mesh ref={innerRef}>
-          <octahedronGeometry args={[0.46, 1]} />
+          <octahedronGeometry args={[0.48, 1]} />
           <meshStandardMaterial
-            color={isActive ? "#E8863A" : "#8FA3B8"}
-            emissive={isActive ? "#CC7229" : "#222B35"}
-            emissiveIntensity={isActive ? 0.7 : 0.1}
+            color={isActive ? (isLight ? "#A8470F" : "#E2B96E") : isLight ? "#7A6A56" : "#8FA3B8"}
+            emissive={isActive ? (isLight ? "#8F3A09" : "#CC7229") : isLight ? "#C5B7A3" : "#222B35"}
+            emissiveIntensity={isActive ? 0.5 : 0.08}
             wireframe
           />
         </mesh>
@@ -477,12 +512,12 @@ function StageChamber({
         <group>
           {[-0.2, 0, 0.2].map((yOffset) => (
             <mesh key={yOffset} position={[0, yOffset, -0.35]}>
-              <boxGeometry args={[0.82, 0.04, 0.25]} />
+              <boxGeometry args={[0.86, 0.045, 0.26]} />
               <meshStandardMaterial
-                color="#232930"
-                emissive={isActive ? "#E8863A" : "#000000"}
-                emissiveIntensity={isActive ? 0.35 : 0}
-                metalness={0.75}
+                color={isLight ? "#8C7B65" : "#232930"}
+                emissive={isActive ? (isLight ? "#A8470F" : "#E2B96E") : "#000000"}
+                emissiveIntensity={isActive ? 0.32 : 0}
+                metalness={0.65}
                 roughness={0.3}
               />
             </mesh>
@@ -493,12 +528,12 @@ function StageChamber({
       {index === 3 ? (
         <group>
           <mesh position={[-0.25, 0, -0.4]}>
-            <boxGeometry args={[0.14, 0.92, 0.08]} />
-            <meshStandardMaterial color="#E5604D" emissive="#E5604D" emissiveIntensity={isActive ? 0.45 : 0.1} />
+            <boxGeometry args={[0.14, 0.96, 0.08]} />
+            <meshStandardMaterial color={isLight ? "#B3321F" : "#F2725E"} emissive={isLight ? "#B3321F" : "#F2725E"} emissiveIntensity={isActive ? 0.45 : 0.1} />
           </mesh>
           <mesh position={[0.25, 0, -0.4]}>
-            <boxGeometry args={[0.14, 0.92, 0.08]} />
-            <meshStandardMaterial color="#4FB89A" emissive="#4FB89A" emissiveIntensity={isActive ? 0.65 : 0.15} />
+            <boxGeometry args={[0.14, 0.96, 0.08]} />
+            <meshStandardMaterial color={isLight ? "#1D6B50" : "#5CC7A5"} emissive={isLight ? "#1D6B50" : "#5CC7A5"} emissiveIntensity={isActive ? 0.65 : 0.15} />
           </mesh>
         </group>
       ) : null}
@@ -506,42 +541,60 @@ function StageChamber({
   );
 }
 
-function RailInfrastructure({ activeStageIndex }: { activeStageIndex: number }) {
+function RailInfrastructure({
+  activeStageIndex,
+  isLight,
+}: {
+  activeStageIndex: number;
+  isLight: boolean;
+}) {
   const activeLength = Math.max(0.4, STAGE_POSITIONS[activeStageIndex] - STAGE_POSITIONS[0] + 1.4);
   const activeCenterX = STAGE_POSITIONS[0] - 0.7 + activeLength / 2;
 
   return (
     <group>
-      {/* Main brushed dark metal rail bed */}
-      <mesh position={[0, -0.72, 0]}>
-        <boxGeometry args={[15.8, 0.1, 0.62]} />
-        <meshStandardMaterial color="#181D22" metalness={0.88} roughness={0.35} />
+      {/* Main brushed metal rail bed */}
+      <mesh position={[0, -0.78, 0]}>
+        <boxGeometry args={[14.2, 0.1, 0.66]} />
+        <meshStandardMaterial
+          color={isLight ? "#DFD4BE" : "#181D22"}
+          metalness={isLight ? 0.38 : 0.88}
+          roughness={isLight ? 0.42 : 0.35}
+        />
       </mesh>
 
       {/* Twin precision guide rails */}
       {[-0.22, 0.22].map((zOffset) => (
-        <mesh key={zOffset} position={[0, -0.63, zOffset]}>
-          <boxGeometry args={[15.6, 0.045, 0.05]} />
-          <meshStandardMaterial color="#4A545F" metalness={0.92} roughness={0.22} />
+        <mesh key={zOffset} position={[0, -0.69, zOffset]}>
+          <boxGeometry args={[14.0, 0.045, 0.05]} />
+          <meshStandardMaterial
+            color={isLight ? "#A58A62" : "#4A545F"}
+            metalness={isLight ? 0.72 : 0.92}
+            roughness={0.22}
+          />
         </mesh>
       ))}
 
-      {/* Active molten copper energy trace */}
-      <mesh position={[activeCenterX, -0.62, 0]}>
-        <boxGeometry args={[activeLength, 0.025, 0.06]} />
+      {/* Active molten ember / bronze energy trace */}
+      <mesh position={[activeCenterX, -0.68, 0]}>
+        <boxGeometry args={[activeLength, 0.028, 0.06]} />
         <meshStandardMaterial
-          color="#E8863A"
-          emissive="#E8863A"
-          emissiveIntensity={1.15}
+          color={isLight ? "#A8470F" : "#E2B96E"}
+          emissive={isLight ? "#A8470F" : "#F08A3C"}
+          emissiveIntensity={isLight ? 0.55 : 1.15}
           toneMapped={false}
         />
       </mesh>
 
       {/* Cross sleepers */}
       {STAGE_POSITIONS.map((x) => (
-        <mesh key={x} position={[x, -0.75, 0]}>
-          <boxGeometry args={[0.24, 0.08, 1.72]} />
-          <meshStandardMaterial color="#232930" metalness={0.85} roughness={0.4} />
+        <mesh key={x} position={[x, -0.81, 0]}>
+          <boxGeometry args={[0.26, 0.08, 1.88]} />
+          <meshStandardMaterial
+            color={isLight ? "#CFC1A8" : "#232930"}
+            metalness={isLight ? 0.35 : 0.85}
+            roughness={0.4}
+          />
         </mesh>
       ))}
     </group>
@@ -551,25 +604,24 @@ function RailInfrastructure({ activeStageIndex }: { activeStageIndex: number }) 
 function CameraRig({ activeStageIndex }: { activeStageIndex: number }) {
   const { camera, pointer, size } = useThree();
   const isWideDesktop = size.width >= 960;
-  const xShift = isWideDesktop ? 2.55 : 0;
-  const lookTargetRef = useRef(new THREE.Vector3(STAGE_POSITIONS[0] - xShift, 0.0, 0));
+  const xShift = isWideDesktop ? 1.55 : 0;
+  const lookTargetRef = useRef(new THREE.Vector3(STAGE_POSITIONS[0] - xShift, -0.05, 0));
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const stageX = STAGE_POSITIONS[activeStageIndex] ?? 0;
 
-    // On desktop, position camera left of the active stage so the node and rail sit cleanly
-    // in the right half of the viewport, clear of the editorial headline column.
-    const camOffset = isWideDesktop ? 2.85 : 0;
-    const lookOffset = isWideDesktop ? 2.45 : 0;
+    // On wide viewports keep active stage + adjacent sandbox chamber prominently centered in the right half without right-edge clipping
+    const camOffset = isWideDesktop ? 1.95 : 0;
+    const lookOffset = isWideDesktop ? 1.35 : 0;
     const baseCamX = stageX - camOffset;
-    const parallaxX = pointer.x * 0.24;
-    const parallaxY = pointer.y * 0.14;
-    const driftX = Math.sin(state.clock.elapsedTime * 0.22) * 0.12;
+    const parallaxX = pointer.x * 0.22;
+    const parallaxY = pointer.y * 0.12;
+    const driftX = Math.sin(state.clock.elapsedTime * 0.22) * 0.1;
 
     camera.position.x = THREE.MathUtils.damp(camera.position.x, baseCamX + parallaxX + driftX, 2.4, dt);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, 1.65 + parallaxY, 2.4, dt);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, isWideDesktop ? 7.4 : 6.4, 2.4, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, 1.42 + parallaxY, 2.4, dt);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, isWideDesktop ? 6.35 : 5.9, 2.4, dt);
 
     const desiredLookX = stageX - lookOffset;
     lookTargetRef.current.x = THREE.MathUtils.damp(lookTargetRef.current.x, desiredLookX, 2.6, dt);
@@ -589,18 +641,21 @@ export function ForgeLineScene({
   const nodeXRef = useRef<number>(STAGE_POSITIONS[clampedStage]);
   const isLight = theme === "light";
   const bg = isLight ? "#F2ECE0" : "#0B0D10";
-  const fogColor = isLight ? "#EBE3D3" : "#0B0D10";
-  const accent = isLight ? "#A8470F" : "#F08A3C";
+  const fogColor = isLight ? "#F2ECE0" : "#0B0D10";
+  const accent = isLight ? "#A8470F" : "#E2B96E";
 
   return (
     <>
       <color attach="background" args={[bg]} />
-      <fog attach="fog" args={[fogColor, 9.0, 21.5]} />
+      <fog attach="fog" args={[fogColor, isLight ? 12.0 : 9.0, isLight ? 27.0 : 21.5]} />
 
-      <ambientLight intensity={isLight ? 1.25 : 0.48} color={isLight ? "#FAF6EC" : "#C9D1D9"} />
-      <directionalLight position={[6, 9, 7]} intensity={isLight ? 1.65 : 1.45} color={isLight ? "#FFF9EE" : "#F1E9DA"} />
-      <directionalLight position={[-7, 4, -4]} intensity={isLight ? 0.65 : 0.72} color={isLight ? "#D9B26A" : "#9FB4C7"} />
-      <pointLight position={[STAGE_POSITIONS[clampedStage], 1.5, 1.8]} intensity={isLight ? 0.9 : 1.7} color={accent} distance={6} decay={2} />
+      <hemisphereLight
+        args={[isLight ? "#FFFDF8" : "#222933", isLight ? "#EAE0CD" : "#0B0D10", isLight ? 1.25 : 0.45]}
+      />
+      <ambientLight intensity={isLight ? 0.95 : 0.42} color={isLight ? "#FAF6EC" : "#C9D1D9"} />
+      <directionalLight position={[6, 9, 7]} intensity={isLight ? 1.95 : 1.45} color={isLight ? "#FFFDF7" : "#F1E9DA"} />
+      <directionalLight position={[-7, 4, -4]} intensity={isLight ? 0.85 : 0.72} color={isLight ? "#EFE5D2" : "#9FB4C7"} />
+      <pointLight position={[STAGE_POSITIONS[clampedStage], 1.5, 1.8]} intensity={isLight ? 0.75 : 1.65} color={accent} distance={6.5} decay={2} />
 
       <PerformanceMonitor
         onDecline={() => {
@@ -610,7 +665,7 @@ export function ForgeLineScene({
 
       <CameraRig activeStageIndex={clampedStage} />
       <ForgePrecisionBed nodeXRef={nodeXRef} isLight={isLight} />
-      <RailInfrastructure activeStageIndex={clampedStage} />
+      <RailInfrastructure activeStageIndex={clampedStage} isLight={isLight} />
       <CommitNode
         targetX={STAGE_POSITIONS[clampedStage]}
         nodeXRef={nodeXRef}
@@ -625,12 +680,13 @@ export function ForgeLineScene({
           x={x}
           isActive={idx === clampedStage}
           isPassed={idx < clampedStage}
+          isLight={isLight}
         />
       ))}
 
       <EffectComposer multisampling={0}>
-        <Bloom luminanceThreshold={isLight ? 1.1 : 0.9} intensity={isLight ? 0.14 : 0.32} mipmapBlur />
-        <Vignette offset={0.32} darkness={isLight ? 0.18 : 0.52} />
+        <Bloom luminanceThreshold={isLight ? 1.2 : 0.9} intensity={isLight ? 0.08 : 0.28} mipmapBlur />
+        <Vignette offset={0.32} darkness={isLight ? 0.04 : 0.48} />
       </EffectComposer>
     </>
   );

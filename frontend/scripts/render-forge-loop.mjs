@@ -33,22 +33,27 @@ const DURATION_SECONDS = 12;
 const DURATION_MS = DURATION_SECONDS * 1000;
 const MAX_BYTES = 3 * 1024 * 1024; // 3 MB ceiling per asset
 
-function parseThemeArg(argv) {
+function parseArg(argv, flag, fallback) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--theme" && argv[i + 1]) {
+    if (arg === flag && argv[i + 1]) {
       return argv[i + 1].toLowerCase();
     }
-    if (arg.startsWith("--theme=")) {
+    if (arg.startsWith(`${flag}=`)) {
       return arg.split("=")[1].toLowerCase();
     }
   }
-  return "all";
+  return fallback;
 }
 
-const requestedTheme = parseThemeArg(process.argv.slice(2));
+const requestedTheme = parseArg(process.argv.slice(2), "--theme", "all");
+const requestedPalette = parseArg(process.argv.slice(2), "--palette", "palette-c");
 if (!["dark", "light", "all"].includes(requestedTheme)) {
   console.error(`Invalid --theme "${requestedTheme}". Expected "dark", "light", or "all".`);
+  process.exit(1);
+}
+if (requestedPalette !== "palette-c") {
+  console.error(`Invalid --palette "${requestedPalette}". Locked production palette is "palette-c".`);
   process.exit(1);
 }
 
@@ -68,7 +73,7 @@ function renderSceneHtml() {
 <script type="module">
 import * as THREE from "/three.module.js";
 
-const STAGE_POSITIONS = [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25];
+const STAGE_POSITIONS = [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5];
 
 const THEME_PALETTES = {
   dark: {
@@ -76,17 +81,17 @@ const THEME_PALETTES = {
     fog: "#0B0D10",
     bedBase: [0.043, 0.051, 0.063],
     bedLine: [0.16, 0.19, 0.23],
-    bedAccent: [0.941, 0.541, 0.235],
+    bedAccent: [0.886, 0.725, 0.431],
     railBed: "#181D23",
     railRod: "#4A545F",
     sleeper: "#20262E",
     glassTint: "#8FA3B8",
     glassSandboxTint: "#5CC7A5",
-    edgeActive: "#F08A3C",
+    edgeActive: "#E2B96E",
     edgePassed: "#5CC7A5",
     edgeIdle: "#36404A",
-    accent: "#F08A3C",
-    accentEmissive: "#D6711F",
+    accent: "#E2B96E",
+    accentEmissive: "#CCA052",
     verified: "#5CC7A5",
     boxBody: "#20262E",
     nodeBody: "#262C33",
@@ -96,33 +101,33 @@ const THEME_PALETTES = {
     exposure: 1.05,
     ambientExposure: 0.92,
     shaBg: "#12161B",
-    shaBorder: "#F08A3C",
+    shaBorder: "#E2B96E",
     shaText: "#F1E9DA",
   },
   light: {
     bg: "#F2ECE0",
-    fog: "#EBE3D3",
+    fog: "#F2ECE0",
     bedBase: [0.949, 0.925, 0.878],
-    bedLine: [0.78, 0.72, 0.62],
+    bedLine: [0.85, 0.79, 0.69],
     bedAccent: [0.659, 0.278, 0.059],
-    railBed: "#C9BCA6",
-    railRod: "#8C7352",
-    sleeper: "#B4A58C",
-    glassTint: "#FAF6EC",
-    glassSandboxTint: "#DCEBE4",
+    railBed: "#E0D4BE",
+    railRod: "#A58A62",
+    sleeper: "#D2C4AC",
+    glassTint: "#FDF9F0",
+    glassSandboxTint: "#E3EFE9",
     edgeActive: "#A8470F",
     edgePassed: "#1D6B50",
-    edgeIdle: "#9E8D74",
+    edgeIdle: "#A59277",
     accent: "#A8470F",
     accentEmissive: "#8F3A09",
     verified: "#1D6B50",
-    boxBody: "#4F4638",
-    nodeBody: "#7E6747",
-    ambientLight: "#FAF6EC",
-    keyLight: "#FFF9EE",
-    coolLight: "#D9B26A",
-    exposure: 1.0,
-    ambientExposure: 0.96,
+    boxBody: "#5E4F3D",
+    nodeBody: "#8F744E",
+    ambientLight: "#FFFDF7",
+    keyLight: "#FFFDF9",
+    coolLight: "#EFE4D0",
+    exposure: 1.08,
+    ambientExposure: 1.02,
     shaBg: "#FAF6EC",
     shaBorder: "#A8470F",
     shaText: "#1B1610",
@@ -170,17 +175,24 @@ window.__FORGE_INIT__ = ({ width, height, mode, theme = "dark" }) => {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(pal.bg);
-  scene.fog = new THREE.Fog(pal.fog, quiet ? 8.5 : 9.0, quiet ? 20.5 : 22.0);
+  scene.fog = new THREE.Fog(pal.fog, isLight ? 12.0 : 9.0, isLight ? 27.0 : 21.5);
+
+  const hemiLight = new THREE.HemisphereLight(
+    isLight ? "#FFFDF8" : "#222933",
+    isLight ? "#EAE0CD" : "#0B0D10",
+    isLight ? 1.25 : 0.45,
+  );
+  scene.add(hemiLight);
 
   const ambientLight = new THREE.AmbientLight(
     pal.ambientLight,
-    isLight ? (quiet ? 1.15 : 1.32) : quiet ? 0.42 : 0.52,
+    isLight ? (quiet ? 0.95 : 1.05) : quiet ? 0.42 : 0.52,
   );
   scene.add(ambientLight);
 
   const keyLight = new THREE.DirectionalLight(
     pal.keyLight,
-    isLight ? (quiet ? 1.45 : 1.75) : quiet ? 1.05 : 1.45,
+    isLight ? (quiet ? 1.85 : 2.1) : quiet ? 1.05 : 1.45,
   );
   keyLight.position.set(6, 9, 7);
   scene.add(keyLight);
@@ -301,16 +313,16 @@ window.__FORGE_INIT__ = ({ width, height, mode, theme = "dark" }) => {
 
     const group = new THREE.Group();
     group.position.set(x, 0, 0);
-    const size = idx === 4 ? 1.55 : idx === 5 ? 1.38 : 1.32;
+    const size = idx === 4 ? 1.74 : idx === 5 ? 1.48 : 1.42;
 
     const glass = new THREE.Mesh(
       new THREE.BoxGeometry(size, size, size),
       new THREE.MeshPhysicalMaterial({
         color: idx === 4 ? pal.glassSandboxTint : pal.glassTint,
         transparent: true,
-        opacity: isLight ? (quiet ? 0.22 : 0.26) : quiet ? 0.10 : idx === 4 ? 0.18 : 0.12,
-        roughness: isLight ? 0.16 : 0.12,
-        metalness: isLight ? 0.08 : 0.18,
+        opacity: isLight ? (quiet ? 0.24 : 0.30) : quiet ? 0.12 : idx === 4 ? 0.22 : 0.13,
+        roughness: isLight ? 0.12 : 0.12,
+        metalness: isLight ? 0.06 : 0.18,
         depthWrite: false,
       }),
     );
@@ -445,18 +457,18 @@ window.__FORGE_INIT__ = ({ width, height, mode, theme = "dark" }) => {
     if (quiet) {
       // Right-rail architectural margin framing: rail & chambers anchor bottom-right,
       // leaving upper-left / central workspace data calm and unobstructed.
-      const camX = -3.3 + Math.sin(tau) * 0.35;
-      const camY = 2.05 + Math.cos(tau) * 0.09;
-      const camZ = 9.4 + Math.sin(tau * 2) * 0.14;
+      const camX = -2.8 + Math.sin(tau) * 0.32;
+      const camY = 1.85 + Math.cos(tau) * 0.09;
+      const camZ = 8.4 + Math.sin(tau * 2) * 0.14;
       camera.position.set(camX, camY, camZ);
-      camera.lookAt(-2.9, 0.22, 0);
+      camera.lookAt(-2.2, 0.12, 0);
     } else {
-      // Hero camera stays squarely on +Z front side so SHA badge reads crisp & unmirrored
-      const camX = -1.35 + Math.sin(tau) * 1.15;
-      const camY = 1.75 + Math.cos(tau) * 0.15;
-      const camZ = 8.15 + Math.sin(tau * 2) * 0.18;
+      // Hero camera frames active node and larger glass sandbox cleanly inside right half (zero right clipping)
+      const camX = nodeX * 0.55 - 1.65;
+      const camY = 1.48 + Math.cos(tau) * 0.12;
+      const camZ = 6.75 + Math.sin(tau * 2) * 0.14;
       camera.position.set(camX, camY, camZ);
-      camera.lookAt(nodeX * 0.22 - 0.65, 0.0, 0);
+      camera.lookAt(nodeX * 0.55 - 0.95, -0.05, 0);
     }
 
     renderer.render(scene, camera);

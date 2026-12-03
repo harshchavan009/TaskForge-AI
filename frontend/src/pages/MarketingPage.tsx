@@ -162,10 +162,10 @@ export function MarketingPage() {
 
   return (
     <PublicLayout overlayHeader>
-      {/* Full-viewport 100dvh full-bleed hero behind frosted editorial contrast layer */}
+      {/* Full-viewport 100dvh full-bleed hero with centered headline and clear right-side 3D showcase */}
       <section
         ref={heroRef}
-        className={`relative isolate flex min-h-[100dvh] w-full items-center overflow-hidden border-b border-border pt-20 pb-16 ${
+        className={`relative isolate flex min-h-[calc(100dvh-1rem)] w-full items-center overflow-hidden border-b border-border py-20 ${
           isLight ? "bg-[#F2ECE0]" : "bg-[#0B0D10]"
         }`}
       >
@@ -205,8 +205,8 @@ export function MarketingPage() {
           aria-hidden="true"
           style={{
             background: isLight
-              ? "radial-gradient(circle at 74% 48%, rgba(242,236,224,0.06) 0%, rgba(242,236,224,0.56) 65%, rgba(242,236,224,0.88) 100%), linear-gradient(90deg, rgba(242,236,224,0.94) 0%, rgba(242,236,224,0.86) 44%, rgba(242,236,224,0.44) 66%, rgba(242,236,224,0.10) 88%)"
-              : "radial-gradient(circle at 74% 48%, rgba(11,13,16,0.06) 0%, rgba(11,13,16,0.52) 65%, rgba(11,13,16,0.86) 100%), linear-gradient(90deg, rgba(11,13,16,0.92) 0%, rgba(11,13,16,0.84) 42%, rgba(11,13,16,0.44) 64%, rgba(11,13,16,0.12) 86%)",
+              ? "linear-gradient(90deg, rgba(242,236,224,0.95) 0%, rgba(242,236,224,0.88) 40%, rgba(242,236,224,0.34) 60%, rgba(242,236,224,0.02) 84%)"
+              : "linear-gradient(90deg, rgba(11,13,16,0.94) 0%, rgba(11,13,16,0.84) 38%, rgba(11,13,16,0.34) 58%, rgba(11,13,16,0.04) 84%)",
           }}
         />
 

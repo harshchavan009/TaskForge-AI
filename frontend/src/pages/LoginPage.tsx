@@ -129,9 +129,9 @@ export function LoginPage() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-center">
+      <main className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-8 px-5 py-6 sm:px-8 lg:grid-cols-12 lg:items-stretch lg:py-8">
         {/* Left Auth Column */}
-        <div className="mx-auto w-full max-w-md space-y-6 lg:col-span-5 lg:mx-0">
+        <div className="mx-auto flex w-full max-w-md flex-col justify-center space-y-6 lg:col-span-5 lg:mx-0">
           <div className="space-y-2">
             <ForgeLogo />
             <h1 className="pt-2 text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-ink-primary">
@@ -313,50 +313,58 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Right Architectural Studio Split Panel */}
-        <div className="hidden lg:col-span-7 lg:block">
-          <div className="relative overflow-hidden rounded-[12px] border border-border-strong bg-surface-1/85 shadow-card">
-            <div className="relative h-72 w-full overflow-hidden border-b border-border">
-              <AmbientBackground variant="dashboard" enabled />
+        {/* Right Full-Height 3D Studio Panel */}
+        <div className="hidden lg:col-span-7 lg:flex">
+          <div className="relative flex min-h-[600px] w-full flex-col justify-between overflow-hidden rounded-[12px] border border-border-strong bg-surface-1 shadow-card">
+            <div className="absolute inset-0">
+              <AmbientBackground variant="hero" enabled className="h-full w-full object-cover" />
               <div
                 className="pointer-events-none absolute inset-0"
                 style={{
                   background:
                     resolvedTheme === "light"
-                      ? "linear-gradient(180deg, rgba(250,246,236,0.08) 0%, rgba(250,246,236,0.75) 100%)"
-                      : "linear-gradient(180deg, rgba(18,22,27,0.10) 0%, rgba(18,22,27,0.82) 100%)",
+                      ? "linear-gradient(180deg, rgba(242,236,224,0.06) 0%, rgba(242,236,224,0.22) 52%, rgba(250,246,236,0.94) 84%, rgba(250,246,236,0.98) 100%)"
+                      : "linear-gradient(180deg, rgba(11,13,16,0.08) 0%, rgba(11,13,16,0.28) 50%, rgba(18,22,27,0.92) 82%, rgba(18,22,27,0.98) 100%)",
                 }}
               />
-              <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-4">
-                <div>
-                  <div className="font-mono text-[11px] uppercase tracking-wider text-ember-text">
-                    The Forge Line
-                  </div>
-                  <div className="mt-1 text-[18px] font-semibold text-ink-primary">
-                    Grounded Software Engineering Benchmark Pipeline
-                  </div>
-                </div>
-              </div>
             </div>
 
-            <div className="grid grid-cols-1 border-t border-border sm:grid-cols-2">
-              {LOGIN_SPECS.map((spec, idx) => {
-                const Icon = spec.icon;
-                return (
-                  <div
-                    key={spec.title}
-                    className={`bg-surface-1 p-4 ${idx < 2 ? "border-b border-border" : ""} ${
-                      idx % 2 === 0 ? "sm:border-r sm:border-border" : ""
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink-primary">
-                      <Icon className="h-4 w-4 text-ember-text" strokeWidth={1.5} />
-                      <span>{spec.title}</span>
+            <div className="relative z-10 flex items-center justify-between px-6 pt-5">
+              <span className="inline-flex items-center gap-2 rounded-[8px] border border-border-strong bg-surface-1/85 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-ember-text backdrop-blur-md">
+                The Forge Line
+              </span>
+              <span className="rounded-[8px] border border-border bg-surface-1/80 px-2.5 py-1 font-mono text-[11px] text-ink-secondary backdrop-blur-md">
+                Isolated Benchmark Pipeline
+              </span>
+            </div>
+
+            <div className="relative z-10 mt-auto space-y-4 p-6">
+              <div>
+                <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-ink-primary">
+                  Grounded Software Engineering Benchmark Pipeline
+                </h2>
+                <p className="mt-1 text-[13.5px] leading-5 text-ink-secondary">
+                  Immutable commit pinning, static code analysis, isolated container execution, and reproducible ZIP exports.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {LOGIN_SPECS.map((spec) => {
+                  const Icon = spec.icon;
+                  return (
+                    <div
+                      key={spec.title}
+                      className="rounded-[8px] border border-border-strong bg-surface-1/85 p-3.5 backdrop-blur-md"
+                    >
+                      <div className="flex items-center gap-2 text-[13px] font-semibold text-ink-primary">
+                        <Icon className="h-4 w-4 text-ember-text" strokeWidth={1.5} />
+                        <span>{spec.title}</span>
+                      </div>
+                      <p className="mt-1 text-[12px] leading-[18px] text-ink-secondary">{spec.detail}</p>
                     </div>
-                    <p className="mt-1 text-[12.5px] leading-5 text-ink-secondary">{spec.detail}</p>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
