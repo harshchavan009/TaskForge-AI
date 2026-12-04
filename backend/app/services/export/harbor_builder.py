@@ -139,7 +139,7 @@ def render_environment_dockerfile(spec: StarterRepoSpec, base_commit: str) -> st
                 "RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*",
                 "WORKDIR /app",
                 f"RUN git clone {spec.github_url}.git /app && git checkout {base_commit}",
-                "RUN pip install --no-cache-dir -e . pytest",
+                "RUN pip install --no-cache-dir -e . pytest==8.4.1",
                 "",
             ]
         )

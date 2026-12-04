@@ -189,7 +189,7 @@ class BaselineVerificationService:
                     "RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*",
                     "WORKDIR /app",
                     f"RUN git clone {spec.github_url}.git /app && git checkout {commit_sha}",
-                    "RUN pip install --no-cache-dir -e . pytest",
+                    "RUN pip install --no-cache-dir -e . pytest==8.4.1",
                 ]
             )
         if spec.key == "zod":
