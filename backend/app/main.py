@@ -48,6 +48,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version="0.1.0",
         debug=False if settings.app_env == "production" else settings.debug,
+        openapi_url="/openapi.json" if settings.app_env != "production" else None,
         docs_url="/docs" if settings.app_env != "production" else None,
         redoc_url="/redoc" if settings.app_env != "production" else None,
         lifespan=lifespan,

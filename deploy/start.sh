@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 
+export APP_ENV="${APP_ENV:-production}"
 export STORAGE_ROOT="${STORAGE_ROOT:-/var/lib/taskforge}"
 mkdir -p "${STORAGE_ROOT}" /tmp/nginx_client_temp /tmp/nginx_proxy_temp
 
