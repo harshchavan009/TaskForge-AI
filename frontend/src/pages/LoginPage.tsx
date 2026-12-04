@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -50,10 +50,40 @@ const LOGIN_SPECS = [
   },
   {
     icon: FileArchive,
-    title: "SHA-256 export archive",
-    detail: "Verified ZIP package emitted through swappable TaskExportAdapter",
+    title: "Harbor 0.25.x task package",
+    detail: "Verified ZIP package containing instruction.md, solution/, tests/, environment/, and task.toml",
   },
 ];
+
+function isTransientNetworkError(err: unknown): boolean {
+  if (err instanceof ApiError) {
+    return err.status === 502 || err.status === 503 || err.status === 504;
+  }
+  return (
+    err instanceof TypeError ||
+    (err instanceof Error &&
+      /failed to fetch|networkerror|load failed|timeout|aborted/i.test(err.message))
+  );
+}
+
+function formatAuthError(err: unknown, mode: "login" | "register"): string {
+  if (err instanceof ApiError) {
+    if (err.status === 401 && mode === "login") {
+      return "Invalid email or password. If the hosted Render instance restarted or redeployed, switch to Create Account to register this email.";
+    }
+    if (err.status === 502 || err.status === 503 || err.status === 504) {
+      return "The backend server is still waking up from idle. Wait 15 seconds and try again.";
+    }
+    return err.message || "Authentication request failed";
+  }
+  if (isTransientNetworkError(err)) {
+    return "Cannot reach the backend server yet (hosted Render instances take 30 to 50 seconds to wake after idle). Wait a moment and retry.";
+  }
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  return "Authentication request failed";
+}
 
 export function LoginPage() {
   const { user, login, register, sessionNotice, clearSessionNotice } = useAuth();
@@ -65,7 +95,35 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [backendWaking, setBackendWaking] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const wakeTimer = window.setTimeout(() => {
+      if (active) setBackendWaking(true);
+    }, 1500);
+
+    fetch("/api/v1/health", { signal: controller.signal, credentials: "same-origin" })
+      .then(() => {
+        if (active) setBackendWaking(false);
+      })
+      .catch(() => {
+        // Keep wake indicator unobtrusive; actual auth request will retry cleanly
+      })
+      .finally(() => {
+        window.clearTimeout(wakeTimer);
+        if (active) setBackendWaking(false);
+      });
+
+    return () => {
+      active = false;
+      window.clearTimeout(wakeTimer);
+      controller.abort();
+    };
+  }, []);
 
   const redirectTo = useMemo(
     () => sanitizeRedirectPath(searchParams.get("redirect")),
@@ -79,14 +137,15 @@ export function LoginPage() {
     return <Navigate to={redirectTo} replace />;
   }
 
+  const normalizedEmail = email.trim();
   const emailInvalid =
-    email.trim().length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+    normalizedEmail.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
   const passwordTooShort =
     mode === "register" && password.length > 0 && password.length < 10;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (emailInvalid) {
+    if (emailInvalid || !normalizedEmail) {
       setError("Enter a valid email address.");
       return;
     }
@@ -95,21 +154,34 @@ export function LoginPage() {
       return;
     }
     setError(null);
+    setStatusMessage(null);
     clearSessionNotice();
     setSubmitting(true);
+
+    const maxAttempts = 3;
     try {
-      if (mode === "login") {
-        await login(email, password);
-      } else {
-        await register(email, fullName, password);
-      }
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError("Authentication request failed");
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+          if (mode === "login") {
+            await login(normalizedEmail, password);
+          } else {
+            await register(normalizedEmail, fullName.trim(), password);
+          }
+          return;
+        } catch (err) {
+          if (isTransientNetworkError(err) && attempt < maxAttempts) {
+            setStatusMessage(
+              `Backend service is waking up. Retrying automatically (${attempt}/${maxAttempts - 1})...`,
+            );
+            await new Promise((resolve) => window.setTimeout(resolve, 2500));
+            continue;
+          }
+          setError(formatAuthError(err, mode));
+          return;
+        }
       }
     } finally {
+      setStatusMessage(null);
       setSubmitting(false);
     }
   };
@@ -193,6 +265,19 @@ export function LoginPage() {
               </div>
             ) : null}
 
+            {(statusMessage || backendWaking) && !error ? (
+              <div
+                role="status"
+                className="mb-4 flex items-start gap-2.5 rounded-[8px] border border-border-strong bg-surface-2 p-3 text-[12.5px] text-ink-secondary"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-ember-text" strokeWidth={1.5} />
+                <span>
+                  {statusMessage ||
+                    "Connecting to the hosted backend service (free Render instances take 30 to 50 seconds to wake after idle)..."}
+                </span>
+              </div>
+            ) : null}
+
             {error ? (
               <div
                 role="alert"
@@ -234,6 +319,7 @@ export function LoginPage() {
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   aria-invalid={emailInvalid}
@@ -258,6 +344,7 @@ export function LoginPage() {
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
                     required
                     minLength={mode === "register" ? 10 : 1}
                     value={password}

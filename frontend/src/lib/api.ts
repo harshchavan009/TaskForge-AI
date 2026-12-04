@@ -177,7 +177,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       notifyUnauthorized();
     }
 
-    let message = "Request failed";
+    let message =
+      response.status === 502 || response.status === 503 || response.status === 504
+        ? "Backend service is starting up or temporarily unavailable. Retry in a few seconds."
+        : `Request failed (${response.status})`;
     let code: string | undefined;
     if (typeof payload === "object" && payload !== null) {
       if (typeof payload.detail === "string") {
