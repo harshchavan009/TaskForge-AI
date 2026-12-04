@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -95,9 +95,13 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [canOfferRegister, setCanOfferRegister] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [backendWaking, setBackendWaking] = useState(false);
+  const fullNameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -145,15 +149,25 @@ export function LoginPage() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (emailInvalid || !normalizedEmail) {
+    const rawEmail = (emailRef.current?.value ?? email).trim();
+    const rawPassword = passwordRef.current?.value ?? password;
+    const rawFullName = (fullNameRef.current?.value ?? fullName).trim();
+
+    if (rawEmail !== email) setEmail(rawEmail);
+    if (rawPassword !== password) setPassword(rawPassword);
+
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      setCanOfferRegister(false);
       setError("Enter a valid email address.");
       return;
     }
-    if (passwordTooShort) {
+    if (mode === "register" && rawPassword.length < 10) {
+      setCanOfferRegister(false);
       setError("Password must be at least 10 characters for account registration.");
       return;
     }
     setError(null);
+    setCanOfferRegister(false);
     setStatusMessage(null);
     clearSessionNotice();
     setSubmitting(true);
@@ -163,9 +177,9 @@ export function LoginPage() {
       for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         try {
           if (mode === "login") {
-            await login(normalizedEmail, password);
+            await login(rawEmail, rawPassword);
           } else {
-            await register(normalizedEmail, fullName.trim(), password);
+            await register(rawEmail, rawFullName, rawPassword);
           }
           return;
         } catch (err) {
@@ -176,6 +190,7 @@ export function LoginPage() {
             await new Promise((resolve) => window.setTimeout(resolve, 2500));
             continue;
           }
+          setCanOfferRegister(err instanceof ApiError && err.status === 401 && mode === "login");
           setError(formatAuthError(err, mode));
           return;
         }
@@ -284,7 +299,24 @@ export function LoginPage() {
                 className="mb-4 flex items-start gap-2.5 rounded-[8px] border border-danger/40 bg-danger-soft p-3 text-[13px] text-ink-primary"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
-                <span>{error}</span>
+                <div className="space-y-2">
+                  <p>{error}</p>
+                  {canOfferRegister ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setMode("register");
+                        setError(null);
+                        setCanOfferRegister(false);
+                        window.setTimeout(() => fullNameRef.current?.focus(), 0);
+                      }}
+                    >
+                      Register this email instead
+                    </Button>
+                  ) : null}
+                </div>
               </div>
             ) : null}
 
@@ -298,6 +330,7 @@ export function LoginPage() {
                     Full Name
                   </label>
                   <Input
+                    ref={fullNameRef}
                     id="full-name"
                     type="text"
                     required
@@ -317,6 +350,7 @@ export function LoginPage() {
                   Work Email
                 </label>
                 <Input
+                  ref={emailRef}
                   id="email"
                   type="email"
                   autoComplete="email"
@@ -342,6 +376,7 @@ export function LoginPage() {
                 </label>
                 <div className="relative">
                   <Input
+                    ref={passwordRef}
                     id="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete={mode === "login" ? "current-password" : "new-password"}
