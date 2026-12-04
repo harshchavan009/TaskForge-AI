@@ -24,6 +24,15 @@ class ValidationRunResponse(BaseModel):
     exit_code: int | None
     has_raw_log: bool = False
     error_summary: str | None
+    harbor_nop_reward: float | None = None
+    harbor_oracle_reward: float | None = None
+    harbor_oracle_retry_reward: float | None = None
+    is_flaky: bool | None = None
+    environment_crash: bool = False
+    harbor_job_dir: str | None = None
+    nop_job_result: dict | None = None
+    oracle_job_result: dict | None = None
+    upstream_check: dict | None = None
     created_at: datetime
     completed_at: datetime | None
 

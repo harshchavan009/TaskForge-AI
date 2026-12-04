@@ -23,3 +23,11 @@ class HealthResponse(BaseModel):
     sandbox_available: bool = False
     sandbox_isolation: str = Field(default="docker_unavailable")
     snapshot_mode_verified: bool = True
+    harbor_version: str | None = None
+    harbor_compatible: bool = False
+    docker_status: str = Field(default="unavailable")
+    docker_reason: str | None = None
+    git_status: str = Field(default="unavailable")
+    git_version: str | None = None
+    system_ready: bool = False
+    readiness_issues: list[str] = Field(default_factory=list)

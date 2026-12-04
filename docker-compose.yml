@@ -35,7 +35,8 @@ services:
       dockerfile: Dockerfile
     container_name: taskforge-backend
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-taskforge}:${POSTGRES_PASSWORD:-taskforge}@postgres:5432/${POSTGRES_DB:-taskforge}
       REDIS_URL: redis://redis:6379/0
@@ -44,6 +45,7 @@ services:
       - "8000:8000"
     volumes:
       - taskforge_storage:/var/lib/taskforge
+      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       postgres:
         condition: service_healthy
@@ -58,13 +60,15 @@ services:
       dockerfile: Dockerfile
     container_name: taskforge-worker
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-taskforge}:${POSTGRES_PASSWORD:-taskforge}@postgres:5432/${POSTGRES_DB:-taskforge}
       REDIS_URL: redis://redis:6379/0
       STORAGE_ROOT: /var/lib/taskforge
     volumes:
       - taskforge_storage:/var/lib/taskforge
+      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       postgres:
         condition: service_healthy

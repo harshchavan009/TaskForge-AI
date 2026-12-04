@@ -57,7 +57,7 @@ def test_analysis_endpoints_and_security_guards(client, db_session, tmp_path: Pa
     repo_record = RepoIngestionService().ingest_repository(
         db_session,
         owner_id=owner.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/fastapi-demo"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
 

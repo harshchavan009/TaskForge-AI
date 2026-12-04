@@ -47,7 +47,7 @@ def test_export_blocks_incomplete_then_packages_and_downloads_zip(client, db_ses
     repo_record = RepoIngestionService().ingest_repository(
         db_session,
         owner_id=owner.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/exp-demo"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
     client.post(f"/api/v1/repositories/{repo_record.id}/analyze", headers=headers)
@@ -114,21 +114,27 @@ def test_export_blocks_incomplete_then_packages_and_downloads_zip(client, db_ses
     assert val_res.status_code == 201
     assert val_res.json()["overall_state"] == "PASSED"
 
-    # 4. Preview now valid with placeholder adapter markers
+    # 4. Preview now valid with Harbor 0.25.0 package structure
     pre_valid = client.get(f"/api/v1/tasks/{task_id}/export-preview", headers=headers)
     assert pre_valid.status_code == 200
     pre_data = pre_valid.json()
+    assert pre_data["missing_fields"] == []
     assert pre_data["package_valid"] is True
-    assert pre_data["adapter_name"] == "innodata-placeholder-adapter"
-    assert pre_data["schema_status"] == "UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED"
-    assert {f["path"] for f in pre_data["files"]} == {
-        "manifest.json",
-        "task_spec.md",
-        "reference_implementation.patch",
-        "feature_tests.patch",
-        "validation_evidence.json",
-        "logs/validation.log",
-    }
+    assert pre_data["adapter_name"] == "harbor-0.25-track1"
+    assert pre_data["schema_status"] == "OFFICIAL_TRACK1_HARBOR_0_25"
+    assert {
+        "instruction.md",
+        "task.toml",
+        "environment/Dockerfile",
+        "solution/patch.diff",
+        "solution/solve.sh",
+        "tests/test.sh",
+        "tests/feature.patch",
+        "tests/regression_tests.json",
+        "tests/fail_to_pass.json",
+        "tests/pass_to_pass.json",
+        "evidence/validation.log",
+    }.issubset({f["path"] for f in pre_data["files"]})
 
     # 5. Export ZIP, verify history, download and verify SHA-256
     exp_res = client.post(f"/api/v1/tasks/{task_id}/export", headers=headers, json={})
@@ -147,6 +153,7 @@ def test_export_blocks_incomplete_then_packages_and_downloads_zip(client, db_ses
 
     with zipfile.ZipFile(io.BytesIO(dl_res.content)) as zf:
         names = set(zf.namelist())
-        assert "manifest.json" in names
-        assert "reference_implementation.patch" in names
-        assert "logs/validation.log" in names
+        assert "task.toml" in names
+        assert "instruction.md" in names
+        assert "solution/solve.sh" in names
+        assert "tests/test.sh" in names

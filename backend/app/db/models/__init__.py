@@ -1,5 +1,5 @@
 from app.db.models.analysis import RepoAnalysis, TaskOpportunity
-from app.db.models.repository import Repository, RepositoryStatus
+from app.db.models.repository import EligibilityStatus, Repository, RepositoryStatus
 from app.db.models.task import (
     BenchmarkRun,
     LLMUsageLog,
@@ -11,18 +11,29 @@ from app.db.models.task import (
     ValidationState,
     WorkflowRun,
 )
+from app.db.models.track1 import (
+    BaselineVerificationRun,
+    ManualFix,
+    StarterRepoConfig,
+    TaskSet,
+)
 from app.db.models.user import User
 
 __all__ = [
+    "BaselineVerificationRun",
     "BenchmarkRun",
+    "EligibilityStatus",
     "LLMUsageLog",
+    "ManualFix",
     "ReferenceImplementation",
     "RepoAnalysis",
     "Repository",
     "RepositoryStatus",
+    "StarterRepoConfig",
     "Task",
     "TaskExport",
     "TaskOpportunity",
+    "TaskSet",
     "TaskStatus",
     "User",
     "ValidationRun",

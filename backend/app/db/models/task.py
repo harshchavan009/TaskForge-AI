@@ -26,6 +26,7 @@ class ValidationState(StrEnum):
     FAILED = "FAILED"
     BLOCKED = "BLOCKED"
     INCOMPLETE = "INCOMPLETE"
+    ENVIRONMENT_CRASH = "ENVIRONMENT_CRASH"
 
 
 class Task(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -42,6 +43,14 @@ class Task(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(32), default=TaskStatus.DRAFT.value, nullable=False, index=True)
     duplicate_check: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
     review_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    task_set_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("task_sets.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    task_type: Mapped[str] = mapped_column(String(32), default="feature", nullable=False)
+    variation_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    harbor_package_dir: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    quality_gate_status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    quality_gate_report: Mapped[dict | None] = mapped_column(JSONType, nullable=True)
 
 
 class WorkflowRun(UUIDPrimaryKeyMixin, Base):
@@ -89,6 +98,15 @@ class ValidationRun(UUIDPrimaryKeyMixin, Base):
     exit_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
     raw_log_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    harbor_nop_reward: Mapped[float | None] = mapped_column(Float, nullable=True)
+    harbor_oracle_reward: Mapped[float | None] = mapped_column(Float, nullable=True)
+    harbor_oracle_retry_reward: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_flaky: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    environment_crash: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    harbor_job_dir: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    nop_job_result: Mapped[dict | None] = mapped_column(JSONType, nullable=True)
+    oracle_job_result: Mapped[dict | None] = mapped_column(JSONType, nullable=True)
+    upstream_check: Mapped[dict | None] = mapped_column(JSONType, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -129,6 +147,13 @@ class LLMUsageLog(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "llm_usage_logs"
 
     workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("workflow_runs.id", ondelete="SET NULL"), nullable=True, index=True)
+    task_set_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("task_sets.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    task_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    stage: Mapped[str | None] = mapped_column(String(64), nullable=True)
     provider: Mapped[str] = mapped_column(String(64), nullable=False)
     model: Mapped[str] = mapped_column(String(128), nullable=False)
     prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

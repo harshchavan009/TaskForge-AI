@@ -81,7 +81,7 @@ def test_validation_engine_passed_incomplete_and_not_fail_to_pass(db_session, tm
     repo_record = repo_service.ingest_repository(
         db_session,
         owner_id=user.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/calc"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
     RepoAnalysisService().analyze_repository(db_session, repo_record)
@@ -196,7 +196,7 @@ def test_validation_api_blocks_when_docker_absent(client, db_session, tmp_path: 
     repo_record = RepoIngestionService().ingest_repository(
         db_session,
         owner_id=owner.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/api-calc"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
     client.post(f"/api/v1/repositories/{repo_record.id}/analyze", headers=headers)

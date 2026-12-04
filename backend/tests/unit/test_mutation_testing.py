@@ -57,7 +57,7 @@ def test_mutation_testing_service_killed_and_never_fakes_on_blocked(db_session, 
     repo_record = repo_service.ingest_repository(
         db_session,
         owner_id=user.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/mut"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
     RepoAnalysisService().analyze_repository(db_session, repo_record)

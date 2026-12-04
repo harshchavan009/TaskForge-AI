@@ -25,6 +25,7 @@ from app.services.validation.engine import (
     get_validation_or_404,
     list_validations_for_task,
 )
+from app.services.validation.harbor_runner import HarborValidationRunner
 from app.services.validation.mutation import MutationTestingService
 
 router = APIRouter(tags=["validations"])
@@ -82,6 +83,43 @@ def trigger_task_validation(
         repository=repo,
         implementation=impl,
         test_command_override=payload.test_command_override,
+    )
+    return _to_response(run)
+
+
+@router.post(
+    "/tasks/{task_id}/validate-harbor",
+    response_model=ValidationRunResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def trigger_harbor_validation(
+    task_id: uuid.UUID,
+    payload: ValidationTriggerRequest | None = None,
+    current_user: User = Depends(require_roles(UserRole.ADMIN, UserRole.ENGINEER)),
+    db: Session = Depends(get_db),
+) -> ValidationRunResponse:
+    task = get_task_or_404(db, task_id)
+    repo = get_repository_or_404(db, task.repository_id)
+    _authorize_repo_access(repo, current_user)
+
+    impls = list_implementations_for_task(db, task.id)
+    if payload and payload.implementation_id:
+        impl = get_implementation_or_404(db, payload.implementation_id)
+        if impl.task_id != task.id:
+            raise TaskForgeError("Implementation does not belong to this task", status_code=400)
+    else:
+        if not impls:
+            raise TaskForgeError(
+                "Generate or apply a reference implementation before running Harbor validation",
+                status_code=409,
+            )
+        impl = impls[0]
+
+    run = HarborValidationRunner().validate_task_with_harbor(
+        db=db,
+        task=task,
+        repository=repo,
+        implementation=impl,
     )
     return _to_response(run)
 

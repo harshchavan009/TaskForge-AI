@@ -51,7 +51,7 @@ def test_repo_ingestion_snapshot_immutability_and_working_copy(db_session, tmp_p
 
     service = RepoIngestionService()
     payload = RepositoryIngestRequest(
-        github_url="https://github.com/example/sample-app",
+        github_url="https://github.com/pallets/click",
         requested_ref=commit_one_sha,
     )
     record = service.ingest_repository(

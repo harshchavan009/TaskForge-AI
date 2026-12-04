@@ -53,7 +53,7 @@ def test_task_studio_discovery_generation_edit_and_review(client, db_session, tm
     repo_record = RepoIngestionService().ingest_repository(
         db_session,
         owner_id=owner.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/studio-app"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
 

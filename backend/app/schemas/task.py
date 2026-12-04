@@ -85,5 +85,11 @@ class TaskResponse(BaseModel):
     status: str
     duplicate_check: dict
     review_notes: str | None
+    task_set_id: uuid.UUID | None = None
+    task_type: str = "feature"
+    variation_key: str | None = None
+    harbor_package_dir: str | None = None
+    quality_gate_status: str = "pending"
+    quality_gate_report: dict | None = None
     created_at: datetime
     updated_at: datetime

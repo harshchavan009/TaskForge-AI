@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.exceptions import NotFoundError, TaskForgeError
 from app.core.logging import get_logger
+from app.db.models.analysis import RepoAnalysis
 from app.db.models.repository import Repository
 from app.db.models.task import (
     ReferenceImplementation,
@@ -19,7 +20,12 @@ from app.db.models.task import (
     ValidationRun,
     ValidationState,
 )
-from app.services.export.adapter import AdaptedTaskPackage, IsolatedOrganizerTaskAdapter, TaskExportAdapter
+from app.services.export.adapter import (
+    AdaptedTaskPackage,
+    HarborTaskAdapter,
+    IsolatedOrganizerTaskAdapter,
+    TaskExportAdapter,
+)
 from app.services.repo_service import safe_resolve_under
 from app.services.validation.engine import ValidationEngine
 
@@ -69,7 +75,7 @@ class TaskExportService:
         adapter: TaskExportAdapter | None = None,
     ) -> None:
         self._settings = settings or get_settings()
-        self._adapter = adapter or IsolatedOrganizerTaskAdapter()
+        self._adapter = adapter or HarborTaskAdapter()
         self._settings.exports_dir.mkdir(parents=True, exist_ok=True)
 
     def build_preview(
@@ -115,13 +121,28 @@ class TaskExportService:
             except NotFoundError:
                 raw_log_text = ""
 
-        adapted = self._adapter.adapt(
-            repository=repository,
-            task=task,
-            implementation=implementation,
-            validation_run=validation_run,
-            raw_log_text=scrub_secrets_from_text(raw_log_text, self._settings),
+        analysis = db.scalar(
+            select(RepoAnalysis)
+            .where(RepoAnalysis.repository_id == repository.id)
+            .order_by(RepoAnalysis.created_at.desc())
         )
+        if isinstance(self._adapter, HarborTaskAdapter):
+            adapted = self._adapter.adapt(
+                repository=repository,
+                task=task,
+                implementation=implementation,
+                validation_run=validation_run,
+                raw_log_text=scrub_secrets_from_text(raw_log_text, self._settings),
+                analysis=analysis,
+            )
+        else:
+            adapted = self._adapter.adapt(
+                repository=repository,
+                task=task,
+                implementation=implementation,
+                validation_run=validation_run,
+                raw_log_text=scrub_secrets_from_text(raw_log_text, self._settings),
+            )
         scrubbed_files = {
             path: scrub_secrets_from_text(content, self._settings)
             for path, content in adapted.files.items()

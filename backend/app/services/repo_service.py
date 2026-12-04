@@ -11,8 +11,13 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.exceptions import NotFoundError, TaskForgeError
 from app.core.logging import get_logger
-from app.db.models.repository import Repository, RepositoryStatus
+from app.db.models.repository import EligibilityStatus, Repository, RepositoryStatus
 from app.schemas.repository import RepositoryIngestRequest, parse_github_url
+from app.services.starter_repos import (
+    ensure_starter_repo_configs_seeded,
+    resolve_starter_spec_for_url,
+    sync_repository_eligibility,
+)
 
 logger = get_logger("taskforge.repo")
 
@@ -108,7 +113,9 @@ class RepoIngestionService:
         clone_source_override: str | None = None,
     ) -> Repository:
         """Clone a GitHub repo, capture commit SHA, store immutable snapshot, and persist metadata."""
+        ensure_starter_repo_configs_seeded(db)
         canonical_url, owner_name, repo_name = parse_github_url(payload.github_url)
+        starter_spec = resolve_starter_spec_for_url(canonical_url)
         repo_record = Repository(
             owner_id=owner_id,
             github_url=canonical_url,
@@ -116,6 +123,8 @@ class RepoIngestionService:
             repo_name=repo_name,
             requested_ref=payload.requested_ref,
             status=RepositoryStatus.CLONING.value,
+            eligibility_status=EligibilityStatus.ELIGIBLE.value,
+            starter_key=starter_spec.key,
         )
         db.add(repo_record)
         db.commit()
@@ -279,6 +288,7 @@ class RepoIngestionService:
 
 
 def list_repositories(db: Session, owner_id: uuid.UUID | None = None) -> list[Repository]:
+    sync_repository_eligibility(db)
     stmt = select(Repository).order_by(Repository.created_at.desc())
     if owner_id is not None:
         stmt = stmt.where(Repository.owner_id == owner_id)

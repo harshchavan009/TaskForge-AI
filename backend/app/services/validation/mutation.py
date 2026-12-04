@@ -116,6 +116,41 @@ def _is_valid_python(source_text: str) -> bool:
         return False
 
 
+def generate_line_mutants(file_path: str, source_text: str, max_mutants: int = 8) -> list[MutantCandidate]:
+    """Generate single-site mutants across Python, TypeScript/JS, or C++ files."""
+    if file_path.endswith(".py"):
+        return generate_python_mutants(file_path, source_text, max_mutants=max_mutants)
+
+    if not file_path.endswith((".ts", ".tsx", ".js", ".jsx", ".cpp", ".cc", ".h", ".hpp")):
+        return []
+
+    swaps = [("===", "!=="), ("==", "!="), ("!=", "=="), ("true", "false"), ("false", "true"), (" + ", " - "), (" - ", " + ")]
+    lines = source_text.splitlines(keepends=True)
+    mutants: list[MutantCandidate] = []
+    for idx, line in enumerate(lines):
+        if len(mutants) >= max_mutants:
+            break
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("//", "/*", "*", "#include", "import ", "export ")):
+            continue
+        for old, new in swaps:
+            if old in line:
+                mutated_line = line.replace(old, new, 1)
+                if mutated_line != line:
+                    new_lines = list(lines)
+                    new_lines[idx] = mutated_line
+                    mutants.append(
+                        MutantCandidate(
+                            file_path=file_path,
+                            line=idx + 1,
+                            description=f"Operator '{old.strip()}' -> '{new.strip()}'",
+                            mutated_source="".join(new_lines),
+                        )
+                    )
+                    break
+    return mutants
+
+
 class MutationTestingService:
     """Executes real AST-based mutation testing inside an isolated sandbox."""
 
@@ -159,12 +194,10 @@ class MutationTestingService:
                 raise TaskForgeError("Failed to apply patches for mutation generation", status_code=409)
 
             for rel in implementation.changed_files or []:
-                if not rel.endswith(".py"):
-                    continue
                 target = (prep_ws / rel).resolve()
                 if target.is_file():
                     src = target.read_text(encoding="utf-8", errors="replace")
-                    candidates.extend(generate_python_mutants(rel, src, max_mutants=max_mutants - len(candidates)))
+                    candidates.extend(generate_line_mutants(rel, src, max_mutants=max_mutants - len(candidates)))
                 if len(candidates) >= max_mutants:
                     break
         finally:
@@ -227,11 +260,14 @@ class MutationTestingService:
 
         total = killed + survived
         score = round((killed / total) * 100.0, 1) if total > 0 else None
+        kill_rate = round(killed / total, 4) if total > 0 else None
         validation_run.mutation_results = {
             "ran": True,
+            "mutants_tested": total,
             "total": total,
             "killed": killed,
             "survived": survived,
+            "kill_rate": kill_rate,
             "score": score,
             "mutants": mutant_records,
         }

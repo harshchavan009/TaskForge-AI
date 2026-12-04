@@ -63,6 +63,11 @@ class RepositoryResponse(BaseModel):
     resolved_commit_sha: str | None
     default_branch: str | None
     status: str
+    eligibility_status: str = "eligible"
+    starter_key: str | None = None
+    baseline_commit_sha: str | None = None
+    baseline_verified: bool = False
+    baseline_verified_at: datetime | None = None
     error_message: str | None
     size_bytes: int
     file_count: int
@@ -70,3 +75,60 @@ class RepositoryResponse(BaseModel):
     detected_metadata: dict
     created_at: datetime
     updated_at: datetime
+
+
+class StarterRepoConfigResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    key: str
+    owner_name: str
+    repo_name: str
+    github_url: str
+    language: str
+    test_runner: str
+    setup_command: str
+    test_command: str
+    docker_base_image: str
+    default_license: str
+    package_name: str
+    is_active: bool
+
+
+class CommitRefItem(BaseModel):
+    ref: str
+    name: str
+    sha: str
+    summary: str | None = None
+    committed_at: str | None = None
+
+
+class RepositoryRefsResponse(BaseModel):
+    repository_id: uuid.UUID
+    resolved_commit_sha: str | None = None
+    release_tags: list[CommitRefItem] = Field(default_factory=list)
+    recent_commits: list[CommitRefItem] = Field(default_factory=list)
+
+
+class BaselineVerifyRequest(BaseModel):
+    commit_sha: str | None = Field(default=None, min_length=40, max_length=64)
+
+
+class BaselineVerificationRunResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    repository_id: uuid.UUID
+    commit_sha: str
+    status: str
+    docker_image: str
+    setup_command: str
+    test_command: str
+    passed_count: int
+    failed_count: int
+    skipped_count: int
+    duration_seconds: float
+    build_log: str
+    test_log: str
+    blocked_reason: str | None
+    created_at: datetime

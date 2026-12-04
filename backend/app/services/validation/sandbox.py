@@ -16,8 +16,11 @@ ALLOWED_TEST_BINARIES = {
     "python3",
     "npm",
     "npx",
+    "pnpm",
     "vitest",
     "jest",
+    "ctest",
+    "cmake",
     "go",
     "cargo",
 }
@@ -93,8 +96,10 @@ def validate_sandbox_command(raw_command: str) -> list[str]:
 
 def select_sandbox_image(command: list[str]) -> str:
     binary = Path(command[0]).name
-    if binary in {"npm", "npx", "vitest", "jest"}:
-        return "node:20-alpine"
+    if binary in {"npm", "npx", "pnpm", "vitest", "jest"}:
+        return "node:20-slim"
+    if binary in {"ctest", "cmake"}:
+        return "gcc:13-bookworm"
     if binary == "go":
         return "golang:1.23-alpine"
     if binary == "cargo":

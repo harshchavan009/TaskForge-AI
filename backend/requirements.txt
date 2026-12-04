@@ -21,3 +21,4 @@ tree-sitter-python>=0.23.0,<1.0.0
 tree-sitter-javascript>=0.23.0,<1.0.0
 tree-sitter-typescript>=0.23.0,<1.0.0
 langgraph>=0.2.0,<2.0.0
+harbor==0.25.*

@@ -83,7 +83,7 @@ def test_agentic_reference_implementation_and_immutable_snapshot(db_session, tmp
     repo_record = repo_service.ingest_repository(
         db_session,
         owner_id=user.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/mathlib"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
     RepoAnalysisService().analyze_repository(db_session, repo_record)
@@ -146,7 +146,7 @@ def test_implementations_api_manual_and_negative_cases(client, db_session, tmp_p
     repo_record = RepoIngestionService().ingest_repository(
         db_session,
         owner_id=owner.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/api-math"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
     client.post(f"/api/v1/repositories/{repo_record.id}/analyze", headers=headers)

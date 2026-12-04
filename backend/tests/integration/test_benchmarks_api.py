@@ -71,7 +71,7 @@ def test_benchmark_runner_and_leaderboard_api(client, db_session, tmp_path: Path
     repo_record = RepoIngestionService().ingest_repository(
         db_session,
         owner_id=owner.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/bench"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
     client.post(f"/api/v1/repositories/{repo_record.id}/analyze", headers=headers)

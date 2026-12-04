@@ -122,7 +122,7 @@ def test_langgraph_eight_stage_pipeline_and_sse(client, db_session, tmp_path: Pa
     repo_record = RepoIngestionService().ingest_repository(
         db_session,
         owner_id=owner.id,
-        payload=RepositoryIngestRequest(github_url="https://github.com/example/wf-demo"),
+        payload=RepositoryIngestRequest(github_url="https://github.com/pallets/click"),
         clone_source_override=str(upstream),
     )
 
