@@ -9,6 +9,14 @@ export interface HealthResponse {
   sandbox_available?: boolean;
   sandbox_isolation?: string;
   snapshot_mode_verified?: boolean;
+  harbor_version?: string | null;
+  harbor_compatible?: boolean;
+  docker_status?: string;
+  docker_reason?: string | null;
+  git_status?: string;
+  git_version?: string | null;
+  system_ready?: boolean;
+  readiness_issues?: string[];
 }
 
 export interface User {
@@ -37,6 +45,11 @@ export interface Repository {
   resolved_commit_sha: string | null;
   default_branch: string | null;
   status: "pending" | "cloning" | "ready" | "failed";
+  eligibility_status?: "eligible" | "ineligible";
+  starter_key?: string | null;
+  baseline_commit_sha?: string | null;
+  baseline_verified?: boolean;
+  baseline_verified_at?: string | null;
   error_message: string | null;
   size_bytes: number;
   file_count: number;
@@ -186,8 +199,156 @@ export interface TaskRecord {
   status: "draft" | "approved" | "rejected" | "implementing" | "validating" | "validated" | "failed" | "exported";
   duplicate_check: DuplicateCheckResult;
   review_notes: string | null;
+  task_set_id?: string | null;
+  task_type?: "feature" | "behavior_change" | string;
+  variation_key?: string | null;
+  harbor_package_dir?: string | null;
+  quality_gate_status?: string;
+  quality_gate_report?: QualityGateReport | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface StarterRepoConfig {
+  id: string;
+  key: "click" | "zod" | "jsoncpp" | string;
+  owner_name: string;
+  repo_name: string;
+  github_url: string;
+  language: string;
+  test_runner: string;
+  setup_command: string;
+  test_command: string;
+  docker_base_image: string;
+  default_license: string;
+  package_name: string;
+  is_active: boolean;
+}
+
+export interface CommitRefItem {
+  ref: string;
+  name: string;
+  sha: string;
+  summary: string | null;
+  committed_at: string | null;
+}
+
+export interface RepositoryRefsResponse {
+  repository_id: string;
+  resolved_commit_sha: string | null;
+  release_tags: CommitRefItem[];
+  recent_commits: CommitRefItem[];
+}
+
+export interface BaselineVerificationRun {
+  id: string;
+  repository_id: string;
+  commit_sha: string;
+  status: "passed" | "failed" | "blocked" | "error" | string;
+  docker_image: string;
+  setup_command: string;
+  test_command: string;
+  passed_count: number;
+  failed_count: number;
+  skipped_count: number;
+  duration_seconds: number;
+  build_log: string;
+  test_log: string;
+  blocked_reason: string | null;
+  created_at: string;
+}
+
+export interface QualityGateReport {
+  task_id?: string;
+  quality_gate_status?: string;
+  passed: boolean;
+  hermetic_ok: boolean;
+  hermetic_violations: Array<{ rule: string; snippet: string; reason: string }>;
+  instruction_alignment_ok: boolean;
+  unmentioned_symbols: string[];
+  scope_ok: boolean;
+  scope_violations: string[];
+  behavioral_uniqueness_ok: boolean;
+  similar_task_conflicts: Array<{
+    sibling_task_id: string;
+    sibling_title: string;
+    behavior_score: number;
+    token_jaccard: number;
+    shared_files: string[];
+    reason: string;
+  }>;
+  notes: string[];
+}
+
+export interface UpstreamCheckResponse {
+  task_id?: string;
+  status: "novel" | "already_exists_upstream" | "possible_overlap" | "skipped_offline" | string;
+  upstream_head_sha: string | null;
+  matched_commits: string[];
+  matched_symbols: string[];
+  feature_tests_passed_upstream: boolean | null;
+  notes: string;
+}
+
+export interface VariationMatrixRow {
+  slot: number;
+  task_id: string;
+  variation_key: string;
+  axis: string;
+  task_type: string;
+  target_files: string[];
+  interaction_scope: string;
+  symbol_hint: string;
+  upstream_status: string;
+}
+
+export interface TaskSetRecord {
+  id: string;
+  repository_id: string;
+  created_by_id: string;
+  base_commit_sha: string;
+  target_count: number;
+  status: string;
+  variation_matrix: VariationMatrixRow[];
+  run_config: Record<string, unknown>;
+  run_config_hash: string;
+  upstream_check_summary: Record<string, unknown>;
+  automation_rate: number | null;
+  out_dir: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskSetWithTasks {
+  task_set: TaskSetRecord;
+  tasks: TaskRecord[];
+}
+
+export interface ManualFixRecord {
+  id: string;
+  task_id: string | null;
+  task_set_id: string | null;
+  stage: string;
+  fix_type: string;
+  description: string;
+  created_at: string;
+}
+
+export interface TaskSetDeclarations {
+  task_set_id: string;
+  run_config_hash: string;
+  automation_rate: number;
+  task_count: number;
+  manual_fix_count: number;
+  model_usage: Array<{
+    provider: string;
+    model: string;
+    calls: number;
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+  }>;
+  manual_fixes: ManualFixRecord[];
 }
 
 export interface ReviewWarning {
@@ -229,16 +390,39 @@ export interface ValidationStageResult {
   reason?: string;
 }
 
+export interface HarborTrialOutcome {
+  agent?: string;
+  command?: string[];
+  reward?: number | null;
+  environment_crash?: boolean;
+  exit_code?: number | null;
+  duration_seconds?: number;
+  exception_type?: string | null;
+  exception_message?: string | null;
+  result_path?: string | null;
+  log_excerpt?: string;
+  per_test_results?: Array<{ name: string; group?: string; status: string }>;
+}
+
 export interface ValidationRun {
   id: string;
   task_id: string;
   implementation_id: string | null;
-  overall_state: "PENDING" | "RUNNING" | "PASSED" | "FAILED" | "BLOCKED" | "INCOMPLETE";
+  overall_state:
+    | "PENDING"
+    | "RUNNING"
+    | "PASSED"
+    | "FAILED"
+    | "BLOCKED"
+    | "INCOMPLETE"
+    | "ENVIRONMENT_CRASH";
   baseline_results: ValidationStageResult;
   feature_results: ValidationStageResult;
   regression_results: ValidationStageResult;
   mutation_results: {
     ran?: boolean;
+    mutants_tested?: number;
+    kill_rate?: number | null;
     score?: number | null;
     killed?: number;
     survived?: number;
@@ -255,6 +439,18 @@ export interface ValidationRun {
   exit_code: number | null;
   has_raw_log: boolean;
   error_summary: string | null;
+  harbor_nop_reward?: number | null;
+  harbor_oracle_reward?: number | null;
+  harbor_oracle_retry_reward?: number | null;
+  is_flaky?: boolean | null;
+  environment_crash?: boolean;
+  harbor_job_dir?: string | null;
+  nop_job_result?: HarborTrialOutcome | null;
+  oracle_job_result?: {
+    attempt_1?: HarborTrialOutcome;
+    attempt_2?: HarborTrialOutcome;
+  } | null;
+  upstream_check?: Record<string, unknown> | null;
   created_at: string;
   completed_at: string | null;
 }

@@ -36,6 +36,12 @@ const ExplorerPage = lazy(() =>
 const TaskStudioPage = lazy(() =>
   import("./pages/TaskStudioPage").then((m) => ({ default: m.TaskStudioPage })),
 );
+const TaskSetsPage = lazy(() =>
+  import("./pages/TaskSetsPage").then((m) => ({ default: m.TaskSetsPage })),
+);
+const SubmissionKitPage = lazy(() =>
+  import("./pages/SubmissionKitPage").then((m) => ({ default: m.SubmissionKitPage })),
+);
 const ImplementationPage = lazy(() =>
   import("./pages/ImplementationPage").then((m) => ({ default: m.ImplementationPage })),
 );
@@ -129,6 +135,7 @@ export function App() {
                           <Route path="repositories" element={<RepositoriesPage />} />
                           <Route path="explorer" element={<ExplorerPage />} />
                           <Route path="explorer/:repositoryId" element={<ExplorerPage />} />
+                          <Route path="task-sets" element={<TaskSetsPage />} />
                           <Route path="tasks" element={<TaskStudioPage />} />
                           <Route path="workflows" element={<WorkflowStudioPage />} />
                           <Route path="implementations" element={<ImplementationPage />} />
@@ -137,6 +144,7 @@ export function App() {
                           <Route path="validations/:taskId" element={<ValidationPage />} />
                           <Route path="exports" element={<ExportPage />} />
                           <Route path="exports/:taskId" element={<ExportPage />} />
+                          <Route path="submission-kit" element={<SubmissionKitPage />} />
                           <Route path="benchmarks" element={<BenchmarkPage />} />
                           <Route path="settings" element={<SettingsPage />} />
                         </Route>

@@ -44,10 +44,25 @@ import {
 } from "../components/ui";
 import { StructuredErrorCard } from "../components/workflow/StructuredErrorCard";
 import { formatUtcIso, shortSha } from "../lib/utils";
+import { TRACK1_PIPELINE_STAGES } from "../lib/track1";
 import { useAuth } from "../lib/auth";
 import { usePreferences } from "../lib/preferences";
 import { useVisibleRefetchInterval } from "../lib/live";
 import { useWorkflowSseStream } from "../lib/stream";
+
+function formatWorkflowStageTitle(rawName: string): string {
+  const key = rawName.toLowerCase();
+  if (key.includes("snapshot") || key.includes("baseline")) return "Snapshot & baseline verification";
+  if (key.includes("analy")) return "Analysis";
+  if (key.includes("variation") || key.includes("discover") || key.includes("plan")) return "Variation planning";
+  if (key.includes("spec") || key.includes("task") || key.includes("instruction")) return "Instruction (instruction.md)";
+  if (key.includes("impl") || key.includes("solution")) return "Solution and tests";
+  if (key.includes("package") || key.includes("harbor_build")) return "Package build";
+  if (key.includes("valid")) return "Harbor validation (nop, oracle)";
+  if (key.includes("mutat") || key.includes("quality") || key.includes("gate")) return "Quality gates";
+  if (key.includes("export")) return "Export";
+  return rawName.replace(/_/g, " ");
+}
 
 function canonicalStageLabel(status: string): string {
   const s = status.toLowerCase();
@@ -100,7 +115,10 @@ export function WorkflowStudioPage() {
   });
 
   const readyRepos = useMemo(
-    () => (repositories || []).filter((r) => r.status === "ready"),
+    () =>
+      (repositories || []).filter(
+        (r) => r.status === "ready" && r.eligibility_status !== "ineligible",
+      ),
     [repositories],
   );
 
@@ -334,8 +352,29 @@ export function WorkflowStudioPage() {
     <div className="space-y-6">
       <PageHeader
         title="Workflow Studio"
-        description="Automated pipeline execution with bounded retries, usage telemetry, and live stage logs."
+        description="Automated pipeline execution across all nine Track 1 stages with live execution logs."
       />
+
+      <Card>
+        <CardHeader
+          title="Track 1 Pipeline Stages"
+          description="Standardized nine-stage workflow for Harbor 0.25.x task production."
+        />
+        <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-3 lg:grid-cols-9">
+          {TRACK1_PIPELINE_STAGES.map((st) => (
+            <div
+              key={st.key}
+              className="rounded-[6px] border border-border bg-surface-2/60 p-2.5"
+              title={st.description}
+            >
+              <div className="font-mono text-[10.5px] font-semibold text-ember-text">{st.number}</div>
+              <div className="mt-0.5 text-[12px] font-medium leading-snug text-ink-primary">
+                {st.label}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {canMutate ? (
         <Card>
@@ -548,7 +587,7 @@ export function WorkflowStudioPage() {
                         return (
                           <div
                             key={stage.name}
-                            className={`h-1.5 flex-1 rounded-full transition-colors ${segColor}`}
+                            className={`h-1.5 flex-1 rounded-[3px] transition-colors ${segColor}`}
                           />
                         );
                       })}
@@ -618,8 +657,8 @@ export function WorkflowStudioPage() {
                                   strokeWidth={1.5}
                                 />
                               )}
-                              <span className="truncate">
-                                {String(idx + 1).padStart(2, "0")} {stage.name}
+                              <span className="truncate" title={formatWorkflowStageTitle(stage.name)}>
+                                {String(idx + 1).padStart(2, "0")} {formatWorkflowStageTitle(stage.name)}
                               </span>
                             </span>
                             <Badge
@@ -654,7 +693,7 @@ export function WorkflowStudioPage() {
 
                           {stage.error ? (
                             <p className="mt-2 font-mono text-[11.5px] text-danger">
-                              Failed — see actionable guidance above
+                              Failed: see actionable guidance above
                             </p>
                           ) : null}
                         </div>

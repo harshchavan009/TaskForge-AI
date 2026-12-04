@@ -118,13 +118,14 @@ export function KpiMetricCell({
   sparkColor,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   secondaryLine: string;
   icon: LucideIcon;
   history: number[];
   sparkColor: string;
 }) {
-  const { displayValue, delta } = useCountUp(value);
+  const numeric = typeof value === "number";
+  const { displayValue, delta } = useCountUp(numeric ? value : 0);
 
   return (
     <div className="flex flex-col justify-between gap-3 px-5 py-4">
@@ -134,11 +135,18 @@ export function KpiMetricCell({
       </div>
 
       <div className="flex items-end justify-between gap-3">
-        <div className="flex items-baseline gap-2">
-          <span className="font-mono text-[30px] font-semibold leading-[34px] tabular-nums text-ink-primary">
-            {displayValue}
+        <div className="flex items-baseline gap-2 min-w-0">
+          <span
+            className={`truncate font-mono font-semibold tabular-nums text-ink-primary ${
+              numeric || String(value).length <= 8
+                ? "text-[28px] leading-[34px]"
+                : "text-[18px] leading-[26px]"
+            }`}
+            title={typeof value === "string" ? value : undefined}
+          >
+            {numeric ? displayValue : value}
           </span>
-          {delta !== null && delta !== 0 ? (
+          {numeric && delta !== null && delta !== 0 ? (
             <Badge tone={delta > 0 ? "success" : "warning"}>
               {delta > 0 ? `+${delta}` : delta}
             </Badge>

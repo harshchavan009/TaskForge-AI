@@ -56,6 +56,7 @@ export function ImplementationPage() {
   const [manualTestPath, setManualTestPath] = useState("");
   const [manualTestContent, setManualTestContent] = useState("");
   const [manualSummary, setManualSummary] = useState("");
+  const [manualFixSavedForTask, setManualFixSavedForTask] = useState<Record<string, boolean>>({});
 
   const {
     data: tasks,
@@ -93,15 +94,35 @@ export function ImplementationPage() {
   const latestImpl = implementations?.[0] || null;
 
   const implementMutation = useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      apiFetch<ReferenceImplementation>(`/tasks/${selectedTaskId}/implement`, {
+    mutationFn: async (payload: Record<string, unknown>) => {
+      const created = await apiFetch<ReferenceImplementation>(`/tasks/${selectedTaskId}/implement`, {
         method: "POST",
         body: JSON.stringify(payload),
-      }),
-    onSuccess: (created) => {
+      });
+      if (payload.manual_edits && selectedTask?.task_set_id && manualSummary.trim().length >= 5) {
+        await apiFetch(`/task-sets/${selectedTask.task_set_id}/manual-fixes`, {
+          method: "POST",
+          body: JSON.stringify({
+            task_id: selectedTask.id,
+            stage: "solution_tests",
+            fix_type: "manual_patch",
+            description: manualSummary.trim(),
+          }),
+        });
+      }
+      return created;
+    },
+    onSuccess: (created, variables) => {
       setErrorBanner(null);
       setShowManualForm(false);
+      if (variables.manual_edits) {
+        setManualFixSavedForTask((prev) => ({ ...prev, [selectedTaskId]: true }));
+        setManualSummary("");
+      }
       queryClient.invalidateQueries({ queryKey: ["implementations", selectedTaskId] });
+      if (selectedTask?.task_set_id) {
+        queryClient.invalidateQueries({ queryKey: ["task-set-declarations", selectedTask.task_set_id] });
+      }
       toast.success("Reference implementation generated", `Artifact ${created.id.slice(0, 8)} ready.`);
     },
     onError: (err) => {
@@ -121,6 +142,10 @@ export function ImplementationPage() {
 
   const handleManualSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (manualSummary.trim().length < 5) {
+      setErrorBanner("A manual fix reason (at least 5 characters) is required for the Submission Kit audit log.");
+      return;
+    }
     setErrorBanner(null);
     implementMutation.mutate({
       generate_tests: false,
@@ -128,8 +153,7 @@ export function ImplementationPage() {
       manual_test_edits: manualTestPath.trim()
         ? [{ file_path: manualTestPath.trim(), content: manualTestContent }]
         : null,
-      manual_summary:
-        manualSummary.trim() || "Manual patch applied against isolated working copy.",
+      manual_summary: manualSummary.trim(),
     });
   };
 
@@ -306,14 +330,15 @@ export function ImplementationPage() {
                 htmlFor="manual-impl-summary"
                 className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
               >
-                Implementation Summary
+                Manual Fix Reason (Required for Submission Kit)
               </label>
               <Input
                 id="manual-impl-summary"
                 type="text"
+                required
                 value={manualSummary}
                 onChange={(e) => setManualSummary(e.target.value)}
-                placeholder="Describe changes made in this reference implementation"
+                placeholder="Explain why manual patch or test edits were needed"
               />
             </div>
 
@@ -321,10 +346,18 @@ export function ImplementationPage() {
               <Button type="button" variant="secondary" onClick={() => setShowManualForm(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={implementMutation.isPending}>
+              <Button
+                type="submit"
+                disabled={implementMutation.isPending || manualSummary.trim().length < 5}
+                title={
+                  manualSummary.trim().length < 5
+                    ? "Enter a manual fix reason before applying"
+                    : undefined
+                }
+              >
                 {implementMutation.isPending
                   ? "Generating Diff..."
-                  : "Apply and Compute Unified Diff"}
+                  : "Apply Manual Fix & Compute Diff"}
               </Button>
             </div>
           </form>
@@ -379,7 +412,15 @@ export function ImplementationPage() {
                     <Timestamp value={latestImpl.created_at} />
                   </>
                 }
-                action={<StatusChip status={selectedTask.status} />}
+                action={
+                  <div className="flex items-center gap-2">
+                    {manualFixSavedForTask[selectedTask.id] ||
+                    /manual/i.test(latestImpl.implementation_summary || "") ? (
+                      <Badge tone="warning">Manual fix</Badge>
+                    ) : null}
+                    <StatusChip status={selectedTask.status} />
+                  </div>
+                }
               />
               <div className="space-y-4 p-5">
                 <p className="whitespace-pre-line text-[14px] leading-[22px] text-ink-primary">

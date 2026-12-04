@@ -1,36 +1,47 @@
-# TaskForge AI — Stage 7 Functional Completeness Audit
+# TaskForge AI - Track 1 Functional & Quality Audit
 
-Comprehensive audit of every interactive route, workflow state, role guard, keyboard accessibility, and backend degradation path in the production frontend build.
-
----
-
-## Route & Flow Verification Matrix
-
-| Route | View | Auth / Role Gate | Interactive States & Safeguards |
-|---|---|---|---|
-| `/` | `MarketingPage` | Public | Vertically centered Hero CTA (`Open Workspace`), live `/api/v1/health` telemetry strip, 6-stage interactive Forge Line rail switcher synced with 3D WebGL (`ForgeLineCanvas`) / fallback schematic, accessible AST & Commit SVG diagrams, single primary CTA. |
-| `/docs` | `DocsPage` | Public | Complete technical reference & architecture overview aligned with 42 OpenAPI endpoints. |
-| `/privacy` | `PrivacyPage` | Public | Product privacy statement (`Effective Date: November 28, 2026`). |
-| `/terms` | `TermsPage` | Public | Product terms & usage constraints. |
-| `/login` | `LoginPage` | Public (redirects to `/app` if authenticated) | Tabbed Sign In / Create Account (`register` requires >= 10 char password), password visibility toggle (`aria-pressed`), full-height right architectural 3D showcase panel (`min-h-[600px]`), inline validation & error handling. |
-| `/app` | `OverviewPage` | Authenticated | Global repository selector (`?repo=`), 4 real KPI metrics (sparklines only when `>= 2` data points), 6-step pipeline progress stepper, collapsible `SystemReadinessPanel`, consecutive-identical event grouping in `LiveActivityFeed`, validation duration bar chart, recent exports, single primary CTA. |
-| `/app/repositories` | `RepositoriesPage` | Authenticated (`admin` / `engineer` mutate) | Public HTTPS GitHub clone form with inline URL format validation, SHA copy, language/framework chips (deduplicated case-insensitively), delete confirmation dialog (`ConfirmDialog`) naming the target repository. |
-| `/app/explorer` / `/app/explorer/:id` | `ExplorerPage` | Authenticated | Re-run static analysis, sorted horizontal multi-color `Language Breakdown` bar chart + accessible data table, deduplicated frameworks, `test` command row (`"No test command detected"` when absent), interactive file tree + syntax viewer, interactive 3D module graph, searchable/sortable API endpoint & test inventories. |
-| `/app/tasks` | `TaskStudioPage` | Authenticated (`admin` / `engineer` mutate) | Opportunity discovery, constraint configuration, duplicate draft title detection with confirmation dialog (`ConfirmDialog`), auto-growing multi-line textareas (`AutoResizeTextarea`) for problem statement, requirements, and acceptance criteria, similarity check, approve/reject audit flow, single primary CTA. |
-| `/app/workflows` | `WorkflowStudioPage` | Authenticated (`admin` / `engineer` mutate) | Launch `auto`/`llm`/`static` pipeline runs, 8-stage progress rail (`4-col` even grid, single-line labels, top progress strip), structured error guidance card (`StructuredErrorCard`) with collapsible technical detail and `Manual Edit` link, live SSE streaming execution logs with pause/search/copy/download. |
-| `/app/implementations` | `ImplementationPage` | Authenticated (`admin` / `engineer` mutate) | Automated implementation agent trigger OR deterministic `Manual Edit` authoring form, unified diff viewer with security scan warning cards (`review_warnings[]`). |
-| `/app/validations` | `ValidationPage` | Authenticated (`admin` / `engineer` mutate) | Automated Docker sandbox gating (disables `"Run Sandbox Validation"` when `/health` reports `sandbox_available === false` with `"How to fix"` disclosure + `Recheck`), stage execution cards, mutation test trigger, duration chart, raw execution log viewer. |
-| `/app/exports` | `ExportPage` | Authenticated (`admin` / `engineer` mutate) | Calm export schema adapter disclosure (`UNVERIFIED_PLACEHOLDER_ORGANIZER_SCHEMA_NOT_SUPPLIED`), artifact preview distinguishing `"Not generated yet"` (`size_bytes === 0`) from populated files, SHA-256 checksum copy, authenticated ZIP archive download. |
-| `/app/benchmarks` | `BenchmarkPage` | Authenticated (`admin` / `engineer` mutate) | Sandbox availability gating on `"Execute Benchmark Run"`, LLM or manual candidate patch evaluation, real pass-rate chart & leaderboard table, raw execution log inspection. |
-| `/app/settings` | `SettingsPage` | Authenticated (Admin panel requires `role === "admin"`) | Authenticated profile, Dark/Light/System theme toggle, Ambient 3D toggle, full `SystemReadinessPanel`, and admin-only team role management (`admin` / `engineer` / `viewer`). |
-| `*` | `NotFoundPage` | Any | Clean 404 fallback with navigation back to Overview and Landing page. |
+Date: 2026-12-04  
+Automated Browser Suite: `cd frontend && npm run qa:track1` (`frontend/scripts/qa-track1.mjs`)  
+Production Build: `cd frontend && npm run build` (`tsc && vite build`)
 
 ---
 
-## Global Chrome & Keyboard Accessibility
+## 1. Automated Verification Summary
 
-- **Global Command Palette (`Cmd+K` / `Ctrl+K`)**: Jump to any route, switch workspace repository (`?repo=`), cycle theme (`Dark` / `Light` / `System`), toggle ambient backdrop, or trigger refresh with full `↑ / ↓ / Enter / Esc` navigation.
-- **Keyboard Shortcuts Help (`?`)**: Pressing `?` anywhere outside text inputs or clicking the `?` header icon opens `KeyboardShortcutsModal` listing all workspace shortcuts.
-- **Sticky Navigation**: `100vh` left sidebar scrolls nav internally while keeping account switcher and Sign out pinned cleanly at bottom across all viewports.
-- **Timezone Consistency**: All timestamps use a single shared formatter displaying browser local time + short zone (`e.g. "3 Dec, 12:27 IST"`) with relative ticking updates and UTC ISO tooltip on hover.
-- **Network Offline Banner**: Automatically surfaces an alert banner in the workspace chrome when `navigator.onLine` drops to `false`.
+| Check | Result | Details |
+| :--- | :--- | :--- |
+| TypeScript & Vite Build (`npm run build`) | PASSED | Zero compile errors; clean chunk generation |
+| Live API & Auth Flow (`/login`, `/app`) | PASSED | Registered live engineer session cleanly |
+| Repositories & Starter Cards (`/app/repositories`) | PASSED | Shows only `pallets/click`, `colinhacks/zod`, `open-source-parsers/jsoncpp`; clones `pallets/click` and displays full 40-char SHA `08b803cf32ceb2ae6a772c62d5da42757a897d44` |
+| Task Set View & Variation Matrix (`/app/task-sets`) | PASSED | Displays `x of 5 validated`, 5-row variation matrix, duplicate/quality reason banner, 7 task detail tabs (`instruction.md`, `Solution`, `Tests`, `Environment`, `task.toml`, `Validation`, `Evidence`) |
+| Validation Center (`/app/validations`) | PASSED | Side-by-side Harbor `nop` (`0.0`) and `oracle` (`1.0`) passes, copyable commands, `VALIDATED` strict gating, `Environment crash` handling on `null` reward, mutation panel, reward formula |
+| Export Center (`/app/exports`) | PASSED | `Harbor 0.25.x task package` header, five-component tree with byte sizes/`Not generated yet`, unmet gate checklist, `Reproduce This Task` `nop` and `oracle` commands |
+| Submission Kit (`/app/submission-kit`) | PASSED | 5 required deliverables (computed vs explicit `Manual` items), automation rate (`80.0%`), declared models table, manual fixes table, editable Markdown draft + download |
+| Overview & System Readiness (`/app`) | PASSED | Real Track 1 KPIs, 9-stage progress stepper, Readiness rows for Harbor CLI `0.25.x`, Git, Docker, LLM Provider, and Repo Toolchain; `Benchmarks` nested under collapsed `Extras` |
+| Responsive Viewports (`360px`, `1440px`, `2560px`) | PASSED | Zero horizontal overflow (`scrollWidth <= innerWidth + 2`) |
+| Dark & Light Themes + Reduced Motion | PASSED | Both `[data-theme="dark"]` and `[data-theme="light"]` plus `prefers-reduced-motion: reduce` verified |
+| Accessibility (`axe-core` WCAG 2.1 AA) | PASSED | **0 violations** across audited views (`axeViolations: []`) |
+| Runtime Console & HTTP 5xx Errors | PASSED | **0 console/page errors** and **0 HTTP 5xx responses** |
+
+---
+
+## 2. Needs Backend or Configuration (Observed Live Host Constraints)
+
+The frontend surfaces honest states and disables gated actions rather than fabricating data when any host dependency is unavailable:
+
+1. **Docker Daemon Unavailable on Local Host**
+   - `GET /api/v1/health` reports `docker_status: "unavailable"`, `sandbox_available: false`, `system_ready: false`.
+   - Impact on live controls:
+     - `Verify baseline` on `/app/repositories` is disabled with explicit Docker notice until Docker is started.
+     - `Generate task set` on `/app/task-sets` remains locked (`Commit baseline not verified`) until Docker baseline passes.
+     - `Run Harbor Validation` and `Run mutation tests` on `/app/validations` are disabled with a `"How to fix"` disclosure.
+   - Verification note: All populated Track 1 states (`Baseline Verified`, `3 of 5 validated`, `nop=0.0` + `oracle=1.0` `VALIDATED`, `null` reward `Environment crash`, and `80.0%` Submission Kit automation rate) were additionally exercised in Playwright Part B via deterministic `/api/v1/**` contract fixtures.
+
+2. **No Server-Side LLM Provider Key Configured**
+   - Server health telemetry exposes no active OpenAI/Anthropic/Gemini key; System Readiness marks `LLM Provider` as `Unknown` / `Not ready` with instructions and links directly to `Manual Edit`.
+
+3. **Backend API Additions Requested (`docs/BACKEND_REQUESTS.md`)**
+   - `GET /api/v1/repositories/starter-repos/{key}/refs` (pre-clone release tag/commit listing)
+   - Per-test node array inside `nop_job_result` / `oracle_job_result` (UI honestly states individual per-test breakdown is unavailable in Harbor trial summary)
+   - `GET /api/v1/task-sets/{task_set_id}/download` (whole validated task-set ZIP archive stream)
+   - `PUT /api/v1/task-sets/{task_set_id}/submission` (persisting walkthrough video link & runnable confirmation server-side instead of browser `Manual` storage)

@@ -72,7 +72,10 @@ export function CommandPalette({
   const shortcutLabel = useMemo(() => (isMacOS() ? "Cmd+K" : "Ctrl+K"), []);
   const repositories = queryClient.getQueryData<Repository[]>(["repositories"]) || [];
   const readyRepos = useMemo(
-    () => repositories.filter((r) => r.status === "ready"),
+    () =>
+      repositories.filter(
+        (r) => r.status === "ready" && r.eligibility_status !== "ineligible",
+      ),
     [repositories],
   );
 
@@ -173,6 +176,14 @@ export function CommandPalette({
           ),
       },
       {
+        id: "nav-task-sets",
+        group: "Navigate",
+        label: "Task Sets (5-Task Matrix)",
+        shortcut: "G M",
+        icon: ListChecks,
+        run: () => navigate(navWithRepo("/app/task-sets")),
+      },
+      {
         id: "nav-tasks",
         group: "Navigate",
         label: "Task Studio",
@@ -213,9 +224,17 @@ export function CommandPalette({
         run: () => navigate(navWithRepo("/app/exports")),
       },
       {
+        id: "nav-submission-kit",
+        group: "Navigate",
+        label: "Submission Kit",
+        shortcut: "G K",
+        icon: FileArchive,
+        run: () => navigate(navWithRepo("/app/submission-kit")),
+      },
+      {
         id: "nav-bench",
         group: "Navigate",
-        label: "Benchmarks",
+        label: "Benchmarks (Extras)",
         shortcut: "G B",
         icon: Trophy,
         run: () => navigate(navWithRepo("/app/benchmarks")),

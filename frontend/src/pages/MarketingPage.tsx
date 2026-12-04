@@ -23,70 +23,95 @@ const ForgeLineCanvas = lazy(() => import("../components/three/ForgeLineCanvas")
 
 const PIPELINE_STEPS = [
   {
-    id: "ingest",
+    id: "baseline",
     code: "01",
-    shortLabel: "Immutable Snapshot",
-    label: "1. Immutable Snapshot",
+    shortLabel: "Baseline",
+    label: "1. Snapshot & baseline verification",
     summary:
-      "Clones public HTTPS GitHub repositories, pins the exact 40-character commit SHA, and locks snapshot permissions read-only.",
-    artifact: "snapshot_key: <repo_id>/<commit_sha> (read-only)",
+      "Connects an eligible starter repository (pallets/click, colinhacks/zod, or open-source-parsers/jsoncpp), pins a 40-character base_commit, and verifies build plus existing tests in Docker.",
+    artifact: "Pinned base_commit + Docker build & baseline test pass logs",
     guardrail:
-      "Blocks non-HTTPS URLs, credentials in URLs, git option injection, and symlink escapes.",
+      "Rejects arbitrary or unsupported repos; refuses host execution when Docker is offline.",
   },
   {
-    id: "analyze",
+    id: "analysis",
     code: "02",
-    shortLabel: "AST Analysis",
-    label: "2. AST & Tree-sitter Analysis",
+    shortLabel: "Analysis",
+    label: "2. Analysis",
     summary:
-      "Extracts language breakdowns, manifest dependencies, module import edges, HTTP endpoints, and test inventories.",
-    artifact: "RepoAnalysis: module_graph, api_endpoints, test_inventory, detected_commands",
-    guardrail:
-      "Operates read-only against the immutable snapshot without executing untrusted repository code.",
+      "Indexes AST modules, manifests, dependencies, and the native test inventory using Tree-sitter without running untrusted code.",
+    artifact: "Module graph, dependency list, and regression test inventory",
+    guardrail: "Read-only static inspection over immutable commit snapshots.",
   },
   {
-    id: "synthesize",
+    id: "variation",
     code: "03",
-    shortLabel: "Task Specification",
-    label: "3. Task Specification & Deduplication",
+    shortLabel: "Variation",
+    label: "3. Variation planning",
     summary:
-      "Identifies grounded feature opportunities, generates requirements and acceptance criteria, and flags duplicate or overlapping tasks.",
-    artifact: "Task: starting_commit_sha, requirements[], acceptance_criteria[], duplicate_check",
-    guardrail:
-      "Requires explicit human review (approve or reject) before downstream pipeline validation.",
+      "Plans 5 substantively distinct feature or behavior-change tasks per starter repository across orthogonal rules, interactions, and target files.",
+    artifact: "Five-row variation matrix + upstream novelty check",
+    guardrail: "Rejects surface rewording and out-of-scope bug-fix tasks.",
   },
   {
-    id: "implement",
+    id: "instruction",
     code: "04",
-    shortLabel: "Reference Patch",
-    label: "4. Reference Patch & Feature Tests",
+    shortLabel: "instruction.md",
+    label: "4. Instruction (instruction.md)",
     summary:
-      "Applies candidate implementation edits and newly authored feature tests inside an isolated temporary working copy.",
-    artifact: "ReferenceImplementation: patch_diff, test_patch_diff, review_warnings[]",
-    guardrail:
-      "Scans generated code for syntax errors, eval/exec, shell=True, and hardcoded secrets.",
+      "Generates self-contained requirements and acceptance criteria formatted as instruction.md, the only file visible to the evaluated AI system.",
+    artifact: "instruction.md (specification-only, zero code leak)",
+    guardrail: "Verifies reference diffs and test bodies never leak into instruction.md.",
   },
   {
-    id: "validate",
+    id: "solution",
     code: "05",
-    shortLabel: "Docker Sandbox",
-    label: "5. Docker Sandbox Validation",
+    shortLabel: "Solution",
+    label: "5. Solution and tests",
     summary:
-      "Verifies baseline pass, pre-implementation fail-to-pass behavior, post-implementation feature pass, and full regression pass inside Docker.",
-    artifact: "ValidationRun: overall_state (PASSED | FAILED | BLOCKED | INCOMPLETE), raw_log",
-    guardrail:
-      "Non-root user (65534:65534), network disabled, read-only rootfs, CPU/memory/PID limits, strict command allowlist.",
+      "Authors clean reference implementation diffs (solution/solve.sh) alongside hermetic feature tests matching pytest, vitest, or ctest.",
+    artifact: "solution/patch.diff, solution/solve.sh, tests/feature.patch",
+    guardrail: "Blocks outbound network requests and external credential usage in tests.",
+  },
+  {
+    id: "package",
+    code: "06",
+    shortLabel: "Package Build",
+    label: "6. Package build",
+    summary:
+      "Builds standard Harbor 0.25.x folders containing instruction.md, solution/, tests/, environment/Dockerfile, and task.toml with base_commit.",
+    artifact: "task.toml, environment/Dockerfile, fail_to_pass.json, pass_to_pass.json",
+    guardrail: "Derives fail_to_pass and pass_to_pass strictly from real container runs.",
+  },
+  {
+    id: "harbor",
+    code: "07",
+    shortLabel: "Harbor Validation",
+    label: "7. Harbor validation (nop, oracle)",
+    summary:
+      "Runs Harbor baseline (nop, expected reward 0.0) and reference (oracle, expected reward 1.0 twice) to verify fail-to-pass and determinism.",
+    artifact: "Harbor job results, trial rewards, and execution logs",
+    guardrail: "Flags null rewards as Environment crash; rejects nop > 0.0 or oracle != 1.0.",
+  },
+  {
+    id: "gates",
+    code: "08",
+    shortLabel: "Quality Gates",
+    label: "8. Quality gates (mutation, novelty, alignment)",
+    summary:
+      "Executes Docker AST mutation testing, instruction-test symbol alignment checks, and upstream default-branch novelty verification.",
+    artifact: "Mutation kill rate, alignment report, and novelty evidence",
+    guardrail: "Displays mutation metrics only when Docker mutation tests actually ran.",
   },
   {
     id: "export",
-    code: "06",
-    shortLabel: "Verified Export",
-    label: "6. Adapter Validation & Export",
+    code: "09",
+    shortLabel: "Export",
+    label: "9. Export",
     summary:
-      "Validates package completeness against the task interface adapter, scrubs backend secrets, and writes a SHA-256 verified ZIP archive.",
-    artifact:
-      "taskforge-export.zip: manifest.json, task_spec.md, patches, validation_evidence.json",
-    guardrail: "Blocks export whenever any artifact or passing validation evidence is missing.",
+      "Packages verified Harbor task folders, per-task evidence, declarations, and Submission Kit deliverables for reproducible grading.",
+    artifact: "Harbor task ZIP archives, manifest.json, TECHNICAL_EXPLANATION.md",
+    guardrail: "Blocks export with an explicit checklist whenever any gate remains unmet.",
   },
 ];
 
@@ -221,14 +246,14 @@ export function MarketingPage() {
             </div>
 
             <h1 className="font-sans text-[34px] font-semibold leading-[1.08] tracking-[-0.02em] text-ink-primary sm:text-[46px] sm:leading-[52px]">
-              From Real Codebases to Verified AI Engineering Benchmarks.
+              From Starter Repositories to Harbor 0.25.x Coding Task Suites.
             </h1>
 
             <p className="max-w-xl text-[15px] leading-[24px] text-ink-secondary">
-              TaskForge AI turns public GitHub repositories into reproducible software engineering
-              benchmark tasks. Every task package pins a starting commit SHA, pairs requirements with
-              a reference patch and feature tests, executes validation inside an isolated Docker
-              sandbox, and exports through a swappable interface adapter.
+              TaskForge AI generates five distinct feature and behavior-change benchmark tasks from
+              verified commits of pallets/click, colinhacks/zod, and open-source-parsers/jsoncpp,
+              validates both nop (0.0) and oracle (1.0) Harbor trials inside Docker, and runs
+              mutation quality gates before export.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">

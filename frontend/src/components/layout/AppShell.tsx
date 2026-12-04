@@ -5,12 +5,15 @@ import {
   Activity,
   BookOpen,
   ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
   FileArchive,
   FileCode2,
   FileDiff,
   FlaskConical,
   FolderGit2,
   HelpCircle,
+  Layers,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -51,6 +54,7 @@ interface NavItem {
 interface NavGroup {
   heading: string;
   items: NavItem[];
+  collapsible?: boolean;
 }
 
 export function ForgeLogo({ collapsed = false }: { collapsed?: boolean }) {
@@ -101,6 +105,9 @@ export function AppShell() {
   const [statusOpen, setStatusOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [extrasExpanded, setExtrasExpanded] = useState(() =>
+    typeof window !== "undefined" ? window.location.pathname.startsWith("/app/benchmarks") : false,
+  );
   const [isOffline, setIsOffline] = useState(() =>
     typeof navigator !== "undefined" ? !navigator.onLine : false,
   );
@@ -184,7 +191,10 @@ export function AppShell() {
   });
 
   const readyRepos = useMemo(
-    () => (repositories || []).filter((r) => r.status === "ready"),
+    () =>
+      (repositories || []).filter(
+        (r) => r.status === "ready" && r.eligibility_status !== "ineligible",
+      ),
     [repositories],
   );
 
@@ -247,6 +257,7 @@ export function AppShell() {
       {
         heading: "Pipeline",
         items: [
+          { to: "/app/task-sets", label: "Task Sets", icon: Layers },
           { to: "/app/tasks", label: "Task Studio", icon: ListChecks },
           {
             to: "/app/workflows",
@@ -257,13 +268,15 @@ export function AppShell() {
               ? `${runningWorkflowCount} active pipeline run${runningWorkflowCount === 1 ? "" : "s"}`
               : undefined,
           },
-          { to: "/app/implementations", label: "Implementation", icon: FileDiff },
-          { to: "/app/validations", label: "Validation", icon: FlaskConical },
+          { to: "/app/implementations", label: "Solution & Tests", icon: FileDiff },
+          { to: "/app/validations", label: "Validation Center", icon: FlaskConical },
           { to: "/app/exports", label: "Export Center", icon: FileArchive },
+          { to: "/app/submission-kit", label: "Submission Kit", icon: ClipboardCheck },
         ],
       },
       {
-        heading: "Evaluate",
+        heading: "Extras",
+        collapsible: true,
         items: [{ to: "/app/benchmarks", label: "Benchmarks", icon: Trophy }],
       },
       {
@@ -318,12 +331,19 @@ export function AppShell() {
     setSearchParams(nextParams, { replace: true });
   };
 
+  const activeCommitParam = searchParams.get("commit") || activeRepo?.baseline_commit_sha || activeRepo?.resolved_commit_sha || "";
+
   const withRepoQuery = (baseTo: string) => {
     if (!activeRepoId) return baseTo;
-    if (baseTo === "/app/explorer") {
-      return `/app/explorer/${activeRepoId}?repo=${encodeURIComponent(activeRepoId)}`;
+    const params = new URLSearchParams();
+    params.set("repo", activeRepoId);
+    if (activeCommitParam) {
+      params.set("commit", activeCommitParam);
     }
-    return `${baseTo}?repo=${encodeURIComponent(activeRepoId)}`;
+    if (baseTo === "/app/explorer") {
+      return `/app/explorer/${activeRepoId}?${params.toString()}`;
+    }
+    return `${baseTo}?${params.toString()}`;
   };
 
   const handleLogout = () => {
@@ -386,14 +406,33 @@ export function AppShell() {
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4" aria-label="Workspace Navigation">
-        {navGroups.map((group) => (
-          <div key={group.heading} className="space-y-1">
-            {!isCollapsed ? (
-              <div className="px-2.5 pb-1 font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                {group.heading}
-              </div>
-            ) : null}
-            {group.items.map((item) => {
+        {navGroups.map((group) => {
+          const isGroupOpen = group.collapsible ? extrasExpanded : true;
+          return (
+            <div key={group.heading} className="space-y-1">
+              {!isCollapsed ? (
+                group.collapsible ? (
+                  <button
+                    type="button"
+                    onClick={() => setExtrasExpanded((v) => !v)}
+                    aria-expanded={isGroupOpen}
+                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-tertiary hover:bg-surface-2/60 hover:text-ink-primary"
+                  >
+                    <span>{group.heading}</span>
+                    {isGroupOpen ? (
+                      <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    )}
+                  </button>
+                ) : (
+                  <div className="px-2.5 pb-1 font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+                    {group.heading}
+                  </div>
+                )
+              ) : null}
+              {isGroupOpen
+                ? group.items.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
@@ -443,9 +482,11 @@ export function AppShell() {
                   )}
                 </NavLink>
               );
-            })}
+            })
+                : null}
           </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* Pinned user block (always visible cleanly inside sticky 100vh rail) */}
@@ -770,6 +811,7 @@ export function AppShell() {
           <div
             className={`mx-auto w-full ${
               location.pathname.startsWith("/app/explorer") ||
+              location.pathname.startsWith("/app/task-sets") ||
               location.pathname.startsWith("/app/implementations") ||
               location.pathname.startsWith("/app/validations") ||
               location.pathname.startsWith("/app/benchmarks") ||

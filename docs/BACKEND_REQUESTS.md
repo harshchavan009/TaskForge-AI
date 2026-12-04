@@ -86,3 +86,28 @@ Below are backend API additions observed during OpenAPI inspection (`GET /openap
   ]
 }
 ```
+
+---
+
+## 5. Pre-Ingestion Starter Ref Listing (`GET /api/v1/repositories/starter-repos/{starter_key}/refs`)
+
+### Why Needed
+- Currently `GET /api/v1/repositories/{repository_id}/refs` exists only after a repository record is created.
+- Before cloning a starter repository, users should be able to browse upstream release tags and recent commits directly from the starter card.
+
+---
+
+## 6. Per-Test Results Array on Harbor Runs (`nop_job_result` / `oracle_job_result`)
+
+### Why Needed
+- Currently `ValidationRunResponse.nop_job_result` and `oracle_job_result` expose trial-level `reward`, `exit_code`, `duration_seconds`, `exception_type`, and `log_excerpt`, without a structured list of per-test node outcomes (`{ name, group: "regression" | "feature", status, duration_ms }`).
+- Validation Center shows an honest `"Not available"` notice for per-test breakdown when omitted.
+
+---
+
+## 7. Whole Task-Set ZIP Stream (`GET /api/v1/task-sets/{task_set_id}/download`) & Submission Metadata (`PUT /api/v1/task-sets/{task_set_id}/submission`)
+
+### Why Needed
+- `POST /api/v1/task-sets/{task_set_id}/export-evidence` writes Harbor task folders, `evidence/`, `manifest.json`, and `TECHNICAL_EXPLANATION.md` on server storage and returns JSON, whereas browser download of the full bundle archive requires a streaming `.zip` response.
+- Persisting walkthrough demo video URL, runnable-source confirmation, and edited Technical Explanation text server-side allows Submission Kit state to sync across browsers rather than staying local (`Manual`).
+

@@ -30,6 +30,9 @@ import type {
   Repository,
   TaskExportRecord,
   TaskRecord,
+  TaskSetDeclarations,
+  TaskSetRecord,
+  ValidationRun,
   WorkflowRun,
 } from "../types/api";
 import {
@@ -113,9 +116,44 @@ export function OverviewPage() {
   });
 
   const activeRepo = useMemo(() => {
-    const ready = (repositories || []).filter((r) => r.status === "ready");
-    return ready.find((r) => r.id === activeRepoId) || ready[0] || repositories?.[0] || null;
+    const eligibleReady = (repositories || []).filter(
+      (r) => r.status === "ready" && r.eligibility_status !== "ineligible",
+    );
+    return eligibleReady.find((r) => r.id === activeRepoId) || eligibleReady[0] || null;
   }, [repositories, activeRepoId]);
+
+  const { data: taskSets } = useQuery({
+    queryKey: ["task-sets", activeRepo?.id],
+    queryFn: () =>
+      apiFetch<TaskSetRecord[]>(
+        activeRepo?.id ? `/task-sets?repository_id=${encodeURIComponent(activeRepo.id)}` : "/task-sets",
+      ),
+    enabled: Boolean(activeRepo?.id),
+    refetchInterval: secondaryInterval,
+  });
+
+  const latestTaskSet = taskSets?.[0] || null;
+
+  const { data: declarations } = useQuery({
+    queryKey: ["task-set-declarations", latestTaskSet?.id],
+    queryFn: () => apiFetch<TaskSetDeclarations>(`/task-sets/${latestTaskSet!.id}/declarations`),
+    enabled: Boolean(latestTaskSet?.id),
+    refetchInterval: secondaryInterval,
+  });
+
+  // Fetch validation details for recent validation IDs so nop/oracle/mutation metrics come strictly from API
+  const recentValidationIds = useMemo(
+    () => (data?.validation_history || []).slice(0, 12).map((v) => v.id),
+    [data?.validation_history],
+  );
+
+  const { data: detailedValidations } = useQuery({
+    queryKey: ["overview-validations", recentValidationIds],
+    queryFn: async () =>
+      Promise.all(recentValidationIds.map((id) => apiFetch<ValidationRun>(`/validations/${id}`))),
+    enabled: recentValidationIds.length > 0,
+    refetchInterval: secondaryInterval,
+  });
 
   const validationChartData = useMemo(() => {
     if (!data?.validation_history?.length) return [];
@@ -184,57 +222,57 @@ export function OverviewPage() {
 
     const raw = [
       {
-        id: "connect",
-        shortTitle: "Connect Repo",
-        title: "Connect repository",
-        description: "Clone a public HTTPS GitHub repository and pin a read-only commit SHA.",
+        id: "baseline",
+        shortTitle: "01 Baseline",
+        title: "Snapshot & baseline verification",
+        description: "Clone an eligible starter repo, pick a 40-char commit SHA, and verify Docker tests.",
         route: withRepo("/app/repositories"),
-        cta: "Connect repository",
-        done: hasReadyRepo,
+        cta: "Select starter & verify",
+        done: Boolean(activeRepo?.baseline_verified) || hasReadyRepo,
       },
       {
         id: "analyze",
-        shortTitle: "Analyze AST",
-        title: "Analyze codebase",
-        description: "Run AST and Tree-sitter indexing to extract module graphs and endpoints.",
+        shortTitle: "02 Analysis",
+        title: "Analysis",
+        description: "Inspect AST module graphs, manifests, dependencies, and native test inventory.",
         route: explorerRoute,
         cta: "Open Code Explorer",
         done: hasAnalyzed,
       },
       {
-        id: "task",
-        shortTitle: "Task Spec",
-        title: "Generate task specification",
-        description: "Synthesize grounded feature requirements, acceptance criteria, and deduplication checks.",
-        route: withRepo("/app/tasks"),
-        cta: "Generate task spec",
-        done: hasTask,
+        id: "taskset",
+        shortTitle: "03-04 Tasks",
+        title: "Variation planning & instruction.md",
+        description: "Plan 5 substantively distinct tasks and verify complete instruction.md specs.",
+        route: withRepo("/app/task-sets"),
+        cta: "Open Task Sets",
+        done: (taskSets?.length ?? 0) > 0 || hasTask,
       },
       {
         id: "implement",
-        shortTitle: "Patch & Tests",
-        title: "Author reference patch",
-        description: "Generate via Workflow Studio or author your patch manually in Implementation.",
+        shortTitle: "05 Solution",
+        title: "Solution and tests",
+        description: "Author isolated reference patches and hermetic feature tests.",
         route: withRepo("/app/implementations"),
-        cta: "Open Implementation",
+        cta: "Open Solution & Tests",
         done: hasImpl,
       },
       {
         id: "validate",
-        shortTitle: "Validate",
-        title: "Validate in sandbox",
-        description: "Execute baseline, pre-patch fail, feature pass, and regression suites in Docker.",
+        shortTitle: "06-08 Harbor",
+        title: "Package, Harbor (nop/oracle) & quality gates",
+        description: "Build Harbor 0.25.x folders and verify nop=0.0, oracle=1.0, and mutation gates.",
         route: withRepo("/app/validations"),
-        cta: "Run validation",
+        cta: "Open Validation Center",
         done: hasValidated,
       },
       {
         id: "export",
-        shortTitle: "Export Bundle",
-        title: "Export verified bundle",
-        description: "Validate adapter completeness and download a SHA-256 verified ZIP archive.",
-        route: withRepo("/app/exports"),
-        cta: "Open Export Center",
+        shortTitle: "09 Export",
+        title: "Export & Submission Kit",
+        description: "Download validated Harbor ZIP archives and prepare Track 1 deliverables.",
+        route: withRepo("/app/submission-kit"),
+        cta: "Open Submission Kit",
         done: hasExport,
       },
     ];
@@ -419,43 +457,92 @@ export function OverviewPage() {
         }
       />
 
-      {/* Row 1: Single Unified Glass KPI Strip */}
-      <Card className="overflow-hidden">
-        <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-          <KpiMetricCell
-            label="Connected Repositories"
-            value={data.connected_repositories}
-            secondaryLine={`${data.ready_repositories} ready, ${data.failed_repositories} failed`}
-            icon={FolderGit2}
-            history={sparklines.repoPoints}
-            sparkColor={palette.ember}
-          />
-          <KpiMetricCell
-            label="Generated Tasks"
-            value={data.generated_tasks}
-            secondaryLine={taskSecondaryLine}
-            icon={GitBranch}
-            history={sparklines.taskPoints}
-            sparkColor={palette.tungsten}
-          />
-          <KpiMetricCell
-            label="Validated Tasks"
-            value={data.validated_tasks}
-            secondaryLine={`${data.failed_tasks} failed validation`}
-            icon={CheckCircle2}
-            history={sparklines.validationPoints}
-            sparkColor={palette.verified}
-          />
-          <KpiMetricCell
-            label="Running Workflows"
-            value={data.running_workflows}
-            secondaryLine={`${workflows?.length ?? 0} total pipeline run${workflows?.length === 1 ? "" : "s"}`}
-            icon={Activity}
-            history={sparklines.workflowPoints}
-            sparkColor={palette.brass}
-          />
-        </div>
-      </Card>
+      {/* Row 1: Track 1 Operational KPIs */}
+      {(() => {
+        const activeSetTaskIds = new Set(
+          (latestTaskSet?.variation_matrix || []).map((m) => m.task_id),
+        );
+        const scopedTasks =
+          activeSetTaskIds.size > 0
+            ? (tasks || []).filter((t) => activeSetTaskIds.has(t.id))
+            : activeRepo
+              ? (tasks || []).filter((t) => t.repository_id === activeRepo.id)
+              : tasks || [];
+        const validatedInSet = scopedTasks.filter(
+          (t) => t.status === "validated" || t.status === "exported",
+        ).length;
+
+        const valList = detailedValidations || [];
+        const nopPasses = valList.filter((v) => v.harbor_nop_reward === 0).length;
+        const oraclePasses = valList.filter((v) => v.harbor_oracle_reward === 1).length;
+        const mutationTestedCount = valList.filter(
+          (v) => Boolean(v.mutation_results && v.mutation_results.ran),
+        ).length;
+
+        const manualFixCount = declarations?.manual_fix_count ?? 0;
+        const automationRateStr =
+          declarations && declarations.task_count > 0
+            ? `${(declarations.automation_rate * 100).toFixed(0)}%`
+            : "Unknown";
+
+        const baseCommit =
+          activeRepo?.baseline_commit_sha || activeRepo?.resolved_commit_sha || "None";
+
+        return (
+          <Card className="overflow-hidden">
+            <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+              <KpiMetricCell
+                label="Starter & Base Commit"
+                value={activeRepo ? `${activeRepo.owner_name}/${activeRepo.repo_name}` : "None"}
+                secondaryLine={
+                  baseCommit !== "None"
+                    ? `SHA ${shortSha(baseCommit)}${activeRepo?.baseline_verified ? " (verified)" : " (unverified)"}`
+                    : "Select a starter repo"
+                }
+                icon={FolderGit2}
+                history={sparklines.repoPoints}
+                sparkColor={palette.ember}
+              />
+              <KpiMetricCell
+                label="Tasks Validated (of 5)"
+                value={`${validatedInSet} / 5`}
+                secondaryLine={`${scopedTasks.length} in active set (${taskSecondaryLine})`}
+                icon={CheckCircle2}
+                history={sparklines.taskPoints}
+                sparkColor={palette.verified}
+              />
+              <KpiMetricCell
+                label="Harbor nop / oracle Passes"
+                value={`${nopPasses} / ${oraclePasses}`}
+                secondaryLine={`nop=0.0 passes: ${nopPasses}, oracle=1.0 passes: ${oraclePasses}`}
+                icon={Activity}
+                history={sparklines.validationPoints}
+                sparkColor={palette.tungsten}
+              />
+              <KpiMetricCell
+                label="Mutation Tested"
+                value={mutationTestedCount}
+                secondaryLine={
+                  mutationTestedCount > 0
+                    ? `${mutationTestedCount} run(s) completed in Docker`
+                    : "Pending Docker mutation runs"
+                }
+                icon={GitBranch}
+                history={sparklines.workflowPoints}
+                sparkColor={palette.brass}
+              />
+              <KpiMetricCell
+                label="Automation Rate / Fixes"
+                value={automationRateStr}
+                secondaryLine={`${manualFixCount} manual fix${manualFixCount === 1 ? "" : "es"} recorded`}
+                icon={FileArchive}
+                history={sparklines.workflowPoints}
+                sparkColor={palette.ember}
+              />
+            </div>
+          </Card>
+        );
+      })()}
 
       {/* Row 2: Horizontal Collapsible Pipeline Stepper */}
       <PipelineStepper
@@ -463,11 +550,11 @@ export function OverviewPage() {
         ctaVariant={checklistSteps[0]?.state === "current" ? "secondary" : "primary"}
       />
 
-      {/* Row 2.5: Live System Readiness (collapsed when all verified) */}
+      {/* Row 2.5: Live System Readiness (Harbor, Git, Docker, LLM, Repo Toolchain) */}
       <SystemReadinessPanel
         hasMissingLlmEvidence={Boolean(latestRunError && /no llm api key/i.test(latestRunError))}
         activeTaskId={latestRun?.task_id ?? null}
-        activeRepoId={activeRepoId}
+        activeRepo={activeRepo}
       />
 
       {/* Row 3: Live Activity Vertical Timeline + Active Workflow Rail */}

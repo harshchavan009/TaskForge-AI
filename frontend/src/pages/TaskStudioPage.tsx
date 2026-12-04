@@ -80,6 +80,8 @@ export function TaskStudioPage() {
   const [editRequirements, setEditRequirements] = useState<RequirementItem[]>([]);
   const [editCriteria, setEditCriteria] = useState<AcceptanceCriterionItem[]>([]);
   const [reviewNotes, setReviewNotes] = useState("");
+  const [manualFixReason, setManualFixReason] = useState("");
+  const [savedManualFixIds, setSavedManualFixIds] = useState<Record<string, boolean>>({});
 
   const {
     data: repositories,
@@ -94,7 +96,10 @@ export function TaskStudioPage() {
   });
 
   const readyRepos = useMemo(
-    () => (repositories || []).filter((r) => r.status === "ready"),
+    () =>
+      (repositories || []).filter(
+        (r) => r.status === "ready" && r.eligibility_status !== "ineligible",
+      ),
     [repositories],
   );
 
@@ -202,8 +207,8 @@ export function TaskStudioPage() {
   });
 
   const saveTaskMutation = useMutation({
-    mutationFn: () =>
-      apiFetch<TaskRecord>(`/tasks/${selectedTask!.id}`, {
+    mutationFn: async () => {
+      const updated = await apiFetch<TaskRecord>(`/tasks/${selectedTask!.id}`, {
         method: "PATCH",
         body: JSON.stringify({
           title: editTitle,
@@ -211,14 +216,32 @@ export function TaskStudioPage() {
           requirements: editRequirements,
           acceptance_criteria: editCriteria,
         }),
-      }),
-    onSuccess: () => {
+      });
+      if (selectedTask?.task_set_id && manualFixReason.trim().length >= 5) {
+        await apiFetch(`/task-sets/${selectedTask.task_set_id}/manual-fixes`, {
+          method: "POST",
+          body: JSON.stringify({
+            task_id: selectedTask.id,
+            stage: "instruction",
+            fix_type: "manual_spec_edit",
+            description: manualFixReason.trim(),
+          }),
+        });
+      }
+      return updated;
+    },
+    onSuccess: (updated) => {
       setStudioError(null);
+      setSavedManualFixIds((prev) => ({ ...prev, [updated.id]: true }));
+      setManualFixReason("");
       queryClient.invalidateQueries({ queryKey: ["tasks", selectedRepoId] });
-      toast.success("Specification saved", "Task contract changes persisted.");
+      if (updated.task_set_id) {
+        queryClient.invalidateQueries({ queryKey: ["task-set-declarations", updated.task_set_id] });
+      }
+      toast.success("instruction.md saved", "Manual fix logged and task contract persisted.");
     },
     onError: (err) => {
-      const msg = humanizeApiError(err, "Failed to save task changes");
+      const msg = humanizeApiError(err, "Failed to save instruction.md changes");
       setStudioError(msg);
       toast.error("Save failed", msg);
     },
@@ -520,8 +543,8 @@ export function TaskStudioPage() {
                     <Plus className="h-4 w-4" strokeWidth={1.5} />
                     <span>
                       {generateMutation.isPending
-                        ? "Generating Specification..."
-                        : "Generate Task Specification"}
+                        ? "Generating instruction.md..."
+                        : "Generate instruction.md"}
                     </span>
                   </Button>
                 </div>
@@ -641,14 +664,21 @@ export function TaskStudioPage() {
 
                 <Card>
                   <CardHeader
-                    title="Specification Editor & Review"
+                    title="instruction.md Editor & Review"
                     description={
                       <>
                         Commit {shortSha(selectedTask.starting_commit_sha)} | Updated{" "}
                         <Timestamp value={selectedTask.updated_at} />
                       </>
                     }
-                    action={<StatusChip status={selectedTask.status} />}
+                    action={
+                      <div className="flex items-center gap-2">
+                        {savedManualFixIds[selectedTask.id] ? (
+                          <Badge tone="warning">Manual fix</Badge>
+                        ) : null}
+                        <StatusChip status={selectedTask.status} />
+                      </div>
+                    }
                   />
                   <div className="space-y-4 p-4">
                     <div>
@@ -765,15 +795,36 @@ export function TaskStudioPage() {
                           />
                         </div>
 
+                        <div>
+                          <label
+                            htmlFor="manual-fix-reason"
+                            className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                          >
+                            Manual Fix Reason (Required to Save Edits)
+                          </label>
+                          <Input
+                            id="manual-fix-reason"
+                            type="text"
+                            value={manualFixReason}
+                            onChange={(e) => setManualFixReason(e.target.value)}
+                            placeholder="Explain why manual edits were applied to instruction.md"
+                          />
+                        </div>
+
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <Button
                             variant="secondary"
                             size="sm"
                             onClick={() => saveTaskMutation.mutate()}
-                            disabled={saveTaskMutation.isPending}
+                            disabled={saveTaskMutation.isPending || manualFixReason.trim().length < 5}
+                            title={
+                              manualFixReason.trim().length < 5
+                                ? "Enter a manual fix reason (at least 5 characters) before saving edits"
+                                : undefined
+                            }
                           >
                             <Save className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            <span>{saveTaskMutation.isPending ? "Saving..." : "Save Edits"}</span>
+                            <span>{saveTaskMutation.isPending ? "Saving..." : "Save Manual Fix"}</span>
                           </Button>
 
                           <div className="flex items-center gap-2">

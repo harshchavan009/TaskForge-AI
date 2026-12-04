@@ -28,15 +28,14 @@ export function CapabilitiesBento() {
                   <GitCommitHorizontal className="h-4 w-4" strokeWidth={1.5} />
                 </div>
                 <span className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                  01 / Immutable Git Pinning
+                  01 / Starter Repositories
                 </span>
               </div>
               <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink-primary">
-                Immutable Commit Snapshots
+                Three Starter Codebases at Verified Commits
               </h3>
               <p className="text-[14px] leading-[22px] text-ink-secondary">
-                Public HTTPS GitHub clones resolve to an exact 40-character SHA and lock permissions
-                read-only. Agents mutate disposable temporary copies only, never the source baseline.
+                Clones only pallets/click (pytest), colinhacks/zod (vitest), or open-source-parsers/jsoncpp (ctest), pins a 40-character base_commit, and verifies build plus tests in Docker.
               </p>
             </div>
 
@@ -162,25 +161,23 @@ export function CapabilitiesBento() {
                   <Container className="h-4 w-4" strokeWidth={1.5} />
                 </div>
                 <span className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                  04 / Container Truth
+                  04 / Harbor Dual Trials
                 </span>
               </div>
               <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink-primary">
-                Fail-to-Pass Docker Validation
+                nop (0.0) &amp; oracle (1.0) Harbor Validation
               </h3>
               <p className="text-[14px] leading-[22px] text-ink-secondary">
-                Models never self-certify. Every candidate patch runs baseline tests, pre-patch
-                feature failure check, patched feature verification, and full regression suite
-                inside an isolated container.
+                Models never self-certify. Every task runs untouched nop (expected 0.0) and reference oracle twice (expected 1.0), exposing null rewards honestly as Environment crash.
               </p>
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {[
-                { label: "Baseline", code: "exit 0", tone: "text-verified border-verified/35" },
-                { label: "Pre-Patch", code: "fail->pass", tone: "text-ember-text border-ember/35" },
-                { label: "Feature", code: "exit 0", tone: "text-verified border-verified/35" },
-                { label: "Regression", code: "exit 0", tone: "text-verified border-verified/35" },
+                { label: "Baseline nop", code: "reward 0.0", tone: "text-ember-text border-ember/35" },
+                { label: "Oracle x2", code: "reward 1.0", tone: "text-verified border-verified/35" },
+                { label: "Null Reward", code: "Env crash", tone: "text-danger border-danger/35" },
+                { label: "Mutation Gate", code: "Docker kill%", tone: "text-verified border-verified/35" },
               ].map((cell) => (
                 <div
                   key={cell.label}
@@ -203,19 +200,18 @@ export function CapabilitiesBento() {
                   <FileArchive className="h-4 w-4" strokeWidth={1.5} />
                 </div>
                 <span className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                  05 / Adapter Export
+                  05 / Harbor 0.25.x Package
                 </span>
               </div>
               <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink-primary">
-                SHA-256 Verified Export Bundles
+                Five-Component Harbor Bundles
               </h3>
               <p className="text-[14px] leading-[22px] text-ink-secondary">
-                Incomplete packages or missing validation evidence are blocked prior to packaging. Ready
-                bundles scrub secrets and seal manifest, diffs, and logs into a downloadable ZIP.
+                Incomplete tasks or unmet gates block export automatically. Validated packages ship with scrubbed secrets and real container-derived test lists.
               </p>
             </div>
             <div className="mt-5 flex flex-wrap gap-2 font-mono text-[11.5px] text-ink-secondary">
-              {["manifest.json", "task_spec.md", "reference.patch", "validation_evidence.json"].map(
+              {["instruction.md", "solution/solve.sh", "tests/fail_to_pass.json", "environment/Dockerfile", "task.toml"].map(
                 (file) => (
                   <span
                     key={file}
@@ -228,7 +224,7 @@ export function CapabilitiesBento() {
             </div>
           </Card>
 
-          {/* Tile 6: 6-col Agent Benchmarks */}
+          {/* Tile 6: 6-col Variation Matrix & Mutation */}
           <Card className="group flex flex-col justify-between p-6 hover:border-border-strong md:col-span-6">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-3">
@@ -236,20 +232,19 @@ export function CapabilitiesBento() {
                   <Trophy className="h-4 w-4" strokeWidth={1.5} />
                 </div>
                 <span className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                  06 / Evaluation Harness
+                  06 / Variation &amp; Quality Gates
                 </span>
               </div>
               <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink-primary">
-                Reproducible Model Leaderboards
+                Five Distinct Tasks + Quality Gates
               </h3>
               <p className="text-[14px] leading-[22px] text-ink-secondary">
-                Evaluate multiple models or manual patches against identical pinned commit baselines
-                and inspect pass rates, failure categories, and raw container logs.
+                Plans five orthogonal feature and behavior-change tasks per repository, rejects bug fixes and surface rewording, and tracks automation rate plus manual fixes.
               </p>
             </div>
             <div className="mt-5 flex items-center justify-between rounded-[8px] border border-border bg-canvas/85 px-3.5 py-2.5 font-mono text-[11.5px] text-ink-secondary">
-              <span>Pass Rate Formula</span>
-              <span className="tabular-nums text-ink-primary">passed / executed_runs</span>
+              <span>Reward Formula</span>
+              <span className="tabular-nums text-ink-primary">regress fail: 0.0 | all pass: 1.0</span>
             </div>
           </Card>
         </div>
