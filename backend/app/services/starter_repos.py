@@ -152,3 +152,36 @@ def require_eligible_repository(repo: Repository) -> StarterRepoSpec:
             code="REPO_INELIGIBLE",
         )
     return spec
+
+
+def render_starter_dockerfile(spec: StarterRepoSpec, commit_sha: str, trailing_newline: bool = True) -> str:
+    """Render the reproducible Docker image definition for a pinned starter commit."""
+    if spec.key == "click":
+        lines = [
+            f"FROM {spec.docker_base_image}",
+            "RUN apt-get update && apt-get install -y --no-install-recommends git less && rm -rf /var/lib/apt/lists/*",
+            "WORKDIR /app",
+            f"RUN git clone {spec.github_url}.git /app && git checkout {commit_sha}",
+            "RUN pip install --no-cache-dir -e . pytest==8.4.1",
+        ]
+    elif spec.key == "zod":
+        lines = [
+            f"FROM {spec.docker_base_image}",
+            "ENV CI=true",
+            "RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*",
+            "RUN corepack enable && corepack prepare pnpm@latest --activate",
+            "WORKDIR /app",
+            f"RUN git clone {spec.github_url}.git /app && git checkout {commit_sha}",
+            f"RUN {spec.setup_command}",
+        ]
+    else:
+        lines = [
+            f"FROM {spec.docker_base_image}",
+            "RUN apt-get update && apt-get install -y --no-install-recommends git cmake && rm -rf /var/lib/apt/lists/*",
+            "WORKDIR /app",
+            f"RUN git clone {spec.github_url}.git /app && git checkout {commit_sha}",
+            f"RUN {spec.setup_command}",
+        ]
+    if trailing_newline:
+        lines.append("")
+    return "\n".join(lines)

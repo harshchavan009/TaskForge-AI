@@ -16,7 +16,7 @@ from app.core.exceptions import TaskForgeError
 from app.db.models.repository import Repository
 from app.db.models.track1 import BaselineVerificationRun
 from app.services.repo_service import safe_resolve_under
-from app.services.starter_repos import StarterRepoSpec, require_eligible_repository
+from app.services.starter_repos import StarterRepoSpec, render_starter_dockerfile, require_eligible_repository
 from app.services.validation.sandbox import DockerSandboxRunner
 
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
@@ -182,36 +182,7 @@ class BaselineVerificationService:
         self._docker_runner = docker_runner or DockerSandboxRunner(self._settings)
 
     def render_baseline_dockerfile(self, spec: StarterRepoSpec, commit_sha: str) -> str:
-        if spec.key == "click":
-            return "\n".join(
-                [
-                    f"FROM {spec.docker_base_image}",
-                    "RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*",
-                    "WORKDIR /app",
-                    f"RUN git clone {spec.github_url}.git /app && git checkout {commit_sha}",
-                    "RUN pip install --no-cache-dir -e . pytest==8.4.1",
-                ]
-            )
-        if spec.key == "zod":
-            return "\n".join(
-                [
-                    f"FROM {spec.docker_base_image}",
-                    "RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*",
-                    "RUN corepack enable && corepack prepare pnpm@latest --activate",
-                    "WORKDIR /app",
-                    f"RUN git clone {spec.github_url}.git /app && git checkout {commit_sha}",
-                    "RUN pnpm install && pnpm build",
-                ]
-            )
-        return "\n".join(
-            [
-                f"FROM {spec.docker_base_image}",
-                "RUN apt-get update && apt-get install -y --no-install-recommends git cmake && rm -rf /var/lib/apt/lists/*",
-                "WORKDIR /app",
-                f"RUN git clone {spec.github_url}.git /app && git checkout {commit_sha}",
-                f"RUN {spec.setup_command}",
-            ]
-        )
+        return render_starter_dockerfile(spec, commit_sha, trailing_newline=False)
 
     def verify_baseline(
         self,

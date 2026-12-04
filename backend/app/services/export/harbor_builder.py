@@ -22,7 +22,7 @@ from app.db.models.analysis import RepoAnalysis
 from app.db.models.repository import Repository
 from app.db.models.task import ReferenceImplementation, Task, ValidationRun
 from app.services.baseline_service import normalize_full_sha
-from app.services.starter_repos import StarterRepoSpec, get_starter_spec_by_owner_repo
+from app.services.starter_repos import StarterRepoSpec, get_starter_spec_by_owner_repo, render_starter_dockerfile
 
 SLUG_RE = re.compile(r"[^a-z0-9\-]+")
 
@@ -132,39 +132,7 @@ def render_instruction_md(task: Task, repository: Repository, spec: StarterRepoS
 
 
 def render_environment_dockerfile(spec: StarterRepoSpec, base_commit: str) -> str:
-    if spec.key == "click":
-        return "\n".join(
-            [
-                f"FROM {spec.docker_base_image}",
-                "RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*",
-                "WORKDIR /app",
-                f"RUN git clone {spec.github_url}.git /app && git checkout {base_commit}",
-                "RUN pip install --no-cache-dir -e . pytest==8.4.1",
-                "",
-            ]
-        )
-    if spec.key == "zod":
-        return "\n".join(
-            [
-                f"FROM {spec.docker_base_image}",
-                "RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*",
-                "RUN corepack enable && corepack prepare pnpm@latest --activate",
-                "WORKDIR /app",
-                f"RUN git clone {spec.github_url}.git /app && git checkout {base_commit}",
-                f"RUN {spec.setup_command}",
-                "",
-            ]
-        )
-    return "\n".join(
-        [
-            f"FROM {spec.docker_base_image}",
-            "RUN apt-get update && apt-get install -y --no-install-recommends git cmake && rm -rf /var/lib/apt/lists/*",
-            "WORKDIR /app",
-            f"RUN git clone {spec.github_url}.git /app && git checkout {base_commit}",
-            f"RUN {spec.setup_command}",
-            "",
-        ]
-    )
+    return render_starter_dockerfile(spec, base_commit, trailing_newline=True)
 
 
 def render_solve_sh() -> str:
