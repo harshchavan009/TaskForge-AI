@@ -1,0 +1,47 @@
+diff --git a/tests/test_command_hook_registry.py b/tests/test_command_hook_registry.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_command_hook_registry.py
+@@ -0,0 +1,42 @@
++import click
++from click.testing import CliRunner
++
++
++def test_command_hook_registry_ordered_execution() -> None:
++    from click import CommandHookRegistry
++    from click.hooks import CommandHookRegistry as HooksClass
++
++    assert CommandHookRegistry is HooksClass
++    registry = CommandHookRegistry()
++    events: list[str] = []
++
++    registry.register_teardown(lambda **kw: events.append("second"), priority=2)
++    registry.register_teardown(lambda **kw: events.append("first"), priority=1)
++    registry.register_teardown(lambda **kw: events.append("other_cmd"), priority=0, command_name="other")
++
++    @click.command(name="alpha")
++    def alpha() -> str:
++        events.append("body")
++        return "done"
++
++    registry.wrap(alpha)
++    res = CliRunner().invoke(alpha)
++    assert res.exit_code == 0
++    assert events == ["body", "first", "second"]
++
++
++def test_command_hook_registry_runs_on_exception() -> None:
++    from click import CommandHookRegistry
++
++    registry = CommandHookRegistry()
++    seen_errors: list[str] = []
++    registry.register_teardown(lambda error=None, **kw: seen_errors.append(type(error).__name__))
++
++    @click.command(name="boom")
++    def boom() -> None:
++        raise RuntimeError("expected failure")
++
++    registry.wrap(boom)
++    res = CliRunner().invoke(boom)
++    assert res.exit_code != 0
++    assert seen_errors == ["RuntimeError"]

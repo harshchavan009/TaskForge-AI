@@ -3,12 +3,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.config import get_settings
 from app.core.security import UserRole
 from app.db.models.repository import Repository, RepositoryStatus
 from app.db.models.task import Task, TaskStatus, ValidationRun, WorkflowRun
 from app.db.models.user import User
 from app.db.session import get_db
 from app.schemas.common import DashboardSummaryResponse
+from app.services.showcase_service import load_verified_evidence_for_user
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -25,6 +27,12 @@ def get_dashboard_summary(
     workflow_filter = [] if is_admin else [WorkflowRun.triggered_by_id == current_user.id]
 
     connected_repositories = db.scalar(select(func.count()).select_from(Repository).where(*repo_filter)) or 0
+    if connected_repositories == 0 and get_settings().auto_hydrate_verified_evidence:
+        try:
+            load_verified_evidence_for_user(db, owner_id=current_user.id)
+            connected_repositories = db.scalar(select(func.count()).select_from(Repository).where(*repo_filter)) or 0
+        except Exception:
+            pass
     ready_repositories = (
         db.scalar(
             select(func.count())

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
+from app.core.config import get_settings
 from app.core.security import UserRole
 from app.db.models.repository import Repository
 from app.db.models.user import User
@@ -26,6 +27,7 @@ from app.services.repo_service import (
     get_repository_or_404,
     list_repositories,
 )
+from app.services.showcase_service import load_verified_evidence_for_user
 from app.services.starter_repos import ensure_starter_repo_configs_seeded, require_eligible_repository
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
@@ -45,6 +47,12 @@ def get_repositories(
 ) -> list[RepositoryResponse]:
     owner_filter = None if current_user.role == UserRole.ADMIN.value else current_user.id
     repos = list_repositories(db, owner_id=owner_filter)
+    if not repos and get_settings().auto_hydrate_verified_evidence:
+        try:
+            load_verified_evidence_for_user(db, owner_id=current_user.id)
+            repos = list_repositories(db, owner_id=owner_filter)
+        except Exception:
+            pass
     return [RepositoryResponse.model_validate(r) for r in repos]
 
 

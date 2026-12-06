@@ -1,0 +1,71 @@
+diff --git a/src/click/delimited_option.py b/src/click/delimited_option.py
+new file mode 100644
+--- /dev/null
++++ b/src/click/delimited_option.py
+@@ -0,0 +1,46 @@
++from typing import Any
++
++
++def parse_delimited_option(
++    command: Any,
++    option_name: str,
++    delimiter: str = ",",
++    raw_value: str | None = None,
++    *,
++    strip: bool = True,
++    allow_empty: bool = False,
++) -> list[str]:
++    """Parse a delimited Click option value into validated non-empty segments."""
++    from click.exceptions import BadParameter
++
++    if not delimiter:
++        raise BadParameter("Delimiter must not be empty.", param_hint=option_name)
++
++    target = raw_value
++    if target is None and command is not None and hasattr(command, "params"):
++        for param in getattr(command, "params", []):
++            if getattr(param, "name", None) == option_name:
++                default_val = getattr(param, "default", None)
++                if isinstance(default_val, str):
++                    target = default_val
++                break
++
++    if target is None:
++        raise BadParameter(f"Missing delimited value for option '{option_name}'.", param_hint=option_name)
++
++    if delimiter in target and (target.startswith(delimiter) or target.endswith(delimiter)):
++        raise BadParameter(
++            f"Malformed delimited value '{target}' for delimiter '{delimiter}'.",
++            param_hint=option_name,
++        )
++
++    parts = target.split(delimiter)
++    if strip:
++        parts = [part.strip() for part in parts]
++
++    if not allow_empty and any(part == "" for part in parts):
++        raise BadParameter(
++            f"Empty segment found while parsing '{option_name}' with delimiter '{delimiter}'.",
++            param_hint=option_name,
++        )
++    return parts
+
+diff --git a/src/click/utils.py b/src/click/utils.py
+--- a/src/click/utils.py
++++ b/src/click/utils.py
+@@ -674,3 +674,5 @@
+         return globals()[f"_{name}"]
+ 
+     raise AttributeError(name)
++
++from .delimited_option import parse_delimited_option as parse_delimited_option
+
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -142,3 +142,5 @@
+         return _get_text_stream
+ 
+     raise AttributeError(name)
++
++from .delimited_option import parse_delimited_option as parse_delimited_option

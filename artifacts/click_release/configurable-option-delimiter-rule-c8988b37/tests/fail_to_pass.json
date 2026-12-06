@@ -1,0 +1,8 @@
+{
+  "derived_from_real_run": true,
+  "pre_solution_exit_code": 1,
+  "post_solution_exit_code": 0,
+  "tests": [
+    "tests/test_delimited_option.py"
+  ]
+}

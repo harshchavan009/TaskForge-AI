@@ -1,0 +1,54 @@
+diff --git a/tests/test_delimited_option.py b/tests/test_delimited_option.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_delimited_option.py
+@@ -0,0 +1,49 @@
++import click
++import pytest
++from click.exceptions import BadParameter
++from click.testing import CliRunner
++
++
++def test_parse_delimited_option_importable() -> None:
++    from click import parse_delimited_option
++    from click.utils import parse_delimited_option as utils_parse
++
++    assert parse_delimited_option is utils_parse
++
++
++@pytest.mark.parametrize(
++    ("delimiter", "raw", "expected"),
++    [
++        (",", "alpha, beta, gamma", ["alpha", "beta", "gamma"]),
++        (";", "one;two;three", ["one", "two", "three"]),
++        (" ", "red green blue", ["red", "green", "blue"]),
++    ],
++)
++def test_parse_delimited_option_delimiters(delimiter: str, raw: str, expected: list[str]) -> None:
++    from click import parse_delimited_option
++
++    @click.command()
++    @click.option("--tags", default=raw)
++    def cmd(tags: str) -> None:
++        click.echo("|".join(parse_delimited_option(cmd, "tags", delimiter, raw)))
++
++    assert parse_delimited_option(cmd, "tags", delimiter) == expected
++    res = CliRunner().invoke(cmd)
++    assert res.exit_code == 0
++    assert res.output.strip() == "|".join(expected)
++
++
++def test_parse_delimited_option_invalid_raises_bad_parameter() -> None:
++    from click import parse_delimited_option
++
++    @click.command()
++    @click.option("--items")
++    def cmd(items: str | None) -> None:
++        pass
++
++    with pytest.raises(BadParameter):
++        parse_delimited_option(cmd, "items", ",", "a,,b")
++    with pytest.raises(BadParameter):
++        parse_delimited_option(cmd, "items", ";", ";leading;")
++    with pytest.raises(BadParameter):
++        parse_delimited_option(cmd, "items", "", "a,b")

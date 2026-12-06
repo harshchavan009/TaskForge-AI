@@ -1,0 +1,119 @@
+#0 building with "orbstack" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 341B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/5] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#4 DONE 0.0s
+
+#5 [3/5] WORKDIR /app
+#5 CACHED
+
+#6 [4/5] RUN git clone https://github.com/pallets/click.git /app && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+#6 CACHED
+
+#7 [2/5] RUN apt-get update && apt-get install -y --no-install-recommends git less && rm -rf /var/lib/apt/lists/*
+#7 CACHED
+
+#8 [5/5] RUN pip install --no-cache-dir -e . pytest==8.4.1
+#8 CACHED
+
+#9 exporting to image
+#9 exporting layers done
+#9 exporting manifest sha256:9655a72412f5abf950353c34bfd6c9666966a932ad0a7fab16f43759d9ef949c done
+#9 exporting config sha256:291378715acc604b1aa3376499b2518b30aeed769581b7b0dfe5b9af553b1ba1 done
+#9 exporting attestation manifest sha256:9d1f1b9b9ddc9c7fee6b3361d123ceee423a05aa7977920d3d2cd129c8e31cc5 0.0s done
+#9 exporting manifest list sha256:c2cc551d85bb8bc2ef81205ef7dc154b9cbc5ff3e940e628ec500a8354dc1412
+#9 exporting manifest list sha256:c2cc551d85bb8bc2ef81205ef7dc154b9cbc5ff3e940e628ec500a8354dc1412 0.0s done
+#9 naming to docker.io/library/taskforge-baseline-click-cf19179e8e2f-cbe581:latest done
+#9 unpacking to docker.io/library/taskforge-baseline-click-cf19179e8e2f-cbe581:latest done
+#9 DONE 0.1s
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.4.1, pluggy-1.7.0
+rootdir: /app
+configfile: pyproject.toml
+testpaths: tests
+collected 33459 items / 31000 deselected / 2459 selected
+
+tests/test_abort_interrupt.py ........                                   [  0%]
+tests/test_arguments.py ................................................ [  2%]
+....................................................................     [  5%]
+tests/test_basic.py .................................................... [  7%]
+.........................................................                [  9%]
+tests/test_chain.py ...............x                                     [ 10%]
+tests/test_command_decorators.py .........                               [ 10%]
+tests/test_commands.py ................................................. [ 12%]
+.......................................................                  [ 14%]
+tests/test_compat.py ................................................... [ 16%]
+........................................................................ [ 19%]
+....................................................                     [ 21%]
+tests/test_context.py ..............................                     [ 23%]
+tests/test_custom_classes.py ......                                      [ 23%]
+tests/test_defaults.py ..............................................    [ 25%]
+tests/test_deprecations.py ............................                  [ 26%]
+tests/test_exceptions/test_FileError.py .                                [ 26%]
+tests/test_formatting.py .....................................           [ 27%]
+tests/test_imports.py .                                                  [ 27%]
+tests/test_info_dict.py ......................................           [ 29%]
+tests/test_normalization.py ...                                          [ 29%]
+tests/test_options.py .................................................. [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+..................................................                       [ 57%]
+tests/test_parser.py .......                                             [ 57%]
+tests/test_shell_completion.py ......................................... [ 59%]
+.................                                                        [ 59%]
+tests/test_stream_lifecycle.py ........................                  [ 60%]
+tests/test_termui.py ................................................... [ 62%]
+.....sssssssssssssssssssss..................ss.......................... [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+...............                                                          [ 72%]
+tests/test_testing.py .................................s...........      [ 73%]
+tests/test_types/test_Choice.py .                                        [ 74%]
+tests/test_types/test_File.py ..                                         [ 74%]
+tests/test_types/test_FloatRange.py ........                             [ 74%]
+tests/test_types/test_FuncParamType.py ..                                [ 74%]
+tests/test_types/test_IntRange.py ..............                         [ 75%]
+tests/test_types/test_ParamType.py ..                                    [ 75%]
+tests/test_types/test_Path.py .........                                  [ 75%]
+tests/test_types/test_convert_type.py ..............................     [ 76%]
+tests/test_utils/test_KeepOpenFile.py .                                  [ 76%]
+tests/test_utils/test_LazyFile.py .                                      [ 76%]
+tests/test_utils/test__detect_program_name.py ......                     [ 77%]
+tests/test_utils/test__expand_args.py .                                  [ 77%]
+tests/test_utils/test_confirm.py ..                                      [ 77%]
+tests/test_utils/test_echo.py ......                                     [ 77%]
+tests/test_utils/test_echo_via_pager.py ................................ [ 78%]
+.............................                                            [ 79%]
+tests/test_utils/test_format_filename.py .                               [ 79%]
+tests/test_utils/test_make_default_short_help.py ....................... [ 80%]
+.............                                                            [ 81%]
+tests/test_utils/test_open_file.py ...........                           [ 81%]
+tests/test_utils/test_prompt.py .........                                [ 82%]
+tests/test_utils/test_sentinel.py ..........                             [ 82%]
+tests/test_utils/test_style.py ......................................... [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+..........................                                               [100%]
+
+======== 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 2.04s =========

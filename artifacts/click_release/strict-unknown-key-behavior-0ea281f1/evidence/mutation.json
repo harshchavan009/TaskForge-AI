@@ -1,0 +1,67 @@
+{
+  "ran": true,
+  "mutants_tested": 8,
+  "total": 8,
+  "killed": 7,
+  "survived": 1,
+  "kill_rate": 0.875,
+  "score": 87.5,
+  "mutants": [
+    {
+      "file_path": "src/click/_strict_unknown_key_behavior.py",
+      "line": 44,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/_strict_unknown_key_behavior.py",
+      "line": 16,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/_strict_unknown_key_behavior.py",
+      "line": 20,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/_strict_unknown_key_behavior.py",
+      "line": 30,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/_strict_unknown_key_behavior.py",
+      "line": 16,
+      "description": "Compare 'not in' -> 'in'",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/_strict_unknown_key_behavior.py",
+      "line": 20,
+      "description": "Compare '==' -> '!='",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/_strict_unknown_key_behavior.py",
+      "line": 21,
+      "description": "Bool 'False' -> 'True'",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/_strict_unknown_key_behavior.py",
+      "line": 22,
+      "description": "Bool 'False' -> 'True'",
+      "status": "survived",
+      "exit_code": 0
+    }
+  ]
+}

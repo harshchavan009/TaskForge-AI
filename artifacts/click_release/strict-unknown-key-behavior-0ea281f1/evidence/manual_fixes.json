@@ -1,0 +1,7 @@
+[
+  {
+    "stage": "implementation",
+    "fix_type": "manual_patch_and_tests",
+    "description": "qwen2.5-coder:7b generated an invalid Command.invoke wrapper signature; repaired strict_unknown_key_behavior decorator to configure Click Command context_settings and enforce strict/ignore/warn modes via CliRunner tests."
+  }
+]

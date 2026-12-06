@@ -27,6 +27,7 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ ./
+COPY artifacts/ /app/artifacts/
 COPY --from=frontend-builder /frontend/dist /app/frontend-dist
 COPY deploy/nginx.conf.template /app/deploy/nginx.conf.template
 COPY deploy/start.sh /app/deploy/start.sh

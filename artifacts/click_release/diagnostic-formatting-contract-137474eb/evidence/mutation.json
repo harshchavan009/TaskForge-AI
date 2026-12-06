@@ -1,0 +1,53 @@
+{
+  "ran": true,
+  "mutants_tested": 6,
+  "total": 6,
+  "killed": 5,
+  "survived": 1,
+  "kill_rate": 0.8333,
+  "score": 83.3,
+  "mutants": [
+    {
+      "file_path": "src/click/diagnostics.py",
+      "line": 5,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/diagnostics.py",
+      "line": 7,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/diagnostics.py",
+      "line": 16,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/diagnostics.py",
+      "line": 21,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/diagnostics.py",
+      "line": 23,
+      "description": "Compare 'is' -> 'is not'",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/diagnostics.py",
+      "line": 34,
+      "description": "Bool 'True' -> 'False'",
+      "status": "survived",
+      "exit_code": 0
+    }
+  ]
+}

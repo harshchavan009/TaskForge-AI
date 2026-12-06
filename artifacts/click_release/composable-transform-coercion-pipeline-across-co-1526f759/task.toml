@@ -1,0 +1,44 @@
+schema_version = "1.4"
+source = "https://github.com/pallets/click"
+artifacts = []
+
+[task]
+name = "taskforge/composable-transform-coercion-pipeline-across-co-1526f759"
+version = "1.0.0"
+description = "Composable transform/coercion pipeline across core & utility modules for globals.py"
+keywords = [ "click", "python", "feature",]
+[[task.authors]]
+name = "TaskForge AI"
+
+[metadata]
+repository = "pallets/click"
+repository_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+license = "BSD-3-Clause"
+language = "Python"
+test_runner = "pytest"
+task_type = "feature"
+task_id = "1526f759-4b12-4fb9-9604-c80d0e0d838a"
+
+[verifier]
+network_mode = "no-network"
+timeout_sec = 600.0
+environment_mode = "shared"
+collect = []
+
+[verifier.env]
+
+[agent]
+network_mode = "no-network"
+timeout_sec = 600.0
+
+[environment]
+network_mode = "no-network"
+build_timeout_sec = 600.0
+os = "linux"
+mcp_servers = []
+workdir = "/app"
+
+[environment.env]
+
+[solution.env]

@@ -133,3 +133,88 @@ def test_cli_help_entrypoint_executes() -> None:
     )
     assert proc.returncode == 0
     assert "TaskForge AI Track 1 CLI" in proc.stdout
+
+
+def test_load_verified_evidence_from_committed_bundle(tmp_path: Path) -> None:
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.core.config import Settings
+    from app.db.base import Base
+    from app.db.models.user import User
+    from app.services.showcase_service import load_verified_evidence_for_user
+
+    bundle = tmp_path / "artifacts" / "click_release"
+    tdir = bundle / "sample-task-1"
+    (tdir / "solution").mkdir(parents=True)
+    (tdir / "tests").mkdir(parents=True)
+    (tdir / "evidence").mkdir(parents=True)
+    (tdir / "environment").mkdir(parents=True)
+
+    (tdir / "instruction.md").write_text("# Sample Task\n\n## Problem Statement\n\nAdd sample feature.\n\n## Requirements\n\n1. Support flag.\n\n## Acceptance Criteria\n\n- Tests pass.\n")
+    (tdir / "environment" / "Dockerfile").write_text("FROM python:3.12-slim\n")
+    (tdir / "solution" / "patch.diff").write_text("--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -1 +1,2 @@\n+# feat\n")
+    (tdir / "tests" / "feature.patch").write_text("--- /dev/null\n+++ b/tests/test_sample.py\n@@ -0,0 +1,2 @@\n+def test_ok(): assert True\n")
+    (tdir / "tests" / "fail_to_pass.json").write_text('{"pre_solution_exit_code": 1, "post_solution_exit_code": 0, "tests": ["tests/test_sample.py"]}')
+    (tdir / "tests" / "pass_to_pass.json").write_text('{"baseline_exit_code": 0, "post_solution_exit_code": 0, "tests": ["tests/test_basic.py"]}')
+    (tdir / "evidence" / "baseline.json").write_text('{"status": "passed", "passed_count": 100, "failed_count": 0, "skipped_count": 0}')
+    (tdir / "evidence" / "harbor_nop.log").write_text("nop log")
+    (tdir / "evidence" / "harbor_oracle.log").write_text("oracle log")
+    (tdir / "evidence" / "harbor_validation.json").write_text('{"overall_state": "PASSED", "harbor_nop_reward": 0.0, "harbor_oracle_reward": 1.0}')
+    (tdir / "evidence" / "mutation.json").write_text('{"ran": true, "total": 2, "killed": 2, "survived": 0, "kill_rate": 1.0}')
+    (tdir / "evidence" / "upstream_check.json").write_text('{"status": "novel"}')
+    (tdir / "evidence" / "quality_gates.json").write_text('{"passed": true, "status": "passed"}')
+    (bundle / "manifest.json").write_text(
+        json.dumps(
+            {
+                "generated_at": "2026-12-06T00:00:00+00:00",
+                "repository": {
+                    "owner_repo": "pallets/click",
+                    "github_url": "https://github.com/pallets/click",
+                    "starter_key": "click",
+                    "language": "Python",
+                    "test_runner": "pytest",
+                    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+                    "baseline_verified": True,
+                },
+                "run_config": {"repo": "click"},
+                "run_config_hash": "abc",
+                "variation_matrix": [],
+                "declarations": {
+                    "automation_rate": 1.0,
+                    "manual_fixes": [],
+                    "model_usage_calls": [
+                        {"task_id": "t1", "purpose": "implementation", "provider": "openai", "model": "qwen2.5-coder:7b", "total_tokens": 250}
+                    ],
+                },
+                "tasks": [
+                    {
+                        "task_id": "t1",
+                        "slug": "sample-task-1",
+                        "title": "Sample Task",
+                        "task_type": "feature",
+                        "validation_state": "PASSED",
+                    }
+                ],
+            }
+        )
+    )
+
+    db_url = f"sqlite:///{tmp_path / 'showcase.db'}"
+    eng = create_engine(db_url, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSess = sessionmaker(bind=eng)
+    settings = Settings(storage_root=tmp_path / "storage", artifacts_dir=tmp_path / "artifacts")
+
+    with LocalSess() as db:
+        user = User(email="showcase@test.local", full_name="Show", hashed_password="x", role="admin", is_active=True)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        res = load_verified_evidence_for_user(db, owner_id=user.id, settings=settings, allow_network_clone=False)
+        assert res["loaded"] is True
+        assert res["tasks_loaded"] == 1
+        # Idempotent second call
+        res2 = load_verified_evidence_for_user(db, owner_id=user.id, settings=settings, allow_network_clone=False)
+        assert res2["loaded"] is False
+    eng.dispose()

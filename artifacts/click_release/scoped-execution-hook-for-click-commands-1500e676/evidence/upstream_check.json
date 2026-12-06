@@ -1,0 +1,67 @@
+{
+  "task_set_summary": {
+    "checked_count": 5,
+    "already_upstream_count": 0,
+    "results": [
+      {
+        "variation_key": "option_delimiter_rule:1",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "strict_unknown_key_behavior:2",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "context_lifecycle_hook:3",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "diagnostic_formatting_contract:4",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "multi_stage_pipeline_composition:5",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      }
+    ]
+  },
+  "task_matrix_entry": {
+    "slot": 3,
+    "task_id": "1500e676-93ac-4a46-9e2d-d64113a976bf",
+    "variation_key": "context_lifecycle_hook:3",
+    "axis": "context_lifecycle_hook",
+    "task_type": "feature",
+    "target_files": [
+      "src/click/exceptions.py",
+      "src/click/formatting.py"
+    ],
+    "interaction_scope": "context initialization -> execution stack -> cleanup hook dispatch",
+    "symbol_hint": "CommandHookRegistry",
+    "upstream_status": "novel"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "ran": true,
+  "mutants_tested": 7,
+  "total": 7,
+  "killed": 4,
+  "survived": 3,
+  "kill_rate": 0.5714,
+  "score": 57.1,
+  "mutants": [
+    {
+      "file_path": "src/click/pipeline.py",
+      "line": 5,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/pipeline.py",
+      "line": 7,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/pipeline.py",
+      "line": 9,
+      "description": "Negate 'if' branch condition",
+      "status": "survived",
+      "exit_code": 0
+    },
+    {
+      "file_path": "src/click/pipeline.py",
+      "line": 25,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/pipeline.py",
+      "line": 23,
+      "description": "Bool 'False' -> 'True'",
+      "status": "survived",
+      "exit_code": 0
+    },
+    {
+      "file_path": "src/click/pipeline.py",
+      "line": 33,
+      "description": "Bool 'False' -> 'True'",
+      "status": "survived",
+      "exit_code": 0
+    },
+    {
+      "file_path": "src/click/pipeline.py",
+      "line": 26,
+      "description": "Compare 'is' -> 'is not'",
+      "status": "killed",
+      "exit_code": 1
+    }
+  ]
+}

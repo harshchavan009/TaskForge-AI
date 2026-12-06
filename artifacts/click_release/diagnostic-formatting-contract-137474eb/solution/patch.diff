@@ -1,0 +1,49 @@
+diff --git a/src/click/diagnostics.py b/src/click/diagnostics.py
+new file mode 100644
+--- /dev/null
++++ b/src/click/diagnostics.py
+@@ -0,0 +1,34 @@
++from typing import Any
++
++
++def _flatten_error_path(path_value: Any) -> list[str]:
++    if isinstance(path_value, (list, tuple)):
++        return [str(part) for part in path_value if str(part)]
++    if isinstance(path_value, str) and path_value.strip():
++        return [seg for seg in path_value.replace(chr(92), "/").split("/") if seg]
++    return []
++
++
++def format_diagnostic(error: dict[str, Any]) -> str:
++    """Format a structured Click diagnostic payload as machine-readable JSON."""
++    import json
++
++    if not isinstance(error, dict):
++        raise TypeError("error payload must be a dict")
++
++    path_segments = _flatten_error_path(error.get("path"))
++    raw_issues = error.get("issues")
++    if isinstance(raw_issues, list):
++        issues = [str(item) for item in raw_issues]
++    elif raw_issues is None:
++        issues = []
++    else:
++        issues = [str(raw_issues)]
++
++    payload = {
++        "path": "/".join(path_segments),
++        "segments": path_segments,
++        "issue_count": len(issues),
++        "issues": issues,
++    }
++    return json.dumps(payload, sort_keys=True)
+
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -142,3 +142,5 @@
+         return _get_text_stream
+ 
+     raise AttributeError(name)
++
++from .diagnostics import format_diagnostic as format_diagnostic

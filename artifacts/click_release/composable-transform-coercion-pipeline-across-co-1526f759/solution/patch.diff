@@ -1,0 +1,63 @@
+diff --git a/src/click/pipeline.py b/src/click/pipeline.py
+new file mode 100644
+--- /dev/null
++++ b/src/click/pipeline.py
+@@ -0,0 +1,38 @@
++from typing import Any, Callable
++
++
++def _input_adapter(data: Any) -> dict[str, Any]:
++    if isinstance(data, dict):
++        return dict(data)
++    if isinstance(data, str):
++        return {"value": data.strip()}
++    if isinstance(data, (list, tuple)):
++        return {"value": list(data)}
++    raise TypeError(f"Unsupported pipeline input type: {type(data).__name__}")
++
++
++def _transform_chain(payload: dict[str, Any], transforms: tuple[Callable[[Any], Any], ...]) -> dict[str, Any]:
++    val = payload.get("value")
++    for fn in transforms:
++        val = fn(val)
++    updated = dict(payload)
++    updated["value"] = val
++    return updated
++
++
++def _edge_case_serializer(payload: dict[str, Any], *, as_text: bool = False) -> Any:
++    val = payload.get("value")
++    if as_text:
++        return "" if val is None else str(val)
++    return val
++
++
++def click_multi_stage_pipeline_composition_5(
++    data: Any,
++    *transforms: Callable[[Any], Any],
++    as_text: bool = False,
++) -> Any:
++    """Run input adapter -> transform chain -> edge-case serializer pipeline for Click options."""
++    adapted = _input_adapter(data)
++    transformed = _transform_chain(adapted, transforms)
++    return _edge_case_serializer(transformed, as_text=as_text)
+
+diff --git a/src/click/globals.py b/src/click/globals.py
+--- a/src/click/globals.py
++++ b/src/click/globals.py
+@@ -65,3 +65,5 @@
+         return ctx.color
+ 
+     return None
++
++from .pipeline import click_multi_stage_pipeline_composition_5 as click_multi_stage_pipeline_composition_5
+
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -142,3 +142,5 @@
+         return _get_text_stream
+ 
+     raise AttributeError(name)
++
++from .pipeline import click_multi_stage_pipeline_composition_5 as click_multi_stage_pipeline_composition_5

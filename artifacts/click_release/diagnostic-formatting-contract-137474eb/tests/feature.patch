@@ -1,0 +1,37 @@
+diff --git a/tests/test_diagnostics.py b/tests/test_diagnostics.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_diagnostics.py
+@@ -0,0 +1,32 @@
++import json
++
++import click
++import pytest
++
++
++def test_format_diagnostic_importable_from_click() -> None:
++    from click import format_diagnostic
++    from click.diagnostics import format_diagnostic as diag_fn
++
++    assert format_diagnostic is diag_fn
++    assert callable(click.format_diagnostic)
++
++
++def test_format_diagnostic_nested_path_and_issues() -> None:
++    out = click.format_diagnostic(
++        {"path": ["config", "env", "file1.txt"], "issues": ["missing key", "invalid port"]}
++    )
++    parsed = json.loads(out)
++    assert parsed["path"] == "config/env/file1.txt"
++    assert parsed["segments"] == ["config", "env", "file1.txt"]
++    assert parsed["issue_count"] == 2
++    assert parsed["issues"] == ["missing key", "invalid port"]
++
++
++def test_format_diagnostic_string_path_and_single_issue_error() -> None:
++    out = click.format_diagnostic({"path": "sub/file.cfg", "issues": "bad value"})
++    parsed = json.loads(out)
++    assert parsed["path"] == "sub/file.cfg"
++    assert parsed["issues"] == ["bad value"]
++    with pytest.raises(TypeError):
++        click.format_diagnostic("not-a-dict")  # type: ignore[arg-type]

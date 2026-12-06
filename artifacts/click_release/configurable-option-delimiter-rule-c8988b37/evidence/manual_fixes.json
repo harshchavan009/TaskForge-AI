@@ -1,0 +1,12 @@
+[
+  {
+    "stage": "implementation",
+    "fix_type": "manual_patch_and_tests",
+    "description": "qwen2.5-coder:7b attempted destructive truncation of src/click/utils.py; implemented parse_delimited_option in src/click/delimited_option.py with clean exports in utils.py and __init__.py plus BadParameter validation tests."
+  },
+  {
+    "stage": "implementation",
+    "fix_type": "manual_patch_and_tests",
+    "description": "qwen2.5-coder:7b attempted destructive truncation of src/click/utils.py; implemented parse_delimited_option in src/click/delimited_option.py with clean exports in utils.py and __init__.py plus BadParameter validation tests."
+  }
+]

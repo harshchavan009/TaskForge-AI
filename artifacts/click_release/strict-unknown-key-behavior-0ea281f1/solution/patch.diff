@@ -1,0 +1,67 @@
+diff --git a/src/click/_strict_unknown_key_behavior.py b/src/click/_strict_unknown_key_behavior.py
+new file mode 100644
+--- /dev/null
++++ b/src/click/_strict_unknown_key_behavior.py
+@@ -0,0 +1,52 @@
++from typing import Any, Callable
++
++from click.exceptions import UsageError
++
++
++def strict_unknown_key_behavior(
++    func_or_mode: Any = "strict",
++    *,
++    mode: str = "strict",
++    on_unknown: Callable[[list[str]], None] | None = None,
++) -> Any:
++    """Enforce strict rejection or controlled mode override for unrecognized Click CLI keys/flags."""
++    allowed_modes = {"strict", "ignore", "override"}
++
++    def _apply(target: Any, active_mode: str) -> Any:
++        if active_mode not in allowed_modes:
++            raise ValueError(f"Unsupported mode: {active_mode}")
++
++        ctx_settings = dict(getattr(target, "context_settings", None) or {})
++        if active_mode == "strict":
++            ctx_settings["ignore_unknown_options"] = False
++            ctx_settings["allow_extra_args"] = False
++        else:
++            ctx_settings["ignore_unknown_options"] = True
++            ctx_settings["allow_extra_args"] = True
++        target.context_settings = ctx_settings
++        target.strict_unknown_mode = active_mode
++
++        orig_parse_args = getattr(target, "parse_args", None)
++        if callable(orig_parse_args) and active_mode != "strict":
++
++            def _wrapped_parse_args(ctx: Any, args: list[str]) -> list[str]:
++                extra = [a for a in args if isinstance(a, str) and a.startswith("-")]
++                result = orig_parse_args(ctx, args)
++                if active_mode == "override" and on_unknown is not None and ctx.args:
++                    on_unknown(list(ctx.args))
++                elif active_mode == "strict" and extra:
++                    raise UsageError(f"No such option: {extra[0]}", ctx=ctx)
++                return result
++
++            target.parse_args = _wrapped_parse_args
++        return target
++
++    if callable(func_or_mode):
++        return _apply(func_or_mode, mode)
++
++    chosen_mode = str(func_or_mode) if isinstance(func_or_mode, str) else mode
++
++    def _decorator(target: Any) -> Any:
++        return _apply(target, chosen_mode)
++
++    return _decorator
+
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -142,3 +142,5 @@
+         return _get_text_stream
+ 
+     raise AttributeError(name)
++
++from ._strict_unknown_key_behavior import strict_unknown_key_behavior as strict_unknown_key_behavior

@@ -1,0 +1,66 @@
+1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:18 0:00:00
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 18s
+Results written to /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c
+80d0e0d838a_6e4405fe/jobs/nop/2026-12-06__19-26-14/result.json
+Inspect results by running `harbor view /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c
+80d0e0d838a_6e4405fe/jobs/nop`
+Share results by running `harbor upload /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c
+80d0e0d838a_6e4405fe/jobs/nop/2026-12-06__19-26-14`
+
+
+Agent 'nop' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+--- test-stdout.txt ---
+.............................................. [ 58%]
+........................................................................ [ 61%]
+...................................sssssssssssssssssssss................ [ 64%]
+..ss.................................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+......s................................................................. [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 1.90s
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_____________ test_pipeline_composition_transforms_and_serializers _____________
+
+    def test_pipeline_composition_transforms_and_serializers() -> None:
+>       from click import click_multi_stage_pipeline_composition_5
+E       ImportError: cannot import name 'click_multi_stage_pipeline_composition_5' from 'click' (/app/src/click/__init__.py)
+
+tests/test_pipeline.py:7: ImportError
+__________________ test_pipeline_composition_cli_integration ___________________
+
+    def test_pipeline_composition_cli_integration() -> None:
+>       from click import click_multi_stage_pipeline_composition_5
+E       ImportError: cannot import name 'click_multi_stage_pipeline_composition_5' from 'click' (/app/src/click/__init__.py)
+
+tests/test_pipeline.py:22: ImportError
+=========================== short test summary info ============================
+FAILED tests/test_pipeline.py::test_pipeline_composition_transforms_and_serializers
+FAILED tests/test_pipeline.py::test_pipeline_composition_cli_integration - Im...
+2 failed in 0.01s

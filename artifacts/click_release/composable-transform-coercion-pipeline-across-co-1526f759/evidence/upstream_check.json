@@ -1,0 +1,67 @@
+{
+  "task_set_summary": {
+    "checked_count": 5,
+    "already_upstream_count": 0,
+    "results": [
+      {
+        "variation_key": "option_delimiter_rule:1",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "strict_unknown_key_behavior:2",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "context_lifecycle_hook:3",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "diagnostic_formatting_contract:4",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "multi_stage_pipeline_composition:5",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      }
+    ]
+  },
+  "task_matrix_entry": {
+    "slot": 5,
+    "task_id": "1526f759-4b12-4fb9-9604-c80d0e0d838a",
+    "variation_key": "multi_stage_pipeline_composition:5",
+    "axis": "multi_stage_pipeline_composition",
+    "task_type": "feature",
+    "target_files": [
+      "src/click/globals.py",
+      "src/click/parser.py"
+    ],
+    "interaction_scope": "input adapter -> transform chain -> edge-case serializer",
+    "symbol_hint": "click_multi_stage_pipeline_composition_5",
+    "upstream_status": "novel"
+  }
+}

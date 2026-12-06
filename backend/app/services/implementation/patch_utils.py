@@ -146,7 +146,7 @@ def inspect_changes_for_warnings(
                             "message": f"{rel} calls non-existent click.main; define a local @click.command() and invoke it with CliRunner().invoke(cmd, ...).",
                         }
                     )
-                if "OptionParser" in text and "click" in ("".join(changed_files) + rel):
+                if "OptionParser" in text and rel != "src/click/__init__.py" and "click" in ("".join(changed_files) + rel):
                     warnings.append(
                         {
                             "severity": "error",

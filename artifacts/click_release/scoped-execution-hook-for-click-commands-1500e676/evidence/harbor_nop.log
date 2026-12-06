@@ -1,0 +1,67 @@
+1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:18 0:00:00
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 18s
+Results written to /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_1500e676-93ac-4a46-9e2d-d
+64113a976bf_6b98c0e3/jobs/nop/2026-12-06__19-24-06/result.json
+Inspect results by running `harbor view /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_1500e676-93ac-4a46-9e2d-d
+64113a976bf_6b98c0e3/jobs/nop`
+Share results by running `harbor upload /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_1500e676-93ac-4a46-9e2d-d
+64113a976bf_6b98c0e3/jobs/nop/2026-12-06__19-24-06`
+
+
+Agent 'nop' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+--- test-stdout.txt ---
+................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+...................................sssssssssssssssssssss................ [ 64%]
+..ss.................................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+......s................................................................. [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 1.97s
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_________________ test_command_hook_registry_ordered_execution _________________
+
+    def test_command_hook_registry_ordered_execution() -> None:
+>       from click import CommandHookRegistry
+E       ImportError: cannot import name 'CommandHookRegistry' from 'click' (/app/src/click/__init__.py)
+
+tests/test_command_hook_registry.py:6: ImportError
+_________________ test_command_hook_registry_runs_on_exception _________________
+
+    def test_command_hook_registry_runs_on_exception() -> None:
+>       from click import CommandHookRegistry
+E       ImportError: cannot import name 'CommandHookRegistry' from 'click' (/app/src/click/__init__.py)
+
+tests/test_command_hook_registry.py:29: ImportError
+=========================== short test summary info ============================
+FAILED tests/test_command_hook_registry.py::test_command_hook_registry_ordered_execution
+FAILED tests/test_command_hook_registry.py::test_command_hook_registry_runs_on_exception
+2 failed in 0.01s

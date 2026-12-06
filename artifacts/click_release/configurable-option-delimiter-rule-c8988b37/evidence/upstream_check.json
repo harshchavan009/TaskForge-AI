@@ -1,0 +1,67 @@
+{
+  "task_set_summary": {
+    "checked_count": 5,
+    "already_upstream_count": 0,
+    "results": [
+      {
+        "variation_key": "option_delimiter_rule:1",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "strict_unknown_key_behavior:2",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "context_lifecycle_hook:3",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "diagnostic_formatting_contract:4",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      },
+      {
+        "variation_key": "multi_stage_pipeline_composition:5",
+        "status": "novel",
+        "upstream_head_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "matched_commits": [],
+        "matched_symbols": [],
+        "feature_tests_passed_upstream": null,
+        "notes": "No matching symbol or post-base commit found on upstream default branch."
+      }
+    ]
+  },
+  "task_matrix_entry": {
+    "slot": 1,
+    "task_id": "c8988b37-e80c-4827-894d-93f123e86c65",
+    "variation_key": "option_delimiter_rule:1",
+    "axis": "option_delimiter_rule",
+    "task_type": "feature",
+    "target_files": [
+      "src/click/core.py",
+      "src/click/decorators.py"
+    ],
+    "interaction_scope": "parser -> configuration validation -> structured diagnostic error",
+    "symbol_hint": "parse_delimited_option",
+    "upstream_status": "novel"
+  }
+}

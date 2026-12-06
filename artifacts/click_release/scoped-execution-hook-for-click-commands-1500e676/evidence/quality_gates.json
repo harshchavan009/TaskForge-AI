@@ -1,0 +1,17 @@
+{
+  "passed": false,
+  "hermetic_ok": true,
+  "hermetic_violations": [],
+  "instruction_alignment_ok": false,
+  "unmentioned_symbols": [
+    "register_teardown",
+    "wrap"
+  ],
+  "scope_ok": true,
+  "scope_violations": [],
+  "behavioral_uniqueness_ok": true,
+  "similar_task_conflicts": [],
+  "notes": [
+    "Instruction omits tested public symbol(s): register_teardown, wrap"
+  ]
+}

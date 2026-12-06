@@ -1,0 +1,39 @@
+diff --git a/tests/test_pipeline.py b/tests/test_pipeline.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_pipeline.py
+@@ -0,0 +1,34 @@
++import click
++import pytest
++from click.testing import CliRunner
++
++
++def test_pipeline_composition_transforms_and_serializers() -> None:
++    from click import click_multi_stage_pipeline_composition_5
++    from click.globals import click_multi_stage_pipeline_composition_5 as glob_fn
++
++    assert click_multi_stage_pipeline_composition_5 is glob_fn
++    result = click_multi_stage_pipeline_composition_5(
++        "  hello  ",
++        str.upper,
++        lambda s: f"{s}!",
++        as_text=True,
++    )
++    assert result == "HELLO!"
++    assert click_multi_stage_pipeline_composition_5({"value": None}, as_text=True) == ""
++
++
++def test_pipeline_composition_cli_integration() -> None:
++    from click import click_multi_stage_pipeline_composition_5
++
++    @click.command()
++    @click.option("--name", required=True)
++    def greet(name: str) -> None:
++        click.echo(click_multi_stage_pipeline_composition_5(name, str.strip, str.title, as_text=True))
++
++    res = CliRunner().invoke(greet, ["--name", "  ada lovelace  "])
++    assert res.exit_code == 0
++    assert res.output.strip() == "Ada Lovelace"
++
++    with pytest.raises(TypeError):
++        click_multi_stage_pipeline_composition_5(12345)  # type: ignore[arg-type]

@@ -1,0 +1,67 @@
+{
+  "ran": true,
+  "mutants_tested": 8,
+  "total": 8,
+  "killed": 8,
+  "survived": 0,
+  "kill_rate": 1.0,
+  "score": 100.0,
+  "mutants": [
+    {
+      "file_path": "src/click/delimited_option.py",
+      "line": 16,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/delimited_option.py",
+      "line": 20,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/delimited_option.py",
+      "line": 28,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/delimited_option.py",
+      "line": 31,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/delimited_option.py",
+      "line": 38,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/delimited_option.py",
+      "line": 41,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/delimited_option.py",
+      "line": 10,
+      "description": "Bool 'True' -> 'False'",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/delimited_option.py",
+      "line": 11,
+      "description": "Bool 'False' -> 'True'",
+      "status": "killed",
+      "exit_code": 1
+    }
+  ]
+}

@@ -10,6 +10,8 @@ services:
         value: production
       - key: USE_INLINE_QUEUE
         value: "true"
+      - key: AUTO_HYDRATE_VERIFIED_EVIDENCE
+        value: "true"
       - key: CORS_ORIGINS
         value: https://task-forge-ai-nine.vercel.app,https://taskforge-ai-y5qd.onrender.com
       - key: SECRET_KEY

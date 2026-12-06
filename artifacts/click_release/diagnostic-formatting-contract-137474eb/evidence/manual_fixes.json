@@ -1,0 +1,12 @@
+[
+  {
+    "stage": "implementation",
+    "fix_type": "manual_import_fix",
+    "description": "qwen2.5-coder:7b placed top-level 'import json' in src/click/diagnostics.py which failed Click tests/test_imports.py allowlist; moved json import lazily inside format_diagnostic and added nested error path + aggregate issue formatting tests."
+  },
+  {
+    "stage": "implementation",
+    "fix_type": "manual_import_fix",
+    "description": "qwen2.5-coder:7b placed top-level 'import json' in src/click/diagnostics.py which failed Click tests/test_imports.py allowlist; moved json import lazily inside format_diagnostic and added nested error path + aggregate issue formatting tests."
+  }
+]

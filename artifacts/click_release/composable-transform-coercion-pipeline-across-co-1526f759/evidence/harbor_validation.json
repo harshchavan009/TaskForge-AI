@@ -1,0 +1,86 @@
+{
+  "status": "PASSED",
+  "nop_reward": 0.0,
+  "oracle_reward": 1.0,
+  "oracle_retry_reward": 1.0,
+  "is_flaky": false,
+  "environment_crash": false,
+  "error_summary": null,
+  "nop_job_result": {
+    "agent": "nop",
+    "command": [
+      "/Users/harsh/Desktop/Google Hack/backend/.venv/bin/harbor",
+      "run",
+      "-p",
+      "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/task",
+      "-a",
+      "nop",
+      "-k",
+      "1",
+      "-o",
+      "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/jobs/nop",
+      "--no-delete",
+      "-y"
+    ],
+    "reward": 0.0,
+    "environment_crash": false,
+    "exit_code": 0,
+    "duration_seconds": 20.62,
+    "exception_type": null,
+    "exception_message": null,
+    "result_path": "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/jobs/nop/2026-12-06__19-26-14/task__jqw7Nqd/result.json",
+    "log_excerpt": "1/1 Mean: 0.000 \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 0:00:18 0:00:00\nadhoc \u2022 nop\n\u250f\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2513\n\u2503 Trials \u2503 Exceptions \u2503  Mean \u2503\n\u2521\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2529\n\u2502      1 \u2502          0 \u2502 0.000 \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n\n\u250f\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2513\n\u2503 Reward \u2503 Count \u2503\n\u2521\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2529\n\u2502 0.0    \u2502     1 \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n\nJob Info\nTotal runtime: 18s\nResults written to /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/nop/2026-12-06__19-26-14/result.json\nInspect results by running `harbor view /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/nop`\nShare results by running `harbor upload /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/nop/2026-12-06__19-26-14`\n\n\nAgent 'nop' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.\n--- test-stdout.txt ---\n.............................................. [ 58%]\n........................................................................ [ 61%]\n...................................sssssssssssssssssssss................ [ 64%]\n..ss.................................................................... [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 73%]\n......s................................................................. [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 1.90s\nFF                                                                       [100%]\n=================================== FAILURES ===================================\n_____________ test_pipeline_composition_transforms_and_serializers _____________\n\n    def test_pipeline_composition_transforms_and_serializers() -> None:\n>       from click import click_multi_stage_pipeline_composition_5\nE       ImportError: cannot import name 'click_multi_stage_pipeline_composition_5' from 'click' (/app/src/click/__init__.py)\n\ntests/test_pipeline.py:7: ImportError\n__________________ test_pipeline_composition_cli_integration ___________________\n\n    def test_pipeline_composition_cli_integration() -> None:\n>       from click import click_multi_stage_pipeline_composition_5\nE       ImportError: cannot import name 'click_multi_stage_pipeline_composition_5' from 'click' (/app/src/click/__init__.py)\n\ntests/test_pipeline.py:22: ImportError\n=========================== short test summary info ============================\nFAILED tests/test_pipeline.py::test_pipeline_composition_transforms_and_serializers\nFAILED tests/test_pipeline.py::test_pipeline_composition_cli_integration - Im...\n2 failed in 0.01s"
+  },
+  "oracle_job_result": {
+    "attempt_1": {
+      "agent": "oracle",
+      "command": [
+        "/Users/harsh/Desktop/Google Hack/backend/.venv/bin/harbor",
+        "run",
+        "-p",
+        "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/task",
+        "-a",
+        "oracle",
+        "-k",
+        "1",
+        "-o",
+        "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/jobs/oracle_1",
+        "--no-delete",
+        "-y"
+      ],
+      "reward": 1.0,
+      "environment_crash": false,
+      "exit_code": 0,
+      "duration_seconds": 20.709,
+      "exception_type": null,
+      "exception_message": null,
+      "result_path": "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/jobs/oracle_1/2026-12-06__19-26-34/task__8TGtA4T/result.json",
+      "log_excerpt": "1/1 Mean: 1.000 \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 0:00:18 0:00:00\nadhoc \u2022 oracle\n\u250f\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2513\n\u2503 Trials \u2503 Exceptions \u2503  Mean \u2503\n\u2521\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2529\n\u2502      1 \u2502          0 \u2502 1.000 \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n\n\u250f\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2513\n\u2503 Reward \u2503 Count \u2503\n\u2521\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2529\n\u2502 1.0    \u2502     1 \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n\nJob Info\nTotal runtime: 18s\nResults written to /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/oracle_1/2026-12-06__19-26-34/result.json\nInspect results by running `harbor view /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/oracle_1`\nShare results by running `harbor upload /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/oracle_1/2026-12-06__19-26-34`\n\n\nAgent 'oracle' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.\n--- test-stdout.txt ---\n............. [ 17%]\n........................................................................ [ 20%]\n........................................................................ [ 23%]\n........................................................................ [ 26%]\n........................................................................ [ 29%]\n........................................................................ [ 32%]\n........................................................................ [ 35%]\n........................................................................ [ 38%]\n........................................................................ [ 40%]\n........................................................................ [ 43%]\n........................................................................ [ 46%]\n........................................................................ [ 49%]\n........................................................................ [ 52%]\n........................................................................ [ 55%]\n........................................................................ [ 58%]\n........................................................................ [ 61%]\n...................................sssssssssssssssssssss................ [ 64%]\n..ss.................................................................... [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 73%]\n......s................................................................. [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 1.90s\n..                                                                       [100%]\n2 passed in 0.01s"
+    },
+    "attempt_2": {
+      "agent": "oracle",
+      "command": [
+        "/Users/harsh/Desktop/Google Hack/backend/.venv/bin/harbor",
+        "run",
+        "-p",
+        "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/task",
+        "-a",
+        "oracle",
+        "-k",
+        "1",
+        "-o",
+        "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/jobs/oracle_2",
+        "--no-delete",
+        "-y"
+      ],
+      "reward": 1.0,
+      "environment_crash": false,
+      "exit_code": 0,
+      "duration_seconds": 20.797,
+      "exception_type": null,
+      "exception_message": null,
+      "result_path": "/Users/harsh/Desktop/Google Hack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c80d0e0d838a_6e4405fe/jobs/oracle_2/2026-12-06__19-26-55/task__Sbpk582/result.json",
+      "log_excerpt": "1/1 Mean: 1.000 \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 0:00:18 0:00:00\nadhoc \u2022 oracle\n\u250f\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2513\n\u2503 Trials \u2503 Exceptions \u2503  Mean \u2503\n\u2521\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2529\n\u2502      1 \u2502          0 \u2502 1.000 \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n\n\u250f\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2513\n\u2503 Reward \u2503 Count \u2503\n\u2521\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2529\n\u2502 1.0    \u2502     1 \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n\nJob Info\nTotal runtime: 18s\nResults written to /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/oracle_2/2026-12-06__19-26-55/result.json\nInspect results by running `harbor view /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/oracle_2`\nShare results by running `harbor upload /Users/harsh/Desktop/Google \nHack/backend/data/stage1_storage/workspaces/harbor_val_1526f759-4b12-4fb9-9604-c\n80d0e0d838a_6e4405fe/jobs/oracle_2/2026-12-06__19-26-55`\n\n\nAgent 'oracle' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.\n--- test-stdout.txt ---\n............. [ 17%]\n........................................................................ [ 20%]\n........................................................................ [ 23%]\n........................................................................ [ 26%]\n........................................................................ [ 29%]\n........................................................................ [ 32%]\n........................................................................ [ 35%]\n........................................................................ [ 38%]\n........................................................................ [ 40%]\n........................................................................ [ 43%]\n........................................................................ [ 46%]\n........................................................................ [ 49%]\n........................................................................ [ 52%]\n........................................................................ [ 55%]\n........................................................................ [ 58%]\n........................................................................ [ 61%]\n...................................sssssssssssssssssssss................ [ 64%]\n..ss.................................................................... [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 73%]\n......s................................................................. [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 1.92s\n..                                                                       [100%]\n2 passed in 0.01s"
+    }
+  }
+}

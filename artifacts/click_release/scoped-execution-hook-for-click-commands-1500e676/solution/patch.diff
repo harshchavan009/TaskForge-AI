@@ -1,0 +1,64 @@
+diff --git a/src/click/hooks.py b/src/click/hooks.py
+new file mode 100644
+--- /dev/null
++++ b/src/click/hooks.py
+@@ -0,0 +1,49 @@
++from typing import Any, Callable
++
++
++class CommandHookRegistry:
++    """Scoped registry for ordered Click command teardown and execution hooks."""
++
++    def __init__(self) -> None:
++        self._entries: list[tuple[int, int, Callable[..., Any], str | None]] = []
++        self._seq = 0
++
++    def register_teardown(
++        self,
++        callback: Callable[..., Any],
++        *,
++        priority: int = 0,
++        command_name: str | None = None,
++    ) -> None:
++        if not callable(callback):
++            raise TypeError("Teardown callback must be callable.")
++        self._entries.append((priority, self._seq, callback, command_name))
++        self._seq += 1
++
++    def execute_teardowns(self, ctx: Any = None, result: Any = None, error: BaseException | None = None) -> list[Any]:
++        ordered = sorted(self._entries, key=lambda item: (item[0], item[1]))
++        outputs: list[Any] = []
++        active_cmd = getattr(getattr(ctx, "command", None), "name", None)
++        for _prio, _seq, callback, scope in ordered:
++            if scope is not None and active_cmd is not None and scope != active_cmd:
++                continue
++            outputs.append(callback(ctx=ctx, result=result, error=error))
++        return outputs
++
++    def wrap(self, command: Any) -> Any:
++        orig_invoke = command.invoke
++
++        def _wrapped_invoke(ctx: Any) -> Any:
++            err: BaseException | None = None
++            res: Any = None
++            try:
++                res = orig_invoke(ctx)
++                return res
++            except BaseException as exc:
++                err = exc
++                raise
++            finally:
++                self.execute_teardowns(ctx=ctx, result=res, error=err)
++
++        command.invoke = _wrapped_invoke
++        return command
+
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -142,3 +142,5 @@
+         return _get_text_stream
+ 
+     raise AttributeError(name)
++
++from .hooks import CommandHookRegistry as CommandHookRegistry

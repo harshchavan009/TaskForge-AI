@@ -3,6 +3,7 @@ set -eu
 
 export APP_ENV="${APP_ENV:-production}"
 export STORAGE_ROOT="${STORAGE_ROOT:-/var/lib/taskforge}"
+export AUTO_HYDRATE_VERIFIED_EVIDENCE="${AUTO_HYDRATE_VERIFIED_EVIDENCE:-true}"
 mkdir -p "${STORAGE_ROOT}" /tmp/nginx_client_temp /tmp/nginx_proxy_temp
 
 if [ -z "${DATABASE_URL:-}" ]; then

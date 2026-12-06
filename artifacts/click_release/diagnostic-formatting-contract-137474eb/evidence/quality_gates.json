@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "hermetic_ok": true,
+  "hermetic_violations": [],
+  "instruction_alignment_ok": true,
+  "unmentioned_symbols": [],
+  "scope_ok": true,
+  "scope_violations": [],
+  "behavioral_uniqueness_ok": true,
+  "similar_task_conflicts": [],
+  "notes": []
+}

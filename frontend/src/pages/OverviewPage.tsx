@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -69,6 +69,7 @@ function isRepoAnalyzed(repo: Repository): boolean {
 
 export function OverviewPage() {
   const palette = useChartPalette();
+  const queryClient = useQueryClient();
   const { activeRepoId } = usePreferences();
   const nowMs = useTickingClock(5000);
   const refetchInterval = useVisibleRefetchInterval(6000);
@@ -139,6 +140,23 @@ export function OverviewPage() {
     queryFn: () => apiFetch<TaskSetDeclarations>(`/task-sets/${latestTaskSet!.id}/declarations`),
     enabled: Boolean(latestTaskSet?.id),
     refetchInterval: secondaryInterval,
+  });
+
+  const { data: evidenceStatus } = useQuery({
+    queryKey: ["verified-evidence-status"],
+    queryFn: () => apiFetch<{ available: boolean; bundle_name: string | null }>("/track1/evidence-status"),
+    enabled: (repositories?.length ?? 0) === 0,
+  });
+
+  const loadEvidenceMutation = useMutation({
+    mutationFn: () =>
+      apiFetch<{ loaded: boolean; repository_id: string | null; tasks_loaded: number; message: string }>(
+        "/track1/load-verified-evidence",
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+    },
   });
 
   // Fetch validation details for recent validation IDs so nop/oracle/mutation metrics come strictly from API
@@ -443,6 +461,19 @@ export function OverviewPage() {
                 />
                 <Timestamp value={dataUpdatedAt} mode="relative" prefix="Updated " nowMs={nowMs} />
               </span>
+            ) : null}
+            {(repositories?.length ?? 0) === 0 && evidenceStatus?.available ? (
+              <Button
+                size="md"
+                variant="secondary"
+                disabled={loadEvidenceMutation.isPending}
+                onClick={() => loadEvidenceMutation.mutate()}
+              >
+                <FileArchive className="h-4 w-4" strokeWidth={1.5} />
+                <span>
+                  {loadEvidenceMutation.isPending ? "Loading Click 8.5.1 Run..." : "Load Verified Click 8.5.1 Run"}
+                </span>
+              </Button>
             ) : null}
             <Link to={withRepo("/app/repositories")}>
               <Button

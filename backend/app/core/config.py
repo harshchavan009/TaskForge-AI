@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     use_inline_queue: bool = False
 
     storage_root: Path = Path("./data")
+    artifacts_dir: Path | None = None
+    auto_hydrate_verified_evidence: bool = False
     max_clone_size_mb: int = 512
     max_archive_extraction_mb: int = 512
     max_archive_depth: int = 16

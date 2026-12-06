@@ -1,0 +1,65 @@
+1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:18 0:00:00
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 18s
+Results written to /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_0ea281f1-a8bc-4eb2-8e4f-c
+26625e8b416_d5c4e7e5/jobs/nop/2026-12-06__19-22-58/result.json
+Inspect results by running `harbor view /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_0ea281f1-a8bc-4eb2-8e4f-c
+26625e8b416_d5c4e7e5/jobs/nop`
+Share results by running `harbor upload /Users/harsh/Desktop/Google 
+Hack/backend/data/stage1_storage/workspaces/harbor_val_0ea281f1-a8bc-4eb2-8e4f-c
+26625e8b416_d5c4e7e5/jobs/nop/2026-12-06__19-22-58`
+
+
+Agent 'nop' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+--- test-stdout.txt ---
+........................................ [ 61%]
+...................................sssssssssssssssssssss................ [ 64%]
+..ss.................................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+......s................................................................. [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 1.96s
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________ test_strict_unknown_key_behavior_strict_rejects_unknown_flags _________
+
+    def test_strict_unknown_key_behavior_strict_rejects_unknown_flags() -> None:
+>       from click import strict_unknown_key_behavior
+E       ImportError: cannot import name 'strict_unknown_key_behavior' from 'click' (/app/src/click/__init__.py)
+
+tests/test_strict_unknown_key_behavior.py:6: ImportError
+_____ test_strict_unknown_key_behavior_mode_override_allows_unknown_flags ______
+
+    def test_strict_unknown_key_behavior_mode_override_allows_unknown_flags() -> None:
+>       from click import strict_unknown_key_behavior
+E       ImportError: cannot import name 'strict_unknown_key_behavior' from 'click' (/app/src/click/__init__.py)
+
+tests/test_strict_unknown_key_behavior.py:25: ImportError
+=========================== short test summary info ============================
+FAILED tests/test_strict_unknown_key_behavior.py::test_strict_unknown_key_behavior_strict_rejects_unknown_flags
+FAILED tests/test_strict_unknown_key_behavior.py::test_strict_unknown_key_behavior_mode_override_allows_unknown_flags
+2 failed in 0.01s

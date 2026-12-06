@@ -29,6 +29,7 @@ from app.services.evidence_service import (
     get_task_set_or_404,
     record_manual_fix,
 )
+from app.services.showcase_service import load_verified_evidence_for_user, resolve_verified_evidence_dir
 from app.services.repo_service import get_repository_or_404, safe_resolve_under
 from app.services.starter_repos import get_starter_spec_by_owner_repo
 from app.services.export.harbor_builder import render_instruction_md
@@ -196,3 +197,22 @@ def check_task_upstream(
         candidate_keywords=keywords,
     )
     return {"task_id": str(task.id), **res.to_dict()}
+
+
+@router.get("/track1/evidence-status")
+def get_verified_evidence_status(
+    _current_user: User = Depends(get_current_user),
+) -> dict:
+    bundle_dir = resolve_verified_evidence_dir()
+    return {
+        "available": bundle_dir is not None,
+        "bundle_name": "click_release" if bundle_dir is not None else None,
+    }
+
+
+@router.post("/track1/load-verified-evidence")
+def load_verified_evidence_endpoint(
+    current_user: User = Depends(require_roles(UserRole.ADMIN, UserRole.ENGINEER)),
+    db: Session = Depends(get_db),
+) -> dict:
+    return load_verified_evidence_for_user(db, owner_id=current_user.id)

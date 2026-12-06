@@ -1,0 +1,46 @@
+{
+  "ran": true,
+  "mutants_tested": 5,
+  "total": 5,
+  "killed": 5,
+  "survived": 0,
+  "kill_rate": 1.0,
+  "score": 100.0,
+  "mutants": [
+    {
+      "file_path": "src/click/hooks.py",
+      "line": 18,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/hooks.py",
+      "line": 28,
+      "description": "Negate 'if' branch condition",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/hooks.py",
+      "line": 28,
+      "description": "Compare 'is not' -> 'is'",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/hooks.py",
+      "line": 28,
+      "description": "Compare 'is not' -> 'is'",
+      "status": "killed",
+      "exit_code": 1
+    },
+    {
+      "file_path": "src/click/hooks.py",
+      "line": 28,
+      "description": "Compare '!=' -> '=='",
+      "status": "killed",
+      "exit_code": 1
+    }
+  ]
+}

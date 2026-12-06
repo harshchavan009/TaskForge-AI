@@ -1,0 +1,43 @@
+diff --git a/tests/test_strict_unknown_key_behavior.py b/tests/test_strict_unknown_key_behavior.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_strict_unknown_key_behavior.py
+@@ -0,0 +1,38 @@
++import click
++from click.testing import CliRunner
++
++
++def test_strict_unknown_key_behavior_strict_rejects_unknown_flags() -> None:
++    from click import strict_unknown_key_behavior
++
++    @strict_unknown_key_behavior(mode="strict")
++    @click.command()
++    @click.option("--known", default="ok")
++    def cmd(known: str) -> None:
++        click.echo(known)
++
++    runner = CliRunner()
++    ok_res = runner.invoke(cmd, ["--known", "yes"])
++    assert ok_res.exit_code == 0
++    assert ok_res.output.strip() == "yes"
++
++    bad_res = runner.invoke(cmd, ["--mystery-flag"])
++    assert bad_res.exit_code != 0
++    assert "No such option" in bad_res.output
++
++
++def test_strict_unknown_key_behavior_mode_override_allows_unknown_flags() -> None:
++    from click import strict_unknown_key_behavior
++
++    seen: list[str] = []
++
++    @strict_unknown_key_behavior("override", on_unknown=seen.extend)
++    @click.command()
++    @click.option("--known", default="ok")
++    def cmd(known: str) -> None:
++        click.echo(known)
++
++    res = CliRunner().invoke(cmd, ["--known", "hi", "--extra-key"])
++    assert res.exit_code == 0
++    assert res.output.strip() == "hi"
++    assert "--extra-key" in seen
