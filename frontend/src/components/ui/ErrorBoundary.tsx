@@ -2,6 +2,14 @@ import React from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "./Button";
 
+const CHUNK_RELOAD_KEY = "tf_chunk_reload_at";
+
+export function isChunkLoadError(message: string): boolean {
+  return /dynamically imported module|valid javascript mime type|importing a module script failed|loading chunk|chunkloaderror/i.test(
+    message,
+  );
+}
+
 interface ErrorBoundaryProps {
   children: React.ReactNode;
 }
@@ -25,10 +33,26 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: Error): void {
-    console.error("[TaskForge UI ErrorBoundary]", error.message);
+    const msg = error.message || "";
+    console.error("[TaskForge UI ErrorBoundary]", msg);
+    if (isChunkLoadError(msg) && typeof window !== "undefined") {
+      try {
+        const lastReload = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || "0");
+        if (!lastReload || Date.now() - lastReload > 10000) {
+          window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+          window.location.reload();
+        }
+      } catch {
+        window.location.reload();
+      }
+    }
   }
 
   handleReset = () => {
+    if (isChunkLoadError(this.state.message) && typeof window !== "undefined") {
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, message: "" });
   };
 

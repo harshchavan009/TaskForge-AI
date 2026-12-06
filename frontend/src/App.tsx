@@ -6,61 +6,89 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import { StreamStatusProvider } from "./lib/stream";
 import { ThemeProvider } from "./lib/theme";
 import { PreferencesProvider } from "./lib/preferences";
-import { ErrorBoundary, Skeleton, ToastProvider } from "./components/ui";
+import { ErrorBoundary, isChunkLoadError, Skeleton, ToastProvider } from "./components/ui";
 import { MarketingPage } from "./pages/MarketingPage";
 
-const AppShell = lazy(() =>
+const CHUNK_RELOAD_KEY = "tf_chunk_reload_at";
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  importer: () => Promise<{ default: T }>,
+) {
+  return lazy(async () => {
+    try {
+      return await importer();
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (isChunkLoadError(msg) && typeof window !== "undefined") {
+        try {
+          const lastReload = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || "0");
+          if (!lastReload || Date.now() - lastReload > 10000) {
+            window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+            window.location.reload();
+            return await new Promise<{ default: T }>(() => {});
+          }
+        } catch {
+          window.location.reload();
+          return await new Promise<{ default: T }>(() => {});
+        }
+      }
+      throw error;
+    }
+  });
+}
+
+const AppShell = lazyWithRetry(() =>
   import("./components/layout/AppShell").then((m) => ({ default: m.AppShell })),
 );
-const DocsPage = lazy(() =>
+const DocsPage = lazyWithRetry(() =>
   import("./pages/DocsPage").then((m) => ({ default: m.DocsPage })),
 );
-const PrivacyPage = lazy(() =>
+const PrivacyPage = lazyWithRetry(() =>
   import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })),
 );
-const TermsPage = lazy(() =>
+const TermsPage = lazyWithRetry(() =>
   import("./pages/TermsPage").then((m) => ({ default: m.TermsPage })),
 );
-const LoginPage = lazy(() =>
+const LoginPage = lazyWithRetry(() =>
   import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })),
 );
-const OverviewPage = lazy(() =>
+const OverviewPage = lazyWithRetry(() =>
   import("./pages/OverviewPage").then((m) => ({ default: m.OverviewPage })),
 );
-const RepositoriesPage = lazy(() =>
+const RepositoriesPage = lazyWithRetry(() =>
   import("./pages/RepositoriesPage").then((m) => ({ default: m.RepositoriesPage })),
 );
-const ExplorerPage = lazy(() =>
+const ExplorerPage = lazyWithRetry(() =>
   import("./pages/ExplorerPage").then((m) => ({ default: m.ExplorerPage })),
 );
-const TaskStudioPage = lazy(() =>
+const TaskStudioPage = lazyWithRetry(() =>
   import("./pages/TaskStudioPage").then((m) => ({ default: m.TaskStudioPage })),
 );
-const TaskSetsPage = lazy(() =>
+const TaskSetsPage = lazyWithRetry(() =>
   import("./pages/TaskSetsPage").then((m) => ({ default: m.TaskSetsPage })),
 );
-const SubmissionKitPage = lazy(() =>
+const SubmissionKitPage = lazyWithRetry(() =>
   import("./pages/SubmissionKitPage").then((m) => ({ default: m.SubmissionKitPage })),
 );
-const ImplementationPage = lazy(() =>
+const ImplementationPage = lazyWithRetry(() =>
   import("./pages/ImplementationPage").then((m) => ({ default: m.ImplementationPage })),
 );
-const ValidationPage = lazy(() =>
+const ValidationPage = lazyWithRetry(() =>
   import("./pages/ValidationPage").then((m) => ({ default: m.ValidationPage })),
 );
-const ExportPage = lazy(() =>
+const ExportPage = lazyWithRetry(() =>
   import("./pages/ExportPage").then((m) => ({ default: m.ExportPage })),
 );
-const WorkflowStudioPage = lazy(() =>
+const WorkflowStudioPage = lazyWithRetry(() =>
   import("./pages/WorkflowStudioPage").then((m) => ({ default: m.WorkflowStudioPage })),
 );
-const BenchmarkPage = lazy(() =>
+const BenchmarkPage = lazyWithRetry(() =>
   import("./pages/BenchmarkPage").then((m) => ({ default: m.BenchmarkPage })),
 );
-const SettingsPage = lazy(() =>
+const SettingsPage = lazyWithRetry(() =>
   import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
-const NotFoundPage = lazy(() =>
+const NotFoundPage = lazyWithRetry(() =>
   import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
 );
 
