@@ -343,6 +343,7 @@ export interface TaskSetDeclarations {
   model_usage: Array<{
     provider: string;
     model: string;
+    purpose?: string;
     calls: number;
     prompt_tokens: number;
     completion_tokens: number;

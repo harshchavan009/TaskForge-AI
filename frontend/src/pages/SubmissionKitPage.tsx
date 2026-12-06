@@ -461,15 +461,17 @@ export function SubmissionKitPage() {
                     <tr>
                       <th className="py-2 pr-3">Provider</th>
                       <th className="py-2 pr-3">Model</th>
+                      <th className="py-2 pr-3">Purpose</th>
                       <th className="py-2 pr-3">Calls</th>
                       <th className="py-2">Total Tokens</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border text-ink-primary">
-                    {declarations.model_usage.map((m) => (
-                      <tr key={`${m.provider}:${m.model}`}>
+                    {declarations.model_usage.map((m, idx) => (
+                      <tr key={`${m.provider}:${m.model}:${m.purpose ?? idx}`}>
                         <td className="py-2 pr-3">{m.provider}</td>
                         <td className="py-2 pr-3">{m.model}</td>
+                        <td className="py-2 pr-3 text-ink-secondary">{m.purpose || "pipeline"}</td>
                         <td className="py-2 pr-3 tabular-nums">{m.calls}</td>
                         <td className="py-2 tabular-nums">{m.total_tokens}</td>
                       </tr>

@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 import hashlib
 import json
 from pathlib import Path
+import threading
 import uuid
 import zipfile
 
@@ -29,6 +30,7 @@ from app.services.repo_service import RepoIngestionService, safe_resolve_under
 from app.services.starter_repos import get_starter_spec_by_key
 
 logger = get_logger("taskforge.showcase")
+_HYDRATE_LOCK = threading.Lock()
 
 
 def resolve_verified_evidence_dir(settings: Settings | None = None) -> Path | None:
@@ -108,6 +110,22 @@ def load_verified_evidence_for_user(
     allow_network_clone: bool = True,
 ) -> dict:
     """Hydrate a user's workspace from the real committed Harbor evidence artifacts."""
+    with _HYDRATE_LOCK:
+        return _load_verified_evidence_locked(
+            db,
+            owner_id=owner_id,
+            settings=settings,
+            allow_network_clone=allow_network_clone,
+        )
+
+
+def _load_verified_evidence_locked(
+    db: Session,
+    *,
+    owner_id: uuid.UUID,
+    settings: Settings | None = None,
+    allow_network_clone: bool = True,
+) -> dict:
     cfg = settings or get_settings()
     bundle_dir = resolve_verified_evidence_dir(cfg)
     if bundle_dir is None:
@@ -464,7 +482,8 @@ def load_verified_evidence_for_user(
             )
         )
 
-    # Record summary WorkflowRun
+    # Record summary WorkflowRun matching orchestrator PIPELINE_STAGES schema
+    now_iso = datetime.now(UTC).isoformat()
     total_toks = sum(int(e.get("total_tokens") or 0) for e in (decl.get("model_usage_calls") or []))
     wf = WorkflowRun(
         repository_id=repo.id,
@@ -473,18 +492,30 @@ def load_verified_evidence_for_user(
         status="completed",
         current_stage="export",
         stages=[
-            {"stage": "baseline", "status": "completed"},
-            {"stage": "analysis", "status": "completed"},
-            {"stage": "variation_planning", "status": "completed"},
-            {"stage": "implementation", "status": "completed"},
-            {"stage": "harbor_validation", "status": "completed"},
-            {"stage": "mutation_testing", "status": "completed"},
-            {"stage": "export", "status": "completed"},
+            {
+                "name": stage_name,
+                "status": "completed",
+                "started_at": now_iso,
+                "completed_at": now_iso,
+                "retries": 0,
+                "error": None,
+            }
+            for stage_name in (
+                "analysis",
+                "planning",
+                "generation",
+                "implementation",
+                "tests",
+                "review",
+                "validation",
+                "export",
+            )
         ],
         logs=[
             {
-                "timestamp": manifest.get("generated_at"),
-                "stage": "harbor_validation",
+                "timestamp": manifest.get("generated_at") or now_iso,
+                "stage": "validation",
+                "level": "info",
                 "message": f"Verified Stage 1 bundle for {owner_repo} @ {base_commit[:12]} loaded from committed artifacts.",
             }
         ],

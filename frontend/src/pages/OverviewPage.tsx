@@ -666,7 +666,8 @@ export function OverviewPage() {
                         </div>
 
                         <div className="mt-2.5 grid grid-cols-4 gap-1.5 sm:grid-cols-8">
-                          {wf.stages.map((stage) => {
+                          {wf.stages.map((stage, sIdx) => {
+                            const stageName = stage.name || `stage_${sIdx + 1}`;
                             const barTone =
                               stage.status === "completed"
                                 ? "bg-verified"
@@ -677,13 +678,13 @@ export function OverviewPage() {
                                     : "bg-surface-3";
                             return (
                               <div
-                                key={stage.name}
-                                title={`${stage.name}: ${stage.status}`}
+                                key={`${stageName}-${sIdx}`}
+                                title={`${stageName}: ${stage.status}`}
                                 className="space-y-1"
                               >
                                 <div className={`h-1.5 w-full rounded-[2px] ${barTone}`} />
                                 <div className="truncate font-mono text-[10px] text-ink-tertiary">
-                                  {stage.name.split("_")[0]}
+                                  {stageName.split("_")[0]}
                                 </div>
                               </div>
                             );
