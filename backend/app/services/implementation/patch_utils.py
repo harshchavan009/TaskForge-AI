@@ -2,6 +2,8 @@ import ast
 import difflib
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 from app.core.exceptions import TaskForgeError
 from app.services.repo_service import safe_resolve_under
@@ -28,25 +30,34 @@ def validate_working_file_path(working_root: Path, rel_path: str) -> Path:
 
 
 def apply_edits_and_generate_diff(working_root: Path, edits: list[tuple[str, str]]) -> tuple[str, list[str]]:
-    """Apply file edits in an isolated working copy and produce a real unified diff."""
+    """Apply file edits in an isolated working copy and produce one unified diff per changed file."""
     diff_chunks: list[str] = []
     changed_files: list[str] = []
+    original_state: dict[str, tuple[bool, list[str]]] = {}
+    final_content: dict[str, str] = {}
+    order: list[str] = []
 
     for raw_path, new_content in edits:
         cleaned_rel = raw_path.strip().lstrip("/")
         target = validate_working_file_path(working_root, cleaned_rel)
-        existed = target.exists()
-        old_lines: list[str] = []
-        if existed:
-            if target.is_symlink():
-                raise TaskForgeError(f"Refusing to modify symlink: {cleaned_rel}", status_code=400)
-            old_lines = target.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+        if cleaned_rel not in original_state:
+            existed = target.exists()
+            old_lines: list[str] = []
+            if existed:
+                if target.is_symlink():
+                    raise TaskForgeError(f"Refusing to modify symlink: {cleaned_rel}", status_code=400)
+                old_lines = target.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+            original_state[cleaned_rel] = (existed, old_lines)
+            order.append(cleaned_rel)
 
         target.parent.mkdir(parents=True, exist_ok=True)
         normalized_new = new_content if new_content.endswith("\n") or new_content == "" else f"{new_content}\n"
         target.write_text(normalized_new, encoding="utf-8")
-        new_lines = normalized_new.splitlines(keepends=True)
+        final_content[cleaned_rel] = normalized_new
 
+    for cleaned_rel in order:
+        existed, old_lines = original_state[cleaned_rel]
+        new_lines = final_content[cleaned_rel].splitlines(keepends=True)
         from_file = f"a/{cleaned_rel}" if existed else "/dev/null"
         to_file = f"b/{cleaned_rel}"
         unified = list(
@@ -117,6 +128,51 @@ def inspect_changes_for_warnings(
         if rel.endswith(".py"):
             try:
                 tree = ast.parse(text, filename=rel)
+                if rel == "src/click/core.py":
+                    warnings.append(
+                        {
+                            "severity": "error",
+                            "code": "click_core_circular_edit",
+                            "file_path": rel,
+                            "message": "Do not modify src/click/core.py directly (circular import risk with click.__init__); put feature implementation in a new module under src/click/ and export in src/click/__init__.py.",
+                        }
+                    )
+                if "click.main" in text and rel in test_files:
+                    warnings.append(
+                        {
+                            "severity": "error",
+                            "code": "nonexistent_click_main",
+                            "file_path": rel,
+                            "message": f"{rel} calls non-existent click.main; define a local @click.command() and invoke it with CliRunner().invoke(cmd, ...).",
+                        }
+                    )
+                if "OptionParser" in text and "click" in ("".join(changed_files) + rel):
+                    warnings.append(
+                        {
+                            "severity": "error",
+                            "code": "deprecated_option_parser",
+                            "file_path": rel,
+                            "message": f"{rel} references OptionParser (deprecated/removed in Click 8.5 and crashes filterwarnings=error).",
+                        }
+                    )
+                if rel.startswith("src/click/") and rel != "src/click/__init__.py":
+                    disallowed = {"warnings", "json", "dataclasses", "pathlib", "logging", "shlex", "tempfile"}
+                    for top_node in tree.body:
+                        mods: list[str] = []
+                        if isinstance(top_node, ast.Import):
+                            mods = [alias.name.split(".")[0] for alias in top_node.names]
+                        elif isinstance(top_node, ast.ImportFrom) and top_node.module:
+                            mods = [top_node.module.split(".")[0]]
+                        for mod in mods:
+                            if mod in disallowed:
+                                warnings.append(
+                                    {
+                                        "severity": "error",
+                                        "code": "click_light_imports_violation",
+                                        "file_path": rel,
+                                        "message": f"Top-level import '{mod}' in {rel} violates Click test_light_imports allowlist; import lazily inside functions or omit.",
+                                    }
+                                )
                 if rel in test_files:
                     has_assert = any(isinstance(node, ast.Assert) for node in ast.walk(tree)) or "assert" in text
                     if not has_assert:
@@ -128,6 +184,25 @@ def inspect_changes_for_warnings(
                                 "message": f"Test file {rel} contains no explicit assertions.",
                             }
                         )
+                ruff_bin = Path(sys.executable).parent / "ruff"
+                if ruff_bin.is_file():
+                    proc = subprocess.run(
+                        [str(ruff_bin), "check", "--select", "F821", "--no-cache", "--output-format", "concise", str(target)],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                        timeout=10,
+                    )
+                    if proc.returncode == 1 and proc.stdout.strip():
+                        for line_msg in proc.stdout.strip().splitlines()[:5]:
+                            warnings.append(
+                                {
+                                    "severity": "error",
+                                    "code": "undefined_name_f821",
+                                    "file_path": rel,
+                                    "message": f"Undefined symbol (missing import/definition) in {rel}: {line_msg.strip()}",
+                                }
+                            )
             except SyntaxError as exc:
                 warnings.append(
                     {

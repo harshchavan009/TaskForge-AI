@@ -41,6 +41,10 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-taskforge}:${POSTGRES_PASSWORD:-taskforge}@postgres:5432/${POSTGRES_DB:-taskforge}
       REDIS_URL: redis://redis:6379/0
       STORAGE_ROOT: /var/lib/taskforge
+    group_add:
+      - "0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
     volumes:
@@ -66,6 +70,10 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-taskforge}:${POSTGRES_PASSWORD:-taskforge}@postgres:5432/${POSTGRES_DB:-taskforge}
       REDIS_URL: redis://redis:6379/0
       STORAGE_ROOT: /var/lib/taskforge
+    group_add:
+      - "0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - taskforge_storage:/var/lib/taskforge
       - /var/run/docker.sock:/var/run/docker.sock
@@ -81,6 +89,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: taskforge-frontend
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
     ports:
       - "5173:5173"
     depends_on:

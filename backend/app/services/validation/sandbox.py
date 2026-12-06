@@ -5,6 +5,7 @@ import shlex
 import shutil
 import subprocess
 import time
+import uuid
 from typing import Protocol
 
 from app.core.config import Settings, get_settings
@@ -161,6 +162,8 @@ class DockerSandboxRunner:
             "HOME=/tmp",
             "-e",
             "PYTHONDONTWRITEBYTECODE=1",
+            "-e",
+            "PYTHONPATH=/workspace/src:/workspace",
             "-v",
             f"{workspace_path.resolve()}:/workspace:rw",
             "-w",
@@ -193,6 +196,8 @@ class DockerSandboxRunner:
         timeout = timeout_seconds or self._settings.sandbox_timeout_seconds
         docker_cmd = self.build_docker_command(workspace_path, command, image)
         start = time.perf_counter()
+        if Path("/.dockerenv").exists():
+            return self._run_via_docker_cp(workspace_path, command, image, timeout, docker_cmd, start)
         try:
             proc = subprocess.run(
                 docker_cmd,
@@ -224,3 +229,82 @@ class DockerSandboxRunner:
                 timed_out=True,
                 container_args=docker_cmd,
             )
+
+    def _run_via_docker_cp(
+        self,
+        workspace_path: Path,
+        command: list[str],
+        image: str,
+        timeout: int,
+        docker_cmd: list[str],
+        start: float,
+    ) -> SandboxExecutionResult:
+        """Execute sandboxed command via `docker create` + `docker cp` when orchestrator runs inside Docker."""
+        docker_bin = shutil.which("docker") or "docker"
+        cname = f"taskforge-sbx-{uuid.uuid4().hex[:10]}"
+        create_cmd = [
+            docker_bin,
+            "create",
+            "--name",
+            cname,
+            "--cpus",
+            str(self._settings.sandbox_cpu_limit),
+            "--memory",
+            self._settings.sandbox_memory_limit,
+            "--pids-limit",
+            "128",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges:true",
+            "-e",
+            "HOME=/tmp",
+            "-e",
+            "PYTHONDONTWRITEBYTECODE=1",
+            "-e",
+            "PYTHONPATH=/workspace/src:/workspace",
+            "-w",
+            "/workspace",
+        ]
+        if self._settings.sandbox_network_disabled:
+            create_cmd.extend(["--network", "none"])
+        create_cmd.append(image)
+        create_cmd.extend(["sh", "-lc", "exec \"$@\"", "--", *command])
+
+        try:
+            cr = subprocess.run(create_cmd, capture_output=True, text=True, timeout=30, check=False)
+            if cr.returncode != 0:
+                return SandboxExecutionResult(
+                    executed=False,
+                    blocked_reason=(cr.stderr or cr.stdout or "Failed to create sandbox container").strip(),
+                    exit_code=cr.returncode,
+                    duration_seconds=round(time.perf_counter() - start, 3),
+                    stdout=cr.stdout,
+                    stderr=cr.stderr,
+                    container_args=docker_cmd,
+                )
+            subprocess.run([docker_bin, "cp", f"{workspace_path.resolve()}/.", f"{cname}:/workspace"], check=True, capture_output=True, text=True, timeout=60)
+            proc = subprocess.run([docker_bin, "start", "-a", cname], capture_output=True, text=True, timeout=timeout, check=False)
+            return SandboxExecutionResult(
+                executed=True,
+                blocked_reason=None,
+                exit_code=proc.returncode,
+                duration_seconds=round(time.perf_counter() - start, 3),
+                stdout=proc.stdout[-20000:],
+                stderr=proc.stderr[-20000:],
+                timed_out=False,
+                container_args=docker_cmd,
+            )
+        except subprocess.TimeoutExpired:
+            return SandboxExecutionResult(
+                executed=True,
+                blocked_reason=None,
+                exit_code=124,
+                duration_seconds=round(time.perf_counter() - start, 3),
+                stdout="",
+                stderr=f"Sandbox execution timed out after {timeout}s",
+                timed_out=True,
+                container_args=docker_cmd,
+            )
+        finally:
+            subprocess.run([docker_bin, "rm", "-f", cname], capture_output=True, text=True, check=False)

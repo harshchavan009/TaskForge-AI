@@ -1,3 +1,4 @@
+import json
 from typing import Any, Protocol
 
 import httpx
@@ -28,34 +29,56 @@ def _is_retryable_status(status_code: int) -> bool:
 class OpenAITransport:
     def __init__(self, settings: Settings, client: httpx.Client | None = None) -> None:
         self._api_key = settings.openai_api_key
-        self._base_url = settings.openai_base_url.rstrip("/")
+        self._base_url = getattr(settings, "effective_openai_base_url", settings.openai_base_url.rstrip("/"))
         self._client = client
 
     def send(self, request: LLMRequest, model: str, timeout: float) -> tuple[str, TokenUsage]:
         if not self._api_key:
             raise ProviderTransportError("OPENAI_API_KEY is not configured", retryable=False, code="missing_api_key")
 
+        messages_payload = [{"role": m.role, "content": m.content} for m in request.messages]
         payload: dict[str, Any] = {
             "model": model,
-            "messages": [{"role": m.role, "content": m.content} for m in request.messages],
+            "messages": messages_payload,
             "temperature": request.temperature,
             "max_tokens": request.max_tokens,
         }
         if request.json_schema is not None:
-            payload["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "structured_output",
-                    "strict": True,
-                    "schema": request.json_schema,
-                },
-            }
+            is_local_compat = ":11434" in self._base_url or self._api_key.startswith("ollama")
+            if is_local_compat:
+                payload["response_format"] = {"type": "json_object"}
+                schema_hint = (
+                    "Return ONLY a valid JSON object strictly matching this JSON Schema (no markdown fences):\n"
+                    + json.dumps(request.json_schema)
+                )
+                if messages_payload and messages_payload[0]["role"] == "system":
+                    messages_payload[0]["content"] = f"{messages_payload[0]['content']}\n\n{schema_hint}"
+                else:
+                    messages_payload.insert(0, {"role": "system", "content": schema_hint})
+            else:
+                payload["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "structured_output",
+                        "strict": True,
+                        "schema": request.json_schema,
+                    },
+                }
 
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
         }
-        data = _post_json(f"{self._base_url}/chat/completions", headers, payload, timeout, self._client)
+        try:
+            data = _post_json(f"{self._base_url}/chat/completions", headers, payload, timeout, self._client)
+        except ProviderTransportError as exc:
+            if exc.code == "http_500" and "response_format" in payload and (
+                ":11434" in self._base_url or self._api_key.startswith("ollama")
+            ):
+                fallback_payload = {k: v for k, v in payload.items() if k != "response_format"}
+                data = _post_json(f"{self._base_url}/chat/completions", headers, fallback_payload, timeout, self._client)
+            else:
+                raise
         try:
             content = data["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as exc:

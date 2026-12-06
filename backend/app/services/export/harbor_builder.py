@@ -180,11 +180,7 @@ def render_test_sh(spec: StarterRepoSpec, feature_test_files: list[str], regress
             "fi\n"
             "OUT=$(pytest -q $FEATURE_TARGETS 2>&1) ; FEXIT=$?\n"
             "echo \"$OUT\"\n"
-            "PASSED=$(echo \"$OUT\" | sed -n 's/.*\\([0-9][0-9]*\\) passed.*/\\1/p' | head -n1)\n"
-            "FAILED=$(echo \"$OUT\" | sed -n 's/.*\\([0-9][0-9]*\\) failed.*/\\1/p' | head -n1)\n"
-            "PASSED=${PASSED:-0}\n"
-            "FAILED=${FAILED:-0}\n"
-            "REWARD=$(python3 -c \"p=$PASSED; f=$FAILED; tot=p+f; print(1.0 if ($FEXIT==0 and p>0 and f==0) else (round(p/tot, 4) if tot>0 else 0.0))\")\n"
+            "REWARD=$(python3 -c \"import re; s='''$OUT'''; pm=re.search(r'(\\d+)\\s+passed', s); fm=re.search(r'(\\d+)\\s+(?:failed|error)', s); p=int(pm.group(1)) if pm else 0; f=int(fm.group(1)) if fm else 0; tot=p+f; print(1.0 if ($FEXIT==0 and p>0 and f==0) else (round(p/tot, 4) if tot>0 else 0.0))\")\n"
             "echo \"$REWARD\" > /logs/verifier/reward.txt\n"
             "echo \"{\\\"reward\\\": $REWARD}\" > /logs/verifier/reward.json\n"
             "[ \"$FEXIT\" -eq 0 ]\n"
@@ -337,6 +333,19 @@ def derive_real_test_lists(
     )
 
 
+def _is_runnable_regression_test(spec: StarterRepoSpec, path: str) -> bool:
+    """Exclude type-check fixtures or non-test helpers that the native test runner skips by default."""
+    norm = path.replace("\\", "/").strip()
+    if not norm:
+        return False
+    fname = Path(norm).name
+    if spec.test_runner == "pytest":
+        if "/typing/" in f"/{norm}" or norm.startswith("tests/typing/"):
+            return False
+        return fname.startswith("test_") or fname.endswith("_test.py")
+    return True
+
+
 class HarborPackageBuilder:
     """Builds Harbor 0.25.x compliant task packages from verified starter repo artifacts."""
 
@@ -424,8 +433,12 @@ class HarborPackageBuilder:
         # Verify round-trip parse cleanly via Harbor 0.25.0 TaskConfig
         TaskConfig.model_validate_toml(task_toml)
 
-        regression_inventory = _extract_test_paths(analysis.test_inventory if analysis else [])
+        raw_regression = _extract_test_paths(analysis.test_inventory if analysis else [])
         feature_test_files = _extract_test_paths(implementation.test_files if implementation else [])
+        feature_set = set(feature_test_files)
+        regression_inventory = [
+            p for p in raw_regression if p not in feature_set and _is_runnable_regression_test(spec, p)
+        ]
         f2p, p2p = derive_real_test_lists(validation_run, feature_test_files, regression_inventory)
 
         patch_diff = (implementation.patch_diff if implementation else "") or ""

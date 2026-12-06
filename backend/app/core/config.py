@@ -106,6 +106,13 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
+    def effective_openai_base_url(self) -> str:
+        url = self.openai_base_url.rstrip("/")
+        if Path("/.dockerenv").exists():
+            url = url.replace("://127.0.0.1:", "://host.docker.internal:").replace("://localhost:", "://host.docker.internal:")
+        return url
+
+    @property
     def resolved_storage_root(self) -> Path:
         return self.storage_root.resolve()
 

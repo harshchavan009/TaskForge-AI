@@ -26,6 +26,9 @@ def temp_env(monkeypatch: pytest.MonkeyPatch) -> Generator[Path, None, None]:
         monkeypatch.setenv("STORAGE_ROOT", str(storage_path))
         monkeypatch.setenv("USE_INLINE_QUEUE", "true")
         monkeypatch.setenv("SECRET_KEY", "test-secret-key-at-least-32-characters-long-1234")
+        monkeypatch.setenv("OPENAI_API_KEY", "")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+        monkeypatch.setenv("GEMINI_API_KEY", "")
         get_settings.cache_clear()
         yield tmp_path
         get_settings.cache_clear()

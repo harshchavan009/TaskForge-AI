@@ -26,6 +26,7 @@ from app.db.models.task import (
 )
 from app.services.export.harbor_builder import HarborPackageBuilder
 from app.services.repo_service import safe_resolve_under
+from app.services.starter_repos import get_starter_spec_by_owner_repo
 from app.services.validation.sandbox import DockerSandboxRunner
 
 logger = get_logger("taskforge.harbor_validation")
@@ -170,7 +171,17 @@ def parse_harbor_job_output(out_dir: Path, agent: str, command: list[str], cmd_o
                         pass
 
     crash = reward is None
-    excerpt = (cmd_out.stdout + "\n" + cmd_out.stderr).strip()[-4000:]
+    verifier_tail = ""
+    for vfile_name in ("test-stdout.txt", "test-stderr.txt", "oracle.txt"):
+        matches = sorted(out_dir.rglob(vfile_name))
+        if matches:
+            try:
+                content = matches[0].read_text(encoding="utf-8", errors="replace").strip()
+                if content:
+                    verifier_tail += f"\n--- {vfile_name} ---\n{content[-2500:]}"
+            except OSError:
+                pass
+    excerpt = ((cmd_out.stdout + "\n" + cmd_out.stderr).strip()[-2500:] + verifier_tail).strip()[-4500:]
     return HarborTrialOutcome(
         agent=agent,
         command=command,
@@ -293,6 +304,9 @@ class HarborValidationRunner:
         transcript: list[str] = [f"Harbor task dir: {task_dir}", f"Jobs dir: {jobs_dir}"]
         total_duration = 0.0
 
+        starter_spec = get_starter_spec_by_owner_repo(repository.owner_name, repository.repo_name)
+        test_command = starter_spec.test_command if starter_spec else "pytest"
+
         # 1. Baseline nop run (repo untouched -> expected reward 0.0)
         nop_dir = jobs_dir / "nop"
         nop_dir.mkdir(parents=True, exist_ok=True)
@@ -304,6 +318,8 @@ class HarborValidationRunner:
         run_record.nop_job_result = nop_outcome.to_dict()
         run_record.baseline_results = {
             "agent": "nop",
+            "executed": not nop_outcome.environment_crash,
+            "exit_code": 0 if (not nop_outcome.environment_crash and nop_outcome.reward == 0.0) else 1,
             "reward": nop_outcome.reward,
             "environment_crash": nop_outcome.environment_crash,
             "status": "CRASH" if nop_outcome.environment_crash else ("PASSED" if nop_outcome.reward == 0.0 else "FAILED"),
@@ -346,12 +362,26 @@ class HarborValidationRunner:
         run_record.environment_crash = crashed
 
         run_record.feature_results = {
+            "command": test_command,
+            "executed": not (nop_outcome.environment_crash or o1_outcome.environment_crash),
+            "exit_code": 0 if o1_outcome.reward == 1.0 and not o1_outcome.environment_crash else 1,
             "nop_reward": nop_outcome.reward,
             "oracle_reward_1": o1_outcome.reward,
             "oracle_reward_2": o2_outcome.reward,
             "is_flaky": is_flaky,
+            "pre_implementation": {
+                "executed": not nop_outcome.environment_crash,
+                "exit_code": 1 if (not nop_outcome.environment_crash and nop_outcome.reward == 0.0) else 0,
+            },
+            "post_implementation": {
+                "executed": not o1_outcome.environment_crash,
+                "exit_code": 0 if (not o1_outcome.environment_crash and o1_outcome.reward == 1.0) else 1,
+                "observed_test_ids": list(implementation.test_files or []),
+            },
         }
         run_record.regression_results = {
+            "executed": not o1_outcome.environment_crash,
+            "exit_code": 0 if (not o1_outcome.environment_crash and o1_outcome.reward == 1.0) else 1,
             "nop_reward": nop_outcome.reward,
             "oracle_reward": o1_outcome.reward,
         }

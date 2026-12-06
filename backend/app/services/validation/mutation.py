@@ -1,6 +1,11 @@
 import ast
 from dataclasses import dataclass
 
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -8,6 +13,7 @@ from app.core.exceptions import TaskForgeError
 from app.db.models.repository import Repository
 from app.db.models.task import ReferenceImplementation, ValidationRun, ValidationState
 from app.services.repo_service import RepoIngestionService
+from app.services.starter_repos import StarterRepoSpec, get_starter_spec_by_owner_repo, render_starter_dockerfile
 from app.services.validation.engine import _apply_unified_diff_to_workspace, _build_targeted_feature_command
 from app.services.validation.sandbox import (
     DockerSandboxRunner,
@@ -68,7 +74,14 @@ def generate_python_mutants(file_path: str, source_text: str, max_mutants: int =
                                 )
                             )
         elif isinstance(node, ast.Compare) and len(node.ops) == 1:
-            swap = op_swaps.get(type(node.ops[0]))
+            op = node.ops[0]
+            cmp_swaps = {
+                ast.In: (" in ", " not in "),
+                ast.NotIn: (" not in ", " in "),
+                ast.Is: (" is ", " is not "),
+                ast.IsNot: (" is not ", " is "),
+            }
+            swap = op_swaps.get(type(op)) or cmp_swaps.get(type(op))
             if swap and hasattr(node, "lineno"):
                 idx = node.lineno - 1
                 if 0 <= idx < len(lines) and swap[0] in lines[idx]:
@@ -82,10 +95,30 @@ def generate_python_mutants(file_path: str, source_text: str, max_mutants: int =
                                 MutantCandidate(
                                     file_path=file_path,
                                     line=node.lineno,
-                                    description=f"Compare '{swap[0]}' -> '{swap[1]}'",
+                                    description=f"Compare '{swap[0].strip()}' -> '{swap[1].strip()}'",
                                     mutated_source=candidate_src,
                                 )
                             )
+        elif isinstance(node, ast.If) and hasattr(node, "lineno"):
+            idx = node.lineno - 1
+            if 0 <= idx < len(lines):
+                stripped = lines[idx].lstrip()
+                indent = lines[idx][: len(lines[idx]) - len(stripped)]
+                if stripped.startswith("if ") and stripped.rstrip().endswith(":"):
+                    cond = stripped[3:].rstrip()[:-1].strip()
+                    mutated_line = f"{indent}if not ({cond}):\n"
+                    new_lines = list(lines)
+                    new_lines[idx] = mutated_line
+                    candidate_src = "".join(new_lines)
+                    if _is_valid_python(candidate_src):
+                        mutants.append(
+                            MutantCandidate(
+                                file_path=file_path,
+                                line=node.lineno,
+                                description="Negate 'if' branch condition",
+                                mutated_source=candidate_src,
+                            )
+                        )
         elif isinstance(node, ast.Constant) and isinstance(node.value, bool) and hasattr(node, "lineno"):
             idx = node.lineno - 1
             old_lit = "True" if node.value else "False"
@@ -151,6 +184,32 @@ def generate_line_mutants(file_path: str, source_text: str, max_mutants: int = 8
     return mutants
 
 
+def _extract_changed_lines_by_file(patch_diff: str) -> dict[str, set[int]]:
+    """Parse added/modified new-file line numbers per file from a unified diff."""
+    changed: dict[str, set[int]] = {}
+    current_file: str | None = None
+    new_line = 0
+    for line in (patch_diff or "").splitlines():
+        if line.startswith("+++ b/"):
+            current_file = line[6:].strip()
+            changed.setdefault(current_file, set())
+        elif line.startswith("@@ ") and current_file:
+            # @@ -old_start,old_len +new_start,new_len @@
+            plus_part = [p for p in line.split(" ") if p.startswith("+")]
+            if plus_part:
+                start_str = plus_part[0][1:].split(",")[0]
+                try:
+                    new_line = int(start_str)
+                except ValueError:
+                    new_line = 1
+        elif current_file and line.startswith("+") and not line.startswith("+++"):
+            changed[current_file].add(new_line)
+            new_line += 1
+        elif current_file and not line.startswith("-") and not line.startswith("\\") and not line.startswith("diff ") and not line.startswith("index ") and not line.startswith("---"):
+            new_line += 1
+    return changed
+
+
 class MutationTestingService:
     """Executes real AST-based mutation testing inside an isolated sandbox."""
 
@@ -179,27 +238,44 @@ class MutationTestingService:
                 code="validation_not_passed",
             )
 
-        base_cmd_str = (validation_run.feature_results or {}).get("command") or "pytest"
+        spec = get_starter_spec_by_owner_repo(repository.owner_name, repository.repo_name)
+        base_cmd_str = (validation_run.feature_results or {}).get("command") or (
+            spec.test_command if spec else "pytest"
+        )
         command = validate_sandbox_command(base_cmd_str)
-        image = select_sandbox_image(command)
+        image = self._resolve_mutation_image(repository, spec, command)
         feature_cmd = _build_targeted_feature_command(command, implementation.test_files or [])
 
         # Prepare a temporary workspace with the validated patches applied to extract mutants
+        changed_lines_map = _extract_changed_lines_by_file(implementation.patch_diff)
+        prioritized_files = sorted(
+            list(implementation.changed_files or []),
+            key=lambda p: (1 if p.endswith("__init__.py") else 0, p),
+        )
         prep_ws = self._repo_service.create_working_copy(repository)
         candidates: list[MutantCandidate] = []
+        fallback_candidates: list[MutantCandidate] = []
         try:
             ok_i, _ = _apply_unified_diff_to_workspace(prep_ws, implementation.patch_diff)
             ok_t, _ = _apply_unified_diff_to_workspace(prep_ws, implementation.test_patch_diff)
             if not (ok_i and ok_t):
                 raise TaskForgeError("Failed to apply patches for mutation generation", status_code=409)
 
-            for rel in implementation.changed_files or []:
+            for rel in prioritized_files:
                 target = (prep_ws / rel).resolve()
                 if target.is_file():
                     src = target.read_text(encoding="utf-8", errors="replace")
-                    candidates.extend(generate_line_mutants(rel, src, max_mutants=max_mutants - len(candidates)))
+                    all_in_file = generate_line_mutants(rel, src, max_mutants=max_mutants * 3)
+                    added_lines = changed_lines_map.get(rel) or set()
+                    in_diff = [m for m in all_in_file if m.line in added_lines]
+                    outside_diff = [m for m in all_in_file if m.line not in added_lines]
+                    candidates.extend(in_diff[: max_mutants - len(candidates)])
+                    if not rel.endswith("__init__.py"):
+                        fallback_candidates.extend(outside_diff)
                 if len(candidates) >= max_mutants:
                     break
+            if not candidates and fallback_candidates:
+                candidates = fallback_candidates[:max_mutants]
         finally:
             self._repo_service.cleanup_working_copy(prep_ws)
 
@@ -274,3 +350,45 @@ class MutationTestingService:
         db.commit()
         db.refresh(validation_run)
         return validation_run
+
+    def _resolve_mutation_image(
+        self,
+        repository: Repository,
+        spec: StarterRepoSpec | None,
+        command: list[str],
+    ) -> str:
+        fallback = select_sandbox_image(command)
+        target_sha = repository.baseline_commit_sha or repository.resolved_commit_sha
+        if (
+            spec is None
+            or not target_sha
+            or not isinstance(self._sandbox, DockerSandboxRunner)
+            or not self._sandbox.is_docker_available()[0]
+        ):
+            return fallback
+
+        docker_bin = shutil.which("docker") or "docker"
+        image_tag = f"taskforge-mut-{spec.key}-{target_sha[:12]}"
+        inspect_proc = subprocess.run(
+            [docker_bin, "image", "inspect", image_tag],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if inspect_proc.returncode == 0:
+            return image_tag
+
+        dockerfile_text = render_starter_dockerfile(spec, target_sha, trailing_newline=True)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ctx = Path(tmpdir)
+            (ctx / "Dockerfile").write_text(dockerfile_text, encoding="utf-8")
+            build_proc = subprocess.run(
+                [docker_bin, "build", "-t", image_tag, str(ctx)],
+                capture_output=True,
+                text=True,
+                timeout=300,
+                check=False,
+            )
+            if build_proc.returncode == 0:
+                return image_tag
+        return fallback

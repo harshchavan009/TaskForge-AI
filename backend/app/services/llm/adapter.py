@@ -39,6 +39,9 @@ class ProviderIndependentLLMAdapter:
         request: LLMRequest,
         db: Session | None = None,
         workflow_run_id: uuid.UUID | None = None,
+        task_set_id: uuid.UUID | None = None,
+        task_id: uuid.UUID | None = None,
+        stage: str | None = None,
     ) -> LLMResponse:
         provider = request.provider or LLMProvider(self._settings.llm_default_provider)
         model = request.model or self._settings.llm_default_model
@@ -64,6 +67,9 @@ class ProviderIndependentLLMAdapter:
                 self._record_usage(
                     db=db,
                     workflow_run_id=workflow_run_id,
+                    task_set_id=task_set_id,
+                    task_id=task_id,
+                    stage=stage,
                     provider=provider.value,
                     model=model,
                     usage=usage,
@@ -103,6 +109,9 @@ class ProviderIndependentLLMAdapter:
         self._record_usage(
             db=db,
             workflow_run_id=workflow_run_id,
+            task_set_id=task_set_id,
+            task_id=task_id,
+            stage=stage,
             provider=provider.value,
             model=model,
             usage=TokenUsage(),
@@ -118,10 +127,20 @@ class ProviderIndependentLLMAdapter:
         output_model: type[SchemaT],
         db: Session | None = None,
         workflow_run_id: uuid.UUID | None = None,
+        task_set_id: uuid.UUID | None = None,
+        task_id: uuid.UUID | None = None,
+        stage: str | None = None,
     ) -> tuple[SchemaT, LLMResponse]:
         """Run completion enforcing a Pydantic output schema."""
         enriched = request.model_copy(update={"json_schema": output_model.model_json_schema()})
-        response = self.complete(enriched, db=db, workflow_run_id=workflow_run_id)
+        response = self.complete(
+            enriched,
+            db=db,
+            workflow_run_id=workflow_run_id,
+            task_set_id=task_set_id,
+            task_id=task_id,
+            stage=stage,
+        )
         if response.parsed_json is None:
             raise LLMProviderError("Model output did not contain valid JSON")
         try:
@@ -140,11 +159,17 @@ class ProviderIndependentLLMAdapter:
         latency_ms: float,
         success: bool,
         error_code: str | None,
+        task_set_id: uuid.UUID | None = None,
+        task_id: uuid.UUID | None = None,
+        stage: str | None = None,
     ) -> None:
         if db is None:
             return
         log_entry = LLMUsageLog(
             workflow_run_id=workflow_run_id,
+            task_set_id=task_set_id,
+            task_id=task_id,
+            stage=stage,
             provider=provider,
             model=model,
             prompt_tokens=usage.prompt_tokens,

@@ -142,16 +142,28 @@ class RepoIngestionService:
                 source_url,
                 str(temp_dir),
                 env=env,
-                no_single_branch=bool(payload.requested_ref),
+                no_single_branch=True,
             )
             try:
                 default_branch = cloned.active_branch.name if not cloned.head.is_detached else None
             except TypeError:
                 default_branch = None
 
-            if payload.requested_ref:
+            selected_ref = payload.requested_ref
+            if not selected_ref and cloned.tags:
+                stable_tags = [
+                    t
+                    for t in cloned.tags
+                    if not any(marker in t.name.lower() for marker in ("alpha", "beta", "rc", "dev", "pre"))
+                ]
+                pool = stable_tags or list(cloned.tags)
+                latest_tag = max(pool, key=lambda t: t.commit.committed_date)
+                selected_ref = latest_tag.name
+                repo_record.requested_ref = selected_ref
+
+            if selected_ref:
                 try:
-                    cloned.git.checkout(payload.requested_ref)
+                    cloned.git.checkout(selected_ref)
                 except GitCommandError as exc:
                     raise TaskForgeError(_sanitize_git_error(exc), status_code=422, code="invalid_git_ref") from exc
 

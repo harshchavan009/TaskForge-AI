@@ -17,6 +17,7 @@ class ImplementTaskRequest(BaseModel):
     manual_edits: list[FileEditSpec] | None = None
     manual_test_edits: list[FileEditSpec] | None = None
     manual_summary: str | None = Field(default=None, max_length=4000)
+    repair_feedback: str | None = Field(default=None, max_length=8000)
 
 
 class ReviewWarning(BaseModel):

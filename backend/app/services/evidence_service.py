@@ -95,13 +95,16 @@ def build_declarations_report(db: Session, task_set_id: uuid.UUID) -> dict:
     rate = compute_automation_rate(db, task_set_id)
 
     models_summary: dict[str, dict] = {}
+    calls_detail: list[dict] = []
     for row in usage_rows:
-        k = f"{row.provider}:{row.model}"
+        purpose = row.stage or "general"
+        k = f"{row.provider}:{row.model}:{purpose}"
         entry = models_summary.setdefault(
             k,
             {
                 "provider": row.provider,
                 "model": row.model,
+                "purpose": purpose,
                 "calls": 0,
                 "prompt_tokens": 0,
                 "completion_tokens": 0,
@@ -112,6 +115,22 @@ def build_declarations_report(db: Session, task_set_id: uuid.UUID) -> dict:
         entry["prompt_tokens"] += row.prompt_tokens
         entry["completion_tokens"] += row.completion_tokens
         entry["total_tokens"] += row.total_tokens
+        calls_detail.append(
+            {
+                "id": str(row.id),
+                "task_id": str(row.task_id) if row.task_id else None,
+                "provider": row.provider,
+                "model": row.model,
+                "purpose": purpose,
+                "prompt_tokens": row.prompt_tokens,
+                "completion_tokens": row.completion_tokens,
+                "total_tokens": row.total_tokens,
+                "latency_ms": row.latency_ms,
+                "success": row.success,
+                "error_code": row.error_code,
+                "created_at": row.created_at.isoformat(),
+            }
+        )
 
     return {
         "task_set_id": str(ts.id),
@@ -120,6 +139,7 @@ def build_declarations_report(db: Session, task_set_id: uuid.UUID) -> dict:
         "task_count": len(tasks),
         "manual_fix_count": len(fixes),
         "model_usage": list(models_summary.values()),
+        "model_usage_calls": calls_detail,
         "manual_fixes": [
             {
                 "id": str(f.id),
@@ -219,6 +239,36 @@ def export_task_set_evidence_bundle(
                     "is_flaky": val_run.is_flaky if val_run else None,
                     "environment_crash": val_run.environment_crash if val_run else False,
                     "error_summary": val_run.error_summary if val_run else None,
+                    "nop_job_result": val_run.nop_job_result if val_run else None,
+                    "oracle_job_result": val_run.oracle_job_result if val_run else None,
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        if val_run and val_run.nop_job_result:
+            (ev_dir / "harbor_nop.log").write_text(
+                str(val_run.nop_job_result.get("log_excerpt") or ""), encoding="utf-8"
+            )
+        if val_run and val_run.oracle_job_result:
+            o1 = val_run.oracle_job_result.get("attempt_1") or {}
+            o2 = val_run.oracle_job_result.get("attempt_2") or {}
+            (ev_dir / "harbor_oracle.log").write_text(
+                "=== ORACLE ATTEMPT 1 ===\n"
+                + str(o1.get("log_excerpt") or "")
+                + "\n\n=== ORACLE ATTEMPT 2 ===\n"
+                + str(o2.get("log_excerpt") or ""),
+                encoding="utf-8",
+            )
+        (ev_dir / "upstream_check.json").write_text(
+            json.dumps(
+                {
+                    "task_set_summary": ts.upstream_check_summary,
+                    "task_matrix_entry": next(
+                        (m for m in (ts.variation_matrix or []) if m.get("task_id") == str(task.id)),
+                        None,
+                    ),
                 },
                 indent=2,
             )
