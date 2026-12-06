@@ -99,35 +99,70 @@ export function LoginPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [backendWaking, setBackendWaking] = useState(false);
+  const [wakeAttempt, setWakeAttempt] = useState(0);
+  const [wakeTimedOut, setWakeTimedOut] = useState(false);
+  const [wakeRetrySeed, setWakeRetrySeed] = useState(0);
   const fullNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
-    const controller = new AbortController();
+    const controllers = new Set<AbortController>();
     const wakeTimer = window.setTimeout(() => {
       if (active) setBackendWaking(true);
-    }, 1500);
+    }, 1200);
 
-    fetch("/api/v1/health", { signal: controller.signal, credentials: "same-origin" })
-      .then(() => {
-        if (active) setBackendWaking(false);
-      })
-      .catch(() => {
-        // Keep wake indicator unobtrusive; actual auth request will retry cleanly
-      })
-      .finally(() => {
-        window.clearTimeout(wakeTimer);
-        if (active) setBackendWaking(false);
-      });
+    const maxWakeAttempts = 16;
+    const wakeUp = async () => {
+      setWakeTimedOut(false);
+      for (let attempt = 1; attempt <= maxWakeAttempts; attempt += 1) {
+        if (!active) return;
+        setWakeAttempt(attempt);
+        const controller = new AbortController();
+        controllers.add(controller);
+        const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+        try {
+          const res = await fetch("/api/v1/health", {
+            signal: controller.signal,
+            credentials: "same-origin",
+            cache: "no-store",
+          });
+          if (res.ok) {
+            window.clearTimeout(wakeTimer);
+            if (active) {
+              setBackendWaking(false);
+              setWakeTimedOut(false);
+            }
+            return;
+          }
+        } catch {
+          // Render instance may still be waking or Vercel proxy timed out; keep polling
+        } finally {
+          window.clearTimeout(timeoutId);
+          controllers.delete(controller);
+        }
+        if (attempt < maxWakeAttempts && active) {
+          setBackendWaking(true);
+          await new Promise((resolve) => window.setTimeout(resolve, 2500));
+        }
+      }
+      if (active) {
+        setBackendWaking(false);
+        setWakeTimedOut(true);
+      }
+    };
+
+    void wakeUp();
 
     return () => {
       active = false;
       window.clearTimeout(wakeTimer);
-      controller.abort();
+      for (const c of controllers) {
+        c.abort();
+      }
     };
-  }, []);
+  }, [wakeRetrySeed]);
 
   const redirectTo = useMemo(
     () => sanitizeRedirectPath(searchParams.get("redirect")),
@@ -172,7 +207,7 @@ export function LoginPage() {
     clearSessionNotice();
     setSubmitting(true);
 
-    const maxAttempts = 3;
+    const maxAttempts = 8;
     try {
       for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         try {
@@ -181,13 +216,15 @@ export function LoginPage() {
           } else {
             await register(rawEmail, rawFullName, rawPassword);
           }
+          setBackendWaking(false);
+          setWakeTimedOut(false);
           return;
         } catch (err) {
           if (isTransientNetworkError(err) && attempt < maxAttempts) {
             setStatusMessage(
-              `Backend service is waking up. Retrying automatically (${attempt}/${maxAttempts - 1})...`,
+              `Hosted backend service is waking up. Retrying sign-in automatically (${attempt}/${maxAttempts - 1})...`,
             );
-            await new Promise((resolve) => window.setTimeout(resolve, 2500));
+            await new Promise((resolve) => window.setTimeout(resolve, 4000));
             continue;
           }
           setCanOfferRegister(err instanceof ApiError && err.status === 401 && mode === "login");
@@ -243,6 +280,7 @@ export function LoginPage() {
                 onClick={() => {
                   setMode("login");
                   setError(null);
+                  setCanOfferRegister(false);
                 }}
                 className={`rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
                   mode === "login"
@@ -259,6 +297,7 @@ export function LoginPage() {
                 onClick={() => {
                   setMode("register");
                   setError(null);
+                  setCanOfferRegister(false);
                 }}
                 className={`rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
                   mode === "register"
@@ -280,16 +319,36 @@ export function LoginPage() {
               </div>
             ) : null}
 
-            {(statusMessage || backendWaking) && !error ? (
+            {(statusMessage || backendWaking || wakeTimedOut) && !error ? (
               <div
                 role="status"
-                className="mb-4 flex items-start gap-2.5 rounded-[8px] border border-border-strong bg-surface-2 p-3 text-[12.5px] text-ink-secondary"
+                className="mb-4 flex items-start justify-between gap-2.5 rounded-[8px] border border-border-strong bg-surface-2 p-3 text-[12.5px] text-ink-secondary"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-ember-text" strokeWidth={1.5} />
-                <span>
-                  {statusMessage ||
-                    "Connecting to the hosted backend service (free Render instances take 30 to 50 seconds to wake after idle)..."}
-                </span>
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-ember-text" strokeWidth={1.5} />
+                  <span>
+                    {statusMessage
+                      ? statusMessage
+                      : wakeTimedOut
+                        ? "Hosted backend took longer than expected to respond. You can still submit or retry connection."
+                        : wakeAttempt > 1
+                          ? `Waking hosted backend (attempt ${wakeAttempt}/16 — free Render instances take 30 to 50s after idle)...`
+                          : "Connecting to the hosted backend service (free Render instances take 30 to 50 seconds to wake after idle)..."}
+                  </span>
+                </div>
+                {wakeTimedOut && !submitting ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setBackendWaking(true);
+                      setWakeRetrySeed((s) => s + 1);
+                    }}
+                  >
+                    Retry
+                  </Button>
+                ) : null}
               </div>
             ) : null}
 
