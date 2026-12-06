@@ -49,7 +49,7 @@ def get_repositories(
     repos = list_repositories(db, owner_id=owner_filter)
     if not repos and get_settings().auto_hydrate_verified_evidence:
         try:
-            load_verified_evidence_for_user(db, owner_id=current_user.id)
+            load_verified_evidence_for_user(db, owner_id=current_user.id, allow_network_clone=False)
             repos = list_repositories(db, owner_id=owner_filter)
         except Exception:
             pass

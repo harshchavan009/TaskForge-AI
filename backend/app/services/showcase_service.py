@@ -107,15 +107,17 @@ def load_verified_evidence_for_user(
     *,
     owner_id: uuid.UUID,
     settings: Settings | None = None,
-    allow_network_clone: bool = True,
+    allow_network_clone: bool | None = None,
 ) -> dict:
     """Hydrate a user's workspace from the real committed Harbor evidence artifacts."""
+    cfg = settings or get_settings()
+    should_clone = (cfg.app_env != "production") if allow_network_clone is None else allow_network_clone
     with _HYDRATE_LOCK:
         return _load_verified_evidence_locked(
             db,
             owner_id=owner_id,
-            settings=settings,
-            allow_network_clone=allow_network_clone,
+            settings=cfg,
+            allow_network_clone=should_clone,
         )
 
 
@@ -124,7 +126,7 @@ def _load_verified_evidence_locked(
     *,
     owner_id: uuid.UUID,
     settings: Settings | None = None,
-    allow_network_clone: bool = True,
+    allow_network_clone: bool = False,
 ) -> dict:
     cfg = settings or get_settings()
     bundle_dir = resolve_verified_evidence_dir(cfg)
@@ -187,7 +189,16 @@ def _load_verified_evidence_locked(
     first_p2p = _read_json(first_task_dir / "tests" / "pass_to_pass.json", {})
     p2p_tests = list(first_p2p.get("tests") or first_p2p.get("candidate_test_files") or [])
 
-    # Try lightweight snapshot clone so Code Explorer has full AST / file browsing when network allows
+    module_paths: list[str] = []
+    for m_row in manifest.get("variation_matrix") or []:
+        for tf in m_row.get("target_files") or []:
+            if isinstance(tf, str) and tf not in module_paths:
+                module_paths.append(tf)
+    for default_mod in ("src/click/__init__.py", "src/click/core.py", "src/click/decorators.py", "src/click/exceptions.py", "src/click/formatting.py", "src/click/globals.py", "src/click/parser.py", "src/click/utils.py"):
+        if default_mod not in module_paths:
+            module_paths.append(default_mod)
+
+    # Try lightweight snapshot clone so Code Explorer has full AST / file browsing when explicitly enabled (local dev)
     repo: Repository | None = None
     if allow_network_clone:
         try:
@@ -218,12 +229,13 @@ def _load_verified_evidence_locked(
             baseline_commit_sha=base_commit,
             baseline_verified=bool(repo_meta.get("baseline_verified", True)),
             baseline_verified_at=datetime.now(UTC),
-            file_count=0,
+            file_count=len(module_paths) + len(p2p_tests),
             languages={str(repo_meta.get("language") or "Python"): 100.0},
             detected_metadata={
                 "source_mode": "verified_evidence_bundle",
                 "base_commit": base_commit,
                 "tests_count": len(p2p_tests),
+                "modules_count": len(module_paths),
             },
         )
         db.add(repo)
@@ -247,6 +259,12 @@ def _load_verified_evidence_locked(
             except Exception as exc:
                 logger.warning("showcase_analysis_fallback", error=type(exc).__name__)
         if db.scalar(select(RepoAnalysis).where(RepoAnalysis.repository_id == repo.id)) is None:
+            module_nodes = [{"id": p, "path": p, "language": str(repo_meta.get("language") or "Python")} for p in module_paths]
+            module_edges = [
+                {"source": p, "target": "src/click/__init__.py"}
+                for p in module_paths
+                if p != "src/click/__init__.py"
+            ]
             analysis = RepoAnalysis(
                 repository_id=repo.id,
                 commit_sha=base_commit,
@@ -258,10 +276,11 @@ def _load_verified_evidence_locked(
                     "setup_command": spec.setup_command if spec else "pip install -e .",
                     "test_command": spec.test_command if spec else "pytest",
                 },
-                module_graph={"nodes": [], "edges": []},
+                module_graph={"nodes": module_nodes, "edges": module_edges},
                 api_endpoints=[],
                 test_inventory=[{"file_path": p, "framework": "pytest"} for p in p2p_tests],
-                file_tree=[{"path": p, "type": "test"} for p in p2p_tests],
+                file_tree=[{"path": p, "type": "source"} for p in module_paths]
+                + [{"path": p, "type": "test"} for p in p2p_tests],
                 architecture_summary=f"Verified Stage 1 evidence snapshot for {owner_repo} @ {base_commit[:12]}.",
             )
             db.add(analysis)

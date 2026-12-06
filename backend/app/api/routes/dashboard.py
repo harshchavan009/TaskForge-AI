@@ -29,7 +29,7 @@ def get_dashboard_summary(
     connected_repositories = db.scalar(select(func.count()).select_from(Repository).where(*repo_filter)) or 0
     if connected_repositories == 0 and get_settings().auto_hydrate_verified_evidence:
         try:
-            load_verified_evidence_for_user(db, owner_id=current_user.id)
+            load_verified_evidence_for_user(db, owner_id=current_user.id, allow_network_clone=False)
             connected_repositories = db.scalar(select(func.count()).select_from(Repository).where(*repo_filter)) or 0
         except Exception:
             pass
