@@ -7,6 +7,7 @@
     "dev": "vite --host 0.0.0.0 --port 5173",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
+    "test": "node --test tests/frontend_unit.test.mjs && node tests/run_e2e_ci.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 5173",
     "render:video": "node scripts/render-forge-loop.mjs",

@@ -424,6 +424,20 @@ def _load_verified_evidence_locked(
                 encoding="utf-8",
             )
 
+        nop_reward_val = (
+            hval.get("harbor_nop_reward") if hval.get("harbor_nop_reward") is not None else hval.get("nop_reward")
+        )
+        oracle_reward_val = (
+            hval.get("harbor_oracle_reward")
+            if hval.get("harbor_oracle_reward") is not None
+            else hval.get("oracle_reward")
+        )
+        oracle_retry_val = (
+            hval.get("harbor_oracle_retry_reward")
+            if hval.get("harbor_oracle_retry_reward") is not None
+            else hval.get("oracle_retry_reward")
+        )
+
         val_run = ValidationRun(
             id=val_id,
             task_id=task.id,
@@ -431,13 +445,13 @@ def _load_verified_evidence_locked(
             overall_state=vstate,
             baseline_results={
                 "agent": "nop",
-                "executed": hval.get("harbor_nop_reward") is not None,
-                "exit_code": 0 if hval.get("harbor_nop_reward") == 0.0 else 1,
-                "reward": hval.get("harbor_nop_reward"),
+                "executed": nop_reward_val is not None,
+                "exit_code": 0 if nop_reward_val == 0.0 else 1,
+                "reward": nop_reward_val,
             },
             feature_results={
                 "command": spec.test_command if spec else "pytest",
-                "executed": hval.get("harbor_oracle_reward") is not None,
+                "executed": oracle_reward_val is not None,
                 "exit_code": 0 if is_passed else 1,
                 "pre_implementation": {"executed": True, "exit_code": f2p.get("pre_solution_exit_code", 1)},
                 "post_implementation": {
@@ -456,17 +470,13 @@ def _load_verified_evidence_locked(
             exit_code=0 if is_passed else 1,
             raw_log_key=log_key if (nop_log or oracle_log) else None,
             error_summary=hval.get("error_summary"),
-            harbor_nop_reward=hval.get("harbor_nop_reward"),
-            harbor_oracle_reward=hval.get("harbor_oracle_reward"),
-            harbor_oracle_retry_reward=hval.get("harbor_oracle_retry_reward"),
+            harbor_nop_reward=nop_reward_val,
+            harbor_oracle_reward=oracle_reward_val,
+            harbor_oracle_retry_reward=oracle_retry_val,
             is_flaky=bool(hval.get("is_flaky", False)),
             environment_crash=bool(hval.get("environment_crash", False)),
-            nop_job_result={"reward": hval.get("harbor_nop_reward"), "log_excerpt": nop_log[-2000:]}
-            if nop_log
-            else None,
-            oracle_job_result={
-                "attempt_1": {"reward": hval.get("harbor_oracle_reward"), "log_excerpt": oracle_log[-2500:]}
-            }
+            nop_job_result={"reward": nop_reward_val, "log_excerpt": nop_log[-2000:]} if nop_log else None,
+            oracle_job_result={"attempt_1": {"reward": oracle_reward_val, "log_excerpt": oracle_log[-2500:]}}
             if oracle_log
             else None,
             upstream_check=upstream.get("task_matrix_entry") or upstream or None,
@@ -502,6 +512,16 @@ def _load_verified_evidence_locked(
                 checksum_sha256=digest,
             )
             db.add(exp)
+
+    # Remap variation_matrix entries onto the newly hydrated Task IDs so frontend TaskSet lookups match 1:1
+    remapped_matrix = []
+    for row in manifest.get("variation_matrix") or []:
+        updated_row = dict(row)
+        orig_tid = str(updated_row.get("task_id") or "")
+        if orig_tid in task_id_map:
+            updated_row["task_id"] = str(task_id_map[orig_tid])
+        remapped_matrix.append(updated_row)
+    task_set.variation_matrix = remapped_matrix
 
     # Hydrate LLM usage declarations
     for entry in decl.get("model_usage_calls") or []:

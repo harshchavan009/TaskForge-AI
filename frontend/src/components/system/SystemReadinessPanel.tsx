@@ -163,7 +163,9 @@ export function SystemReadinessPanel({
     },
   ];
 
-  const attentionCount = checks.filter((c) => c.statusLabel !== "Ready").length;
+  const attentionCount = checks.filter(
+    (c) => c.statusLabel !== "Ready" && !(c.id === "llm" && !hasMissingLlmEvidence),
+  ).length;
 
   return (
     <Card>
@@ -172,12 +174,12 @@ export function SystemReadinessPanel({
         description={
           attentionCount > 0
             ? `${attentionCount} precondition${attentionCount === 1 ? "" : "s"} require setup or remain unverified (${apiOk ? `API ${latencyMs ?? "--"} ms` : "API offline"})`
-            : "Harbor 0.25.x, Git, Docker, and repository toolchain are ready"
+            : `Harbor 0.25.x, Git, Docker${toolchainReady ? ", and repository toolchain" : ""} ready (${apiOk ? `API ${latencyMs ?? "--"} ms` : "API offline"})`
         }
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={allCoreHealthy ? "success" : "warning"}>
-              {allCoreHealthy ? "All Ready" : `${attentionCount} Attention`}
+            <Badge tone={allCoreHealthy && attentionCount === 0 ? "success" : "warning"}>
+              {allCoreHealthy && attentionCount === 0 ? "All Ready" : `${attentionCount} Attention`}
             </Badge>
             <Button type="button" variant="secondary" size="sm" onClick={() => refresh(true)}>
               <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
