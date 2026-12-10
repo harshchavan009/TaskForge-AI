@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.core.middleware import RateLimitMiddleware
+from app.core.security import reset_revoked_tokens
 from app.db.base import Base
 import app.db.models  # noqa: F401
 from app.db.session import get_db
@@ -25,12 +26,15 @@ def temp_env(monkeypatch: pytest.MonkeyPatch) -> Generator[Path, None, None]:
         monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
         monkeypatch.setenv("STORAGE_ROOT", str(storage_path))
         monkeypatch.setenv("USE_INLINE_QUEUE", "true")
+        monkeypatch.setenv("ALLOW_PUBLIC_SIGNUP", "true")
         monkeypatch.setenv("SECRET_KEY", "test-secret-key-at-least-32-characters-long-1234")
         monkeypatch.setenv("OPENAI_API_KEY", "")
         monkeypatch.setenv("ANTHROPIC_API_KEY", "")
         monkeypatch.setenv("GEMINI_API_KEY", "")
         get_settings.cache_clear()
+        reset_revoked_tokens()
         yield tmp_path
+        reset_revoked_tokens()
         get_settings.cache_clear()
 
 

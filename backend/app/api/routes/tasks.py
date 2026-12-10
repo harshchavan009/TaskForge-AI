@@ -16,6 +16,7 @@ from app.schemas.task import (
     TaskReviewRequest,
     TaskUpdateRequest,
 )
+from app.services.quota_service import enforce_user_quota
 from app.services.repo_service import get_repository_or_404
 from app.services.tasks.duplicate_detector import run_duplicate_and_variation_check
 from app.services.tasks.opportunity_service import discover_opportunities, list_opportunities
@@ -78,6 +79,7 @@ def create_generated_task(
 ) -> TaskResponse:
     repo = get_repository_or_404(db, payload.repository_id)
     _authorize_repo_access(repo, current_user)
+    enforce_user_quota(db, current_user)
     task = generate_task(db, repo, created_by_id=current_user.id, payload=payload)
     return TaskResponse.model_validate(task)
 

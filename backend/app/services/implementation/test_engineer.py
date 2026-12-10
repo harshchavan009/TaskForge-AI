@@ -11,6 +11,7 @@ from app.schemas.implementation import FileEditSpec
 from app.schemas.llm import LLMMessage, LLMProvider, LLMRequest
 from app.services.implementation.patch_utils import validate_working_file_path
 from app.services.llm.adapter import LLMProviderError, ProviderIndependentLLMAdapter
+from app.services.llm.prompt_guard import sanitize_untrusted_text
 
 
 class _LLMTestGenerationOutput(BaseModel):
@@ -51,7 +52,7 @@ class TestEngineerAgent:
                 try:
                     resolved = validate_working_file_path(working_root, tf)
                     if resolved.is_file():
-                        content = resolved.read_text(encoding="utf-8", errors="replace")[:3000]
+                        content = sanitize_untrusted_text(resolved.read_text(encoding="utf-8", errors="replace"), max_chars=3000)
                         existing_test_examples.append(f"--- {tf} ---\n{content}")
                 except TaskForgeError:
                     continue
@@ -70,7 +71,7 @@ class TestEngineerAgent:
             f"{feedback_block}"
             "Untrusted Implementation Unified Diff:\n"
             "<<<DIFF_START>>>\n"
-            f"{patch_diff[:12000]}\n"
+            f"{sanitize_untrusted_text(patch_diff, max_chars=12000)}\n"
             "<<<DIFF_END>>>\n\n"
             "Existing Test Style Reference (untrusted):\n"
             "<<<TESTS_START>>>\n"

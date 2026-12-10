@@ -29,6 +29,7 @@ from app.services.evidence_service import (
     get_task_set_or_404,
     record_manual_fix,
 )
+from app.services.quota_service import enforce_user_quota
 from app.services.showcase_service import load_verified_evidence_for_user, resolve_verified_evidence_dir
 from app.services.repo_service import get_repository_or_404, safe_resolve_under
 from app.services.starter_repos import get_starter_spec_by_owner_repo
@@ -48,6 +49,7 @@ def create_task_set(
 ) -> TaskSetWithTasksResponse:
     repo = get_repository_or_404(db, payload.repository_id)
     _authorize_repo_access(repo, current_user)
+    enforce_user_quota(db, current_user)
     task_set, tasks = VariationMatrixPlanner().generate_task_set(
         db,
         repository=repo,

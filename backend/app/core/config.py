@@ -34,6 +34,9 @@ class Settings(BaseSettings):
 
     bootstrap_admin_email: str = "admin@taskforge.local"
     bootstrap_admin_password: str = ""
+    allow_public_signup: bool = False
+    signup_invite_code: str = ""
+    signup_allowlist_emails: str = ""
 
     database_url: str = "postgresql+psycopg://taskforge:taskforge@localhost:5432/taskforge"
     redis_url: str = "redis://localhost:6379/0"
@@ -60,6 +63,9 @@ class Settings(BaseSettings):
 
     rate_limit_requests_per_minute: int = 600
     auth_rate_limit_per_minute: int = 60
+    expensive_rate_limit_per_minute: int = 20
+    daily_pipeline_run_quota: int = 50
+    daily_llm_token_quota: int = 500_000
 
     sandbox_cpu_limit: float = 1.0
     sandbox_memory_limit: str = "1g"
@@ -106,6 +112,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def signup_allowlist_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.signup_allowlist_emails.split(",") if e.strip()}
 
     @property
     def effective_openai_base_url(self) -> str:

@@ -21,6 +21,7 @@ from app.schemas.task import AcceptanceCriterionItem, RequirementItem
 from app.services.analysis.analyzer import get_latest_analysis
 from app.services.baseline_service import normalize_full_sha
 from app.services.llm.adapter import LLMProviderError, ProviderIndependentLLMAdapter
+from app.services.llm.prompt_guard import sanitize_untrusted_text
 from app.services.repo_service import safe_resolve_under
 from app.services.starter_repos import StarterRepoSpec, require_eligible_repository
 from app.services.tasks.opportunity_service import has_provider_key
@@ -284,7 +285,8 @@ class VariationMatrixPlanner:
                 for rel in (primary_file, secondary_file):
                     candidate = safe_resolve_under(snap_root, rel)
                     if candidate.is_file():
-                        snaps.append(f"--- {rel} ---\n{candidate.read_text(encoding='utf-8', errors='replace')[:2400]}")
+                        raw_snippet = candidate.read_text(encoding="utf-8", errors="replace")
+                        snaps.append(f"--- {rel} ---\n{sanitize_untrusted_text(raw_snippet, max_chars=2400)}")
             except TaskForgeError:
                 pass
 

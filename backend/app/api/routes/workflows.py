@@ -14,6 +14,7 @@ from app.db.models.user import User
 from app.db.models.task import WorkflowRun
 from app.db.session import SessionLocal, get_db
 from app.schemas.workflow import WorkflowRunResponse, WorkflowStartRequest
+from app.services.quota_service import enforce_user_quota
 from app.services.repo_service import get_repository_or_404
 from app.services.workflows.orchestrator import (
     WorkflowOrchestrator,
@@ -50,6 +51,7 @@ def start_workflow(
 ) -> WorkflowRunResponse:
     repo = get_repository_or_404(db, payload.repository_id)
     _authorize_repo_access(repo, current_user)
+    enforce_user_quota(db, current_user)
 
     orchestrator = WorkflowOrchestrator()
     run = orchestrator.create_workflow_run(db, triggered_by_id=current_user.id, payload=payload)
@@ -86,6 +88,7 @@ def retry_workflow(
     prev = get_workflow_or_404(db, workflow_id)
     repo = get_repository_or_404(db, prev.repository_id)
     _authorize_repo_access(repo, current_user)
+    enforce_user_quota(db, current_user)
 
     payload = WorkflowStartRequest(
         repository_id=prev.repository_id,

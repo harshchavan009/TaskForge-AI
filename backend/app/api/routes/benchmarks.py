@@ -20,6 +20,7 @@ from app.services.benchmark.runner import (
     build_leaderboard,
     list_benchmark_runs,
 )
+from app.services.quota_service import enforce_user_quota
 from app.services.repo_service import get_repository_or_404
 from app.services.tasks.task_service import get_task_or_404
 
@@ -63,6 +64,7 @@ def run_benchmark(
     task = get_task_or_404(db, payload.task_id)
     repo = get_repository_or_404(db, task.repository_id)
     _authorize_repo_access(repo, current_user)
+    enforce_user_quota(db, current_user)
 
     record = BenchmarkService().run_benchmark(db, run_by_id=current_user.id, payload=payload)
     return _to_response(record)

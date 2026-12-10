@@ -37,7 +37,7 @@ Edit `.env` to set:
   OPENAI_API_KEY=ollama-local
   OPENAI_BASE_URL=http://host.docker.internal:11434/v1
   ```
-- Optional signup control: `ALLOW_PUBLIC_SIGNUP` / invite codes (or bootstrap an admin via `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`).
+- Optional signup control (disabled by default via `ALLOW_PUBLIC_SIGNUP=false`): set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` for initial admin provisioning, configure `SIGNUP_INVITE_CODE` / `SIGNUP_ALLOWLIST_EMAILS` for controlled registration, or create users as admin via `POST /api/v1/admin/users`.
 
 Start PostgreSQL, Redis, FastAPI backend, RQ worker, and Vite/React frontend:
 
@@ -101,6 +101,14 @@ Committed Harbor `0.25.0` artifacts and real container validation logs for **`pa
 - **Declarations**: `33` `qwen2.5-coder:7b` calls (`112,355` tokens) and `7` documented `manual_fix` records (`automation_rate: 0.0`) inside [manifest.json](artifacts/click_release/manifest.json)
 
 Every package under [artifacts/click_release/](artifacts/click_release) includes `instruction.md`, `task.toml`, `environment/Dockerfile`, `solution/patch.diff`, `solution/solve.sh`, `tests/feature.patch`, `tests/fail_to_pass.json`, `tests/pass_to_pass.json`, `evidence/harbor_nop.log`, `evidence/harbor_oracle.log`, `evidence/mutation.json`, and `evidence/upstream_check.json`.
+
+---
+
+## Controlled Registration & Execution Security Model
+
+- **Closed-by-default public signup (`ALLOW_PUBLIC_SIGNUP=false`)**: Unauthenticated `POST /api/v1/auth/register` rejects open signups with `403 signup_disabled` unless a constant-time `SIGNUP_INVITE_CODE` is supplied or the email appears in `SIGNUP_ALLOWLIST_EMAILS`. Workspaces provision initial access via `BOOTSTRAP_ADMIN_EMAIL` + `BOOTSTRAP_ADMIN_PASSWORD` and `POST /api/v1/admin/users` (admin-only).
+- **Sessions, CSRF, and Safari compatibility**: Passwords use **Argon2id**. Refresh tokens (`tf_refresh`) are `httpOnly`, `SameSite=lax`, and `Secure` (production) cookies proxied same-origin via Vite/Nginx/Vercel (`/api/(.*)`), single-use rotated, validated against allowed `Origin`/`Referer`, and revoked by `jti` on `/auth/logout` and `/auth/refresh`.
+- **Rate limits & per-user quotas**: Separate sliding-window tiers limit auth endpoints (`AUTH_RATE_LIMIT_PER_MINUTE`), expensive generation/clone/Docker endpoints (`EXPENSIVE_RATE_LIMIT_PER_MINUTE`), and general API reads, alongside 24-hour per-user run (`DAILY_PIPELINE_RUN_QUOTA`) and token (`DAILY_LLM_TOKEN_QUOTA`) caps.
 
 ---
 

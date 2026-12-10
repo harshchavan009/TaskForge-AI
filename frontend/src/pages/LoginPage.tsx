@@ -93,6 +93,7 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [canOfferRegister, setCanOfferRegister] = useState(false);
@@ -214,7 +215,7 @@ export function LoginPage() {
           if (mode === "login") {
             await login(rawEmail, rawPassword);
           } else {
-            await register(rawEmail, rawFullName, rawPassword);
+            await register(rawEmail, rawFullName, rawPassword, inviteCode);
           }
           setBackendWaking(false);
           setWakeTimedOut(false);
@@ -467,6 +468,24 @@ export function LoginPage() {
                   </p>
                 ) : null}
               </div>
+
+              {mode === "register" ? (
+                <div>
+                  <label
+                    htmlFor="invite-code"
+                    className="mb-1.5 block text-[13px] font-medium text-ink-secondary"
+                  >
+                    Invite Code <span className="text-ink-tertiary">(if required)</span>
+                  </label>
+                  <Input
+                    id="invite-code"
+                    type="text"
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    placeholder="Optional team invite code"
+                  />
+                </div>
+              ) : null}
 
               <Button type="submit" size="lg" className="w-full" disabled={submitting}>
                 {submitting

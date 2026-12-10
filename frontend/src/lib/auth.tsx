@@ -17,7 +17,7 @@ interface AuthContextValue {
   sessionNotice: string | null;
   clearSessionNotice: () => void;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, fullName: string, password: string) => Promise<void>;
+  register: (email: string, fullName: string, password: string, inviteCode?: string) => Promise<void>;
   logout: () => void;
   expireSession: () => void;
 }
@@ -88,10 +88,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSessionNotice(null);
   };
 
-  const register = async (email: string, fullName: string, password: string) => {
+  const register = async (email: string, fullName: string, password: string, inviteCode?: string) => {
     const res = await apiFetch<AuthTokenResponse>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, full_name: fullName, password }),
+      body: JSON.stringify({
+        email,
+        full_name: fullName,
+        password,
+        ...(inviteCode?.trim() ? { invite_code: inviteCode.trim() } : {}),
+      }),
     });
     setStoredToken(res.access_token);
     setSessionHint(true);

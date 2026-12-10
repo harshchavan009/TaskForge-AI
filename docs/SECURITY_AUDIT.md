@@ -1,57 +1,39 @@
-# TaskForge AI Security Audit Report
+# TaskForge AI Security Audit & Threat Model
 
-**Audit Date:** 2026-11-28  
-**Scope:** Backend (`backend/app`, `backend/requirements.txt`, `backend/scripts`), Frontend (`frontend/src`, `frontend/package.json`), Infrastructure (`docker-compose.yml`, `.env.example`, `.gitignore`), Generated Sample Package (`samples/sample_task_package/`).
+Generated from verified scans and automated security tests on branch `main`.
 
-## 1. Dependency Vulnerability Scan
+## 1. Dependency Vulnerability Scans
 
-### Python (`pip-audit`)
-- **Initial scan (`pip-audit -r backend/requirements.txt`):**
-  - Found **2 advisories in 1 package**: `pytest 8.4.2` (`PYSEC-2026-1845`, fixed in `9.0.3`).
-- **Remediation:**
-  - Updated `backend/requirements.txt` to `pytest>=9.0.3,<10.0.0` and upgraded virtualenv to `pytest 9.2.0`.
-- **Re-scan result:**
-  - `No known vulnerabilities found` across all installed Python dependencies.
+| Ecosystem | Command | Result |
+| --- | --- | --- |
+| Python backend | `cd backend && .venv/bin/pip-audit` | `No known vulnerabilities found` |
+| Node.js frontend | `cd frontend && npm audit --audit-level=moderate` | `found 0 vulnerabilities` across dependencies |
 
-### Node.js (`npm audit`)
-- **Scan (`cd frontend && npm audit`):**
-  - Scanned 235 packages (60 prod, 176 dev, 53 optional).
-  - Result: **`found 0 vulnerabilities`** (0 info, 0 low, 0 moderate, 0 high, 0 critical).
+## 2. Secrets & Repository Hygiene Scan
 
-## 2. Static Unused Code & Hygiene Scan
+- **Tracked files (`git ls-files`)**: Verified zero `.env`, `.env.local`, `.pem`, or `.key` files are tracked; `.gitignore` ignores `.env`, `.env.*`, `*.pem`, `*.key`, `data/`, `storage/`, `workspaces/`, `snapshots/`, `exports/`, and SQLite files.
+- **Built frontend bundle (`frontend/dist/`)**: Scanned built JS/CSS assets (`grep -rnE`) — **`DIST_CLEAN_NO_SECRETS`**.
+- **Full Git commit history (`git log -p --all`)**: Scanned full diff history for OpenAI (`sk-`), Google (`AIza`), GitHub (`ghp_`), AWS (`AKIA`), and PEM private-key patterns. Only `backend/tests/unit/test_export_adapter.py` (commit `07a0cb4a77`) matched synthetic test fixture strings used to verify `scrub_secrets_from_text()` redaction; zero real secrets exist in history or working tree.
 
-- **Backend (`ruff check --select F401,F841,F811,E711,E712 app tests`):**
-  - Initial scan flagged 2 unused imports (`pathlib.Path` in `app/services/validation/mutation.py` and `WorkflowStartRequest` in `tests/integration/test_workflows_api.py`).
-  - Both removed; re-scan output: **`All checks passed!`**.
-- **Frontend (`tsc` with `strict: true`, `noUnusedLocals: true`, `noUnusedParameters: true`):**
-  - Build passed with **0 TypeScript errors**.
+## 3. Authentication, Sessions, Signup & Access Control
 
-## 3. Secrets & Exposed Files Check
+- **Password hashing**: Argon2id (`argon2.PasswordHasher(time_cost=2, memory_cost=65536, parallelism=2)`).
+- **Cookies & Safari compatibility**: Refresh cookie `tf_refresh` sets `httpOnly=True`, `SameSite=lax`, `Secure=(APP_ENV=="production")`, `path="/api/v1/auth"`. Production Vercel rewrites (`/api/(.*)` -> Render backend) and local Vite/Nginx proxies keep frontend and API same-origin so Safari preserves `httpOnly` `SameSite=lax` cookies without cross-site tracking blocks.
+- **CSRF & token revocation**: Cookie-authenticated `/api/v1/auth/refresh` and `/api/v1/auth/logout` validate `Origin`/`Referer` against `CORS_ORIGINS` and request host (`403 csrf_origin_blocked` on cross-site origins). Both `/auth/logout` and refresh rotation call `revoke_token_jti(jti, exp)` to block replay of logged-out access or refresh tokens (`401`).
+- **Controlled signup**: `ALLOW_PUBLIC_SIGNUP` defaults to `false` across `Settings`, `.env.example`, and `render.yaml`. Public registration requires either a valid constant-time `SIGNUP_INVITE_CODE` or inclusion in `SIGNUP_ALLOWLIST_EMAILS` (`403 signup_disabled` otherwise). Admins provision accounts via `POST /api/v1/admin/users`.
+- **RBAC & IDOR**: All workspace/pipeline endpoints require `get_current_user`; mutations require `require_roles(ADMIN, ENGINEER)`; admin routes enforce `require_roles(ADMIN)` (`403` for non-admin); per-resource routes enforce `_authorize_repo_access(repo, current_user)` (`403` across users).
+- **Rate limits & per-user quotas**: `RateLimitMiddleware` isolates `auth`, `expensive` (clones, generation, workflows, benchmarks, validation), and general `api` buckets, backed by 24h `enforce_user_quota()` caps (`DAILY_PIPELINE_RUN_QUOTA`, `DAILY_LLM_TOKEN_QUOTA`).
 
-- Verified workspace root files: `.env` does not exist in workspace; only `.env.example` with empty placeholder keys is present.
-- `.gitignore` excludes `.env`, `.env.*`, `*.pem`, `*.key`, `.venv/`, `node_modules/`, `data/`, `storage/`, `workspaces/`, `snapshots/`, `exports/`, and `*.db` / `*.sqlite*`.
-- Grep scan for credential patterns (`sk-*`, `sk-ant-*`, `ghp_*`, `AIza*`) across `backend/app/` and `frontend/src/`: **`NO_SECRETS_FOUND`**.
-- **Sample artifact path hygiene finding:**
-  - During generation of `samples/sample_task_package/`, `pytest` loaded `langsmith` from `.venv` and emitted a deprecation warning containing a local host `.venv` path into `validation_evidence.json` and `logs/validation.log`.
-  - Fixed by setting `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` in the sample harness runner (`backend/scripts/generate_sample_package.py`) and verified zero host user paths remain in `samples/sample_task_package/`.
-- Note: No `.git` repository is initialized in `/Users/harsh/Desktop/Google Hack`, so no Git commit history exists to scan.
+## 4. Input Validation, Execution Isolation & Prompt Injection
 
-## 4. Application & Database Access Controls Verified
+- **Input & archive safety**: Strict Pydantic validation; server-side `StarterRepoSpec` GitHub allowlist (`REPO_NOT_ALLOWLISTED` `422`); argument-list `subprocess` calls (zero `shell=True`); `safe_resolve_under()` and `validate_archive_member_path()` blocking path traversal and zip-slip (`400`); untrusted LLM outputs schema-validated before disk/DB use.
+- **HTTP security headers**: `SecurityHeadersMiddleware` sets strict CSP (`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `Strict-Transport-Security` in `production`; OpenAPI docs are disabled and unhandled exceptions return generic `500` JSON without tracebacks in production.
+- **Prompt injection guard**: `sanitize_untrusted_text()` strips spoofed code/diff boundaries and neutralizes override directives inside repository source/README/comments across `VariationMatrixPlanner`, `ImplementerAgent`, `TestEngineerAgent`, and `BenchmarkService`.
+- **Container sandbox isolation**: `DockerSandboxRunner` executes untrusted code inside Docker with `--network none`, `--cap-drop ALL`, `--security-opt no-new-privileges:true`, `--cpus`, `--memory`, `--pids-limit 128`, `--user 65534:65534` (host bind-mount mode), read-only rootfs + `/tmp` `noexec,nosuid` tmpfs, and strict command timeouts; Harbor containers run with `network_mode = "no-network"`.
 
-| Control Area | Verification Evidence |
-| --- | --- |
-| Password hashing | Argon2id (`argon2.PasswordHasher`) in `backend/app/core/security.py`; verified in `tests/unit/test_security.py`. |
-| Auth & RBAC | All non-public endpoints require `get_current_user` (Bearer JWT); mutating endpoints enforce `require_roles(ADMIN, ENGINEER)`; `/api/v1/admin/*` enforces `ADMIN`; resource routes enforce `_authorize_repo_access(repo, current_user)` (owner or admin). Verified in `tests/integration/test_health_and_auth.py`. |
-| HTTP security headers & CORS | `SecurityHeadersMiddleware` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, and `Strict-Transport-Security` (in production). Strict `CORS_ORIGINS` allowlist. Verified in `test_health_and_auth.py`. |
-| Rate limiting | Sliding-window rate limiting enabled in `RateLimitMiddleware` (`120/min` API, `20/min` auth). |
-| Repo URL & Git ref validation | Strict `https://github.com/<owner>/<repo>` regex without `@`, `?`, `#`, spaces, or non-HTTPS schemes; rejects `-` flag injection and `..` in refs; `GIT_TERMINAL_PROMPT=0` blocks hanging credential prompts. Verified in `tests/unit/test_repo_validation.py`. |
-| Path traversal & Zip-slip | `safe_resolve_under` and `validate_archive_member_path` block `..`, leading `/`, symlink modification, `.git/` writes, and depth overflow. Verified in `test_repo_validation.py`, `test_patch_utils.py`, and `test_export_adapter.py`. |
-| Sandbox isolation | `validate_sandbox_command` restricts test commands to allowlisted runners without shell chaining; `DockerSandboxRunner` uses `--user 65534:65534`, `--network none`, `--read-only`, `--cap-drop ALL`, `--security-opt no-new-privileges:true`, CPU/memory/PID limits, and timeouts. When Docker is unavailable, validation stops as `BLOCKED` and never runs untrusted repository code on the host. Verified in `tests/unit/test_sandbox_command.py` and `tests/integration/test_validation_engine.py`. |
-| Secret redaction | `structlog` processor redacts sensitive keys; `scrub_secrets_from_text` redacts API keys and tokens before writing export ZIPs. Verified in `tests/unit/test_export_adapter.py`. |
-| Production debug hardening | `Settings.disallow_debug_in_production` and `validate_secret_key_in_production` reject `DEBUG=true` or default `SECRET_KEY` when `APP_ENV=production`; OpenAPI `/docs` and `/redoc` are disabled in production. |
+## 5. Threat Model & Explicit Residual Risks (What Is NOT Protected)
 
-## 5. Residual Risks & Operational Recommendations
-
-1. **In-Memory Rate Limiter Scope:** `RateLimitMiddleware` currently tracks buckets per worker process; for multi-replica production deployments, move rate-limit counters to Redis.
-2. **PostgreSQL Row-Level / Credential Least Privilege:** Ensure the production PostgreSQL role configured in `DATABASE_URL` has privileges scoped strictly to the `taskforge` database (non-superuser).
-3. **Host Sandbox Requirement:** Production deployments must run with a hardened Docker daemon (or rootless Docker/gVisor runtime) so validation and benchmarking runs execute inside containers rather than returning `BLOCKED`.
+1. **Orchestrator Docker socket trust boundary**: In local Docker Compose deployments (`docker-compose.yml`), `backend` and `worker` mount `/var/run/docker.sock` to spawn sibling sandbox and Harbor containers. While sandboxed code itself never receives the Docker socket inside its container, an attacker who compromises the orchestrator backend process itself inherits Docker host privileges. Production multi-tenant hosting should delegate builds to an isolated rootless Docker daemon or ephemeral remote VM runner (or disable execution as Render does cleanly with `BLOCKED`).
+2. **Container-internal UID inside `docker cp` mode**: When orchestrating from inside the Compose container, `_run_via_docker_cp` runs `docker create` without `--read-only`/`65534:65534` during the `docker cp` archive extraction phase; sandbox capability drops (`--cap-drop ALL`), `--no-new-privileges`, CPU/memory/PID limits, and `--network none` remain enforced.
+3. **In-memory rate limiter & JTI revocation scope**: `RateLimitMiddleware` buckets and `_REVOKED_JTIS` live in single-process memory; multi-worker horizontal deployments should share Redis state for global rate limits and JWT revocation.
+4. **Statistical nature of LLM prompt defenses**: `sanitize_untrusted_text()` removes explicit boundary-spoofing and known injection directives, and prompts segregate untrusted code blocks, but heuristic regex filtering cannot guarantee 100% immunity against novel obfuscated indirect prompt injections — therefore all LLM-emitted edits remain gated by path allowlists, static AST checks, and isolated non-network Docker tests.

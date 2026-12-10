@@ -23,6 +23,7 @@ from app.schemas.implementation import FileEditSpec
 from app.schemas.llm import LLMMessage, LLMProvider, LLMRequest
 from app.services.implementation.patch_utils import apply_edits_and_generate_diff, validate_working_file_path
 from app.services.llm.adapter import LLMProviderError, ProviderIndependentLLMAdapter
+from app.services.llm.prompt_guard import sanitize_untrusted_text
 from app.services.repo_service import RepoIngestionService, safe_resolve_under
 from app.services.tasks.opportunity_service import has_provider_key
 from app.services.validation.engine import _apply_unified_diff_to_workspace, _parse_test_counts
@@ -220,7 +221,7 @@ class BenchmarkService:
             try:
                 fpath = validate_working_file_path(working_root, rel)
                 if fpath.is_file():
-                    contexts.append(f"--- {rel} ---\n{fpath.read_text(encoding='utf-8', errors='replace')[:8000]}")
+                    contexts.append(f"--- {rel} ---\n{sanitize_untrusted_text(fpath.read_text(encoding='utf-8', errors='replace'), max_chars=8000)}")
             except TaskForgeError:
                 continue
 

@@ -20,6 +20,7 @@ from app.services.implementation.patch_utils import (
 )
 from app.services.implementation.test_engineer import TestEngineerAgent
 from app.services.llm.adapter import LLMProviderError, ProviderIndependentLLMAdapter
+from app.services.llm.prompt_guard import sanitize_untrusted_text
 from app.services.repo_service import RepoIngestionService
 from app.services.tasks.opportunity_service import has_provider_key
 
@@ -195,7 +196,7 @@ class ReferenceImplementationAgent:
             try:
                 fpath = validate_working_file_path(working_root, rel)
                 if fpath.is_file():
-                    raw = fpath.read_text(encoding="utf-8", errors="replace")
+                    raw = sanitize_untrusted_text(fpath.read_text(encoding="utf-8", errors="replace"), max_chars=24000)
                     if len(raw) <= 1800:
                         file_contexts.append(f"--- {rel} (FULL {len(raw)} chars) ---\n{raw}")
                     else:
