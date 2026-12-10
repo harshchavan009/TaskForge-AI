@@ -106,6 +106,10 @@ Every package under [artifacts/click_release/](artifacts/click_release) includes
 
 ## Controlled Registration & Execution Security Model
 
+- **Hosted Cloud vs. Local Execution Architecture**:
+  - **Vercel Static UI (`frontend/`)** serves the React SPA and proxies `/api/*` same-origin to the backend API so Safari/Chrome `SameSite=lax` `httpOnly` cookies remain first-party.
+  - **Render Hosted Backend (`Dockerfile`)** runs FastAPI + Alembic migrations on ephemeral storage; because Render web services lack a Docker daemon, live Docker validation returns `BLOCKED` and the UI clearly displays **Showcase Mode (Read-Only Evidence)** hydrated from committed `artifacts/click_release/` data (never mocks).
+  - **Local / Docker Compose Stack (`docker-compose.yml`)** runs PostgreSQL, Redis, FastAPI, RQ worker, and Vite with `/var/run/docker.sock` mounted for real isolated container builds, baseline tests, Harbor `0.25.0` `nop`/`oracle` validation, and AST mutation testing.
 - **Closed-by-default public signup (`ALLOW_PUBLIC_SIGNUP=false`)**: Unauthenticated `POST /api/v1/auth/register` rejects open signups with `403 signup_disabled` unless a constant-time `SIGNUP_INVITE_CODE` is supplied or the email appears in `SIGNUP_ALLOWLIST_EMAILS`. Workspaces provision initial access via `BOOTSTRAP_ADMIN_EMAIL` + `BOOTSTRAP_ADMIN_PASSWORD` and `POST /api/v1/admin/users` (admin-only).
 - **Sessions, CSRF, and Safari compatibility**: Passwords use **Argon2id**. Refresh tokens (`tf_refresh`) are `httpOnly`, `SameSite=lax`, and `Secure` (production) cookies proxied same-origin via Vite/Nginx/Vercel (`/api/(.*)`), single-use rotated, validated against allowed `Origin`/`Referer`, and revoked by `jti` on `/auth/logout` and `/auth/refresh`.
 - **Rate limits & per-user quotas**: Separate sliding-window tiers limit auth endpoints (`AUTH_RATE_LIMIT_PER_MINUTE`), expensive generation/clone/Docker endpoints (`EXPENSIVE_RATE_LIMIT_PER_MINUTE`), and general API reads, alongside 24-hour per-user run (`DAILY_PIPELINE_RUN_QUOTA`) and token (`DAILY_LLM_TOKEN_QUOTA`) caps.

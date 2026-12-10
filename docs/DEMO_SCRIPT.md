@@ -60,3 +60,19 @@
   ```
 - **Talk Track:**
   - Confirm that the web UI is completely optional: judges can reproduce the entire workflow from a clean clone via `docker compose` or the single headless CLI command `python -m taskforge run`, producing committed Harbor packages, `nop`/`oracle` logs, and mutation evidence under `artifacts/`.
+
+---
+
+## Local Video Recording Runbook (Docker Desktop / OrbStack)
+
+1. Start local Docker Engine (OrbStack or Docker Desktop) and Ollama (`ollama serve`, model `qwen2.5-coder:7b`) or export `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` in `.env`.
+2. Bring up the full stack from repo root:
+   ```bash
+   cp .env.example .env
+   # Set SECRET_KEY (>=32 chars), BOOTSTRAP_ADMIN_PASSWORD, and LLM provider settings
+   docker compose up --build -d
+   docker compose exec backend alembic upgrade head
+   ```
+3. Verify `/api/v1/health` shows `sandbox_available: true`, `harbor_version: "0.25.0"`, and `system_ready: true`.
+4. Open `http://localhost:5173` in a clean browser window at `1440x900`, sign in with `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD`, and walk through Overview -> Repositories (`8.5.1`) -> Code Explorer (`Public API` & `Test Inventory`) -> Task Sets -> Validation Center -> Export Center -> Submission Kit.
+5. Switch to terminal for the last 45 seconds to run `docker compose exec backend python -m taskforge run --repo click --commit 8.5.1 --count 5 --out /app/out/demo_run --strict-docker`.

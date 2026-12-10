@@ -127,14 +127,19 @@ async function run() {
       throw e;
     }
 
-    // 3. Health "Slow" indicator check via component threshold (> 2000ms latency)
+    // 3. Health "Slow" indicator + Showcase Mode check when sandbox_available is false
     const slowPage = await ctx.newPage();
     await slowPage.route("**/api/v1/health*", async (route) => {
       await new Promise((r) => setTimeout(r, 2150));
-      await route.continue();
+      const response = await route.fetch();
+      const body = await response.json();
+      body.sandbox_available = false;
+      body.dependencies = { ...(body.dependencies || {}), docker: false };
+      await route.fulfill({ response, json: body });
     });
     await slowPage.goto(`${BASE_URL}/app`, { waitUntil: "domcontentloaded" });
     await slowPage.waitForSelector('button[aria-label="System status: Slow"]', { timeout: 12000 });
+    await slowPage.waitForSelector("text=Showcase Mode (Read-Only Evidence)", { timeout: 10000 });
     await slowPage.close();
 
     // 4. Theme persistence across reload (compact toggle cycles Dark -> Light -> System -> Dark)

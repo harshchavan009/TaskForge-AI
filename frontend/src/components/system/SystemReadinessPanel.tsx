@@ -201,6 +201,32 @@ export function SystemReadinessPanel({
 
       {isExpanded ? (
         <div className="space-y-4 p-5">
+          {dockerKnown && !dockerReady ? (
+            <div
+              role="status"
+              className="flex flex-wrap items-start justify-between gap-3 rounded-[8px] border border-ember/40 bg-ember-soft/45 p-3.5 text-[13px] text-ink-primary"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Badge tone="ember">Showcase Mode (Read-Only Evidence)</Badge>
+                  <span className="font-semibold text-ink-primary">
+                    Hosted backend has no Docker daemon
+                  </span>
+                </div>
+                <p className="text-ink-secondary">
+                  Live container builds, baseline verification, Harbor nop/oracle trials, and AST mutation runs require Docker Engine and fail closed on hosts without Docker. Workspace views below display verified evidence loaded directly from committed{" "}
+                  <code className="font-mono text-[12px] text-tungsten">artifacts/click_release/</code>{" "}
+                  records rather than mock data.
+                </p>
+              </div>
+              <Link to="/docs#reproduce" className="shrink-0">
+                <Button size="sm" variant="secondary">
+                  <span>Run locally with Docker</span>
+                </Button>
+              </Link>
+            </div>
+          ) : null}
+
           <div
             className={`grid grid-cols-1 gap-3 ${
               compact ? "md:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-5"

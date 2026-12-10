@@ -1,13 +1,12 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: taskforge-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-taskforge}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskforge}
       POSTGRES_DB: ${POSTGRES_DB:-taskforge}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -18,9 +17,8 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: taskforge-redis
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -33,7 +31,6 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: taskforge-backend
     env_file:
       - path: .env
         required: false
@@ -46,7 +43,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8000:8000"
+      - "${BACKEND_HOST_PORT:-8000}:8000"
     volumes:
       - taskforge_storage:/var/lib/taskforge
       - /var/run/docker.sock:/var/run/docker.sock
@@ -62,7 +59,6 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: taskforge-worker
     env_file:
       - path: .env
         required: false
@@ -88,11 +84,10 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: taskforge-frontend
     environment:
       VITE_API_PROXY_TARGET: http://backend:8000
     ports:
-      - "5173:5173"
+      - "${FRONTEND_HOST_PORT:-5173}:5173"
     depends_on:
       - backend
 

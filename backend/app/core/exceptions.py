@@ -1,10 +1,33 @@
+import threading
+
+import httpx
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.core.config import get_settings
 from app.core.logging import get_logger
 
 logger = get_logger("taskforge.errors")
+
+
+def report_unhandled_error(path: str, method: str, exc: Exception) -> None:
+    """Emit structured error telemetry and forward a sanitized event if webhook is configured."""
+    webhook = get_settings().error_reporting_webhook_url.strip()
+    if not webhook.startswith("https://"):
+        return
+
+    def _send() -> None:
+        try:
+            httpx.post(
+                webhook,
+                json={"event": "unhandled_exception", "method": method, "path": path, "error_type": type(exc).__name__},
+                timeout=3.0,
+            )
+        except Exception:
+            pass
+
+    threading.Thread(target=_send, daemon=True).start()
 
 
 class TaskForgeError(Exception):
@@ -60,6 +83,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         logger.exception("unhandled_exception", path=request.url.path, exc_info=exc)
+        report_unhandled_error(request.url.path, request.method, exc)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "Internal server error", "code": "internal_error"},

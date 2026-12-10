@@ -25,9 +25,10 @@ test("LoginPage polls /health cleanly and supports controlled invite_code regist
   assert.match(src, /sanitizeRedirectPath/);
 });
 
-test("SystemReadinessPanel renders 5 preconditions and slow-aware API status", () => {
+test("SystemReadinessPanel renders 5 preconditions, slow-aware API status, and Showcase Mode fallback", () => {
   const src = fs.readFileSync(path.join(FRONTEND_DIR, "src/components/system/SystemReadinessPanel.tsx"), "utf8");
   assert.match(src, /healthState === "slow"/);
   assert.match(src, /Harbor CLI \(0\.25\.x\)/);
   assert.match(src, /Repo Toolchain/);
+  assert.match(src, /Showcase Mode \(Read-Only Evidence\)/);
 });

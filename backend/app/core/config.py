@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     expensive_rate_limit_per_minute: int = 20
     daily_pipeline_run_quota: int = 50
     daily_llm_token_quota: int = 500_000
+    error_reporting_webhook_url: str = ""
 
     sandbox_cpu_limit: float = 1.0
     sandbox_memory_limit: str = "1g"
