@@ -1,15 +1,14 @@
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 from git import Repo
 
 from app.db.models.task import ReferenceImplementation
-from app.db.models.user import User
 from app.schemas.repository import RepositoryIngestRequest
+from app.schemas.task import TaskGenerateRequest
 from app.services.analysis.analyzer import RepoAnalysisService
 from app.services.repo_service import RepoIngestionService
 from app.services.tasks.task_service import generate_task
-from app.schemas.task import TaskGenerateRequest
 
 
 def _bootstrap_repo_and_auth(client, db_session, tmp_path: Path):

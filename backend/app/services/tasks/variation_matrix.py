@@ -7,14 +7,13 @@ from pathlib import Path
 
 from git import GitCommandError, Repo
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import TaskForgeError
 from app.db.models.analysis import RepoAnalysis
 from app.db.models.repository import Repository, RepositoryStatus
-from app.db.models.task import ReferenceImplementation, Task, TaskStatus
+from app.db.models.task import Task, TaskStatus
 from app.db.models.track1 import TaskSet
 from app.schemas.llm import LLMMessage, LLMProvider, LLMRequest
 from app.schemas.task import AcceptanceCriterionItem, RequirementItem
@@ -177,10 +176,33 @@ class UpstreamExistenceChecker:
 
             upstream_head = git_repo.commit(target_ref).hexsha
             generic_stopwords = {
-                "click", "option", "options", "command", "commands", "context", "decorator",
-                "decorators", "hooks", "hook", "parsing", "parser", "error", "errors",
-                "formatting", "format", "transform", "transforms", "coercion", "pipeline",
-                "validation", "schema", "strict", "value", "values", "jsoncpp", "handler",
+                "click",
+                "option",
+                "options",
+                "command",
+                "commands",
+                "context",
+                "decorator",
+                "decorators",
+                "hooks",
+                "hook",
+                "parsing",
+                "parser",
+                "error",
+                "errors",
+                "formatting",
+                "format",
+                "transform",
+                "transforms",
+                "coercion",
+                "pipeline",
+                "validation",
+                "schema",
+                "strict",
+                "value",
+                "values",
+                "jsoncpp",
+                "handler",
             }
             identifier_tokens = [
                 k.strip()
@@ -394,7 +416,7 @@ class VariationMatrixPlanner:
         matrix_rows: list[dict] = []
         upstream_checker = UpstreamExistenceChecker()
         upstream_results: list[dict] = []
-        provider = LLMProvider((effective_config.get("provider") or self._settings.llm_default_provider))
+        provider = LLMProvider(effective_config.get("provider") or self._settings.llm_default_provider)
         model_override = effective_config.get("model")
         has_override = bool(getattr(self._llm, "_custom_transport_override", False))
         use_llm = (effective_config.get("mode") != "static") and (

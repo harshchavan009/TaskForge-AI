@@ -1,6 +1,6 @@
+import uuid
 from datetime import UTC, datetime
 from typing import TypedDict
-import uuid
 
 from langgraph.graph import END, StateGraph
 from sqlalchemy import func, select
@@ -331,7 +331,7 @@ class WorkflowOrchestrator:
                     payload=ImplementTaskRequest(
                         provider=payload.provider,
                         model=payload.model,
-                        generate_tests=False if payload.manual_edits else True,
+                        generate_tests=not payload.manual_edits,
                         manual_edits=payload.manual_edits,
                         manual_test_edits=payload.manual_test_edits,
                     ),
@@ -383,7 +383,9 @@ class WorkflowOrchestrator:
                     f"Sandbox validation finished with state={val_run.overall_state}, exit={val_run.exit_code}",
                 )
                 if val_run.overall_state != ValidationState.PASSED.value:
-                    raise TaskForgeError(val_run.error_summary or f"Validation {val_run.overall_state}", status_code=422)
+                    raise TaskForgeError(
+                        val_run.error_summary or f"Validation {val_run.overall_state}", status_code=422
+                    )
 
                 if payload.run_mutation_testing:
                     _append_log("validation", "Running AST mutation testing inside isolated sandbox")

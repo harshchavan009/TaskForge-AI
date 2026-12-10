@@ -1,14 +1,14 @@
 import hashlib
 import io
-from pathlib import Path
 import uuid
 import zipfile
+from pathlib import Path
 
 from git import Repo
 
+from app.db.models.user import User
 from app.schemas.repository import RepositoryIngestRequest
 from app.services.repo_service import RepoIngestionService
-from app.db.models.user import User
 from app.services.validation.sandbox import SandboxExecutionResult
 
 
@@ -17,15 +17,21 @@ def _setup_repo(repo_dir: Path) -> None:
     with repo.config_writer() as cw:
         cw.set_value("user", "name", "TaskForge Test")
         cw.set_value("user", "email", "test@taskforge.local")
-    (repo_dir / "pyproject.toml").write_text('[project]\nname = "demo"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8")
+    (repo_dir / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8"
+    )
     (repo_dir / "mod.py").write_text("def double(x: int) -> int:\n    return x * 2\n", encoding="utf-8")
     (repo_dir / "tests").mkdir()
-    (repo_dir / "tests" / "test_mod.py").write_text("from mod import double\ndef test_double():\n    assert double(3) == 6\n", encoding="utf-8")
+    (repo_dir / "tests" / "test_mod.py").write_text(
+        "from mod import double\ndef test_double():\n    assert double(3) == 6\n", encoding="utf-8"
+    )
     repo.index.add(["pyproject.toml", "mod.py", "tests/test_mod.py"])
     repo.index.commit("Init")
 
 
-def test_export_blocks_incomplete_then_packages_and_downloads_zip(client, db_session, tmp_path: Path, monkeypatch) -> None:
+def test_export_blocks_incomplete_then_packages_and_downloads_zip(
+    client, db_session, tmp_path: Path, monkeypatch
+) -> None:
     signup = client.post(
         "/api/v1/auth/register",
         json={
@@ -89,9 +95,13 @@ def test_export_blocks_incomplete_then_packages_and_downloads_zip(client, db_ses
     )
 
     # 3. Simulate passing isolated validation
-    import subprocess, sys
+    import subprocess
+    import sys
+
     class _SimRunner:
-        def run_in_sandbox(self, workspace_path: Path, command: list[str], image: str, timeout_seconds: int | None = None):
+        def run_in_sandbox(
+            self, workspace_path: Path, command: list[str], image: str, timeout_seconds: int | None = None
+        ):
             target_args = command[1:] if command[0] == "pytest" else command[3:]
             proc = subprocess.run(
                 [sys.executable, "-m", "pytest", "-q", *target_args],
@@ -109,7 +119,12 @@ def test_export_blocks_incomplete_then_packages_and_downloads_zip(client, db_ses
                 stderr=proc.stderr,
             )
 
-    monkeypatch.setattr("app.api.routes.validations.ValidationEngine", lambda: __import__("app.services.validation.engine", fromlist=["ValidationEngine"]).ValidationEngine(sandbox=_SimRunner()))
+    monkeypatch.setattr(
+        "app.api.routes.validations.ValidationEngine",
+        lambda: __import__("app.services.validation.engine", fromlist=["ValidationEngine"]).ValidationEngine(
+            sandbox=_SimRunner()
+        ),
+    )
     val_res = client.post(f"/api/v1/tasks/{task_id}/validate", headers=headers, json={})
     assert val_res.status_code == 201
     assert val_res.json()["overall_state"] == "PASSED"

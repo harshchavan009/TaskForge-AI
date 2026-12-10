@@ -1,7 +1,7 @@
 import json
-from pathlib import Path
 import re
 import tomllib
+from pathlib import Path
 
 FRAMEWORK_PACKAGES = {
     "fastapi": "FastAPI",
@@ -45,9 +45,15 @@ def inspect_manifests(root: Path) -> tuple[list[dict], list[str], list[str], dic
     for sub in ("backend", "frontend", "server", "client", "api", "web"):
         subdir = root / sub
         if subdir.is_dir():
-            _parse_pyproject(subdir / "pyproject.toml", dependencies, frameworks, test_frameworks, detected_commands, prefix=sub)
-            _parse_requirements_txt(subdir / "requirements.txt", dependencies, frameworks, test_frameworks, detected_commands, prefix=sub)
-            _parse_package_json(subdir / "package.json", dependencies, frameworks, test_frameworks, detected_commands, prefix=sub)
+            _parse_pyproject(
+                subdir / "pyproject.toml", dependencies, frameworks, test_frameworks, detected_commands, prefix=sub
+            )
+            _parse_requirements_txt(
+                subdir / "requirements.txt", dependencies, frameworks, test_frameworks, detected_commands, prefix=sub
+            )
+            _parse_package_json(
+                subdir / "package.json", dependencies, frameworks, test_frameworks, detected_commands, prefix=sub
+            )
 
     if (root / "pytest.ini").exists() or (root / "conftest.py").exists():
         test_frameworks.add("Pytest")

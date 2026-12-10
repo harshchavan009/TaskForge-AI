@@ -321,7 +321,7 @@ export function MarketingPage() {
                 className={`h-2 w-2 rounded-[2px] ${
                   liveHealth.state === "online"
                     ? "bg-verified"
-                    : liveHealth.state === "degraded"
+                    : liveHealth.state === "slow" || liveHealth.state === "degraded"
                       ? "bg-warning"
                       : liveHealth.state === "unreachable"
                         ? "bg-danger"
@@ -333,11 +333,13 @@ export function MarketingPage() {
                 API:{" "}
                 {liveHealth.state === "online"
                   ? "Online"
-                  : liveHealth.state === "degraded"
-                    ? "Degraded"
-                    : liveHealth.state === "unreachable"
-                      ? "Backend unreachable"
-                      : "Checking"}
+                  : liveHealth.state === "slow"
+                    ? "Slow"
+                    : liveHealth.state === "degraded"
+                      ? "Degraded"
+                      : liveHealth.state === "unreachable"
+                        ? "Backend unreachable"
+                        : "Checking"}
               </span>
             </span>
 

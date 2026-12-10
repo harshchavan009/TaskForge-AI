@@ -1,6 +1,6 @@
 import json
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 from harbor.models.task.config import TaskConfig
 
@@ -31,10 +31,18 @@ def test_harbor_package_builder_schema_and_lint_compliance(tmp_path: Path) -> No
         title="Add strict envvar delimiter option to Click Option",
         problem_statement="Support customizable delimiter splitting when parsing environment variable lists.",
         requirements=[
-            {"id": "REQ-1", "description": "Add envvar_delimiter parameter to click.Option.", "target_file": "src/click/core.py"},
+            {
+                "id": "REQ-1",
+                "description": "Add envvar_delimiter parameter to click.Option.",
+                "target_file": "src/click/core.py",
+            },
         ],
         acceptance_criteria=[
-            {"id": "AC-1", "criterion": "Splitting respects custom envvar_delimiter.", "verification_type": "unit_test"},
+            {
+                "id": "AC-1",
+                "criterion": "Splitting respects custom envvar_delimiter.",
+                "verification_type": "unit_test",
+            },
         ],
         starting_commit_sha=sha,
         task_type="feature",
@@ -74,9 +82,17 @@ def test_harbor_package_builder_schema_and_lint_compliance(tmp_path: Path) -> No
         baseline_results={"executed": True, "exit_code": 0},
         feature_results={
             "pre_implementation": {"executed": True, "exit_code": 1},
-            "post_implementation": {"executed": True, "exit_code": 0, "observed_test_ids": ["tests/test_envvar_delimiter.py::test_envvar_delimiter"]},
+            "post_implementation": {
+                "executed": True,
+                "exit_code": 0,
+                "observed_test_ids": ["tests/test_envvar_delimiter.py::test_envvar_delimiter"],
+            },
         },
-        regression_results={"executed": True, "exit_code": 0, "observed_test_ids": ["tests/test_options.py::test_basic"]},
+        regression_results={
+            "executed": True,
+            "exit_code": 0,
+            "observed_test_ids": ["tests/test_options.py::test_basic"],
+        },
     )
 
     builder = HarborPackageBuilder()

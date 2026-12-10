@@ -1,13 +1,12 @@
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 from git import Repo
-import pytest
 
 from app.db.models.repository import EligibilityStatus, Repository, RepositoryStatus
 from app.db.models.user import User
 from app.schemas.repository import RepositoryIngestRequest
-from app.services.baseline_service import BaselineVerificationService, parse_test_counts
+from app.services.baseline_service import parse_test_counts
 from app.services.repo_service import RepoIngestionService
 from app.services.starter_repos import sync_repository_eligibility
 from app.services.validation.sandbox import DockerSandboxRunner

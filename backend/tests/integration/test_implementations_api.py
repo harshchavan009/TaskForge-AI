@@ -1,6 +1,6 @@
 import json
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 from git import Repo
 
@@ -26,9 +26,7 @@ class _DualAgentMockTransport:
                     {
                         "file_path": "tests/test_subtract.py",
                         "content": (
-                            "from math_ops import subtract\n\n"
-                            "def test_subtract():\n"
-                            "    assert subtract(10, 4) == 6\n"
+                            "from math_ops import subtract\n\ndef test_subtract():\n    assert subtract(10, 4) == 6\n"
                         ),
                     }
                 ],
@@ -55,10 +53,14 @@ def _init_math_repo(repo_dir: Path) -> str:
     with repo.config_writer() as cw:
         cw.set_value("user", "name", "TaskForge Test")
         cw.set_value("user", "email", "test@taskforge.local")
-    (repo_dir / "pyproject.toml").write_text('[project]\nname = "mathlib"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8")
+    (repo_dir / "pyproject.toml").write_text(
+        '[project]\nname = "mathlib"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8"
+    )
     (repo_dir / "math_ops.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
     (repo_dir / "tests").mkdir()
-    (repo_dir / "tests" / "test_add.py").write_text("from math_ops import add\ndef test_add():\n    assert add(2, 3) == 5\n", encoding="utf-8")
+    (repo_dir / "tests" / "test_add.py").write_text(
+        "from math_ops import add\ndef test_add():\n    assert add(2, 3) == 5\n", encoding="utf-8"
+    )
     repo.index.add(["pyproject.toml", "math_ops.py", "tests/test_add.py"])
     return repo.index.commit("Initial math repo").hexsha
 

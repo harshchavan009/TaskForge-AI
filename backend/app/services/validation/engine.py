@@ -1,8 +1,8 @@
-from datetime import UTC, datetime
-from pathlib import Path
 import re
 import subprocess
 import uuid
+from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -68,7 +68,11 @@ def _apply_unified_diff_to_workspace(workspace_path: Path, diff_text: str) -> tu
 
 def _result_to_dict(res: SandboxExecutionResult, command: list[str]) -> dict:
     counts = _parse_test_counts(f"{res.stdout}\n{res.stderr}")
-    status = "BLOCKED" if not res.executed else ("TIMEOUT" if res.timed_out else ("PASSED" if res.exit_code == 0 else "FAILED"))
+    status = (
+        "BLOCKED"
+        if not res.executed
+        else ("TIMEOUT" if res.timed_out else ("PASSED" if res.exit_code == 0 else "FAILED"))
+    )
     return {
         "status": status,
         "executed": res.executed,
@@ -196,9 +200,7 @@ class ValidationEngine:
             pre_impl_ws = self._repo_service.create_working_copy(repository)
             pre_impl_dict: dict | None = None
             try:
-                ok_test_patch, err_test = _apply_unified_diff_to_workspace(
-                    pre_impl_ws, implementation.test_patch_diff
-                )
+                ok_test_patch, err_test = _apply_unified_diff_to_workspace(pre_impl_ws, implementation.test_patch_diff)
                 if not ok_test_patch:
                     run_record.overall_state = ValidationState.BLOCKED.value
                     run_record.error_summary = f"Feature test patch failed to apply cleanly: {err_test}"
@@ -285,9 +287,7 @@ class ValidationEngine:
                     task.status = TaskStatus.VALIDATED.value
             else:
                 run_record.overall_state = ValidationState.FAILED.value
-                run_record.error_summary = (
-                    f"Feature exit={feat_res.exit_code}, Regression exit={reg_res.exit_code}."
-                )
+                run_record.error_summary = f"Feature exit={feat_res.exit_code}, Regression exit={reg_res.exit_code}."
                 task.status = TaskStatus.FAILED.value
 
             return self._finalize(db, run_record, transcript, total_duration, final_exit_code)
@@ -332,7 +332,9 @@ def _build_targeted_feature_command(base_command: list[str], test_files: list[st
     if not test_files:
         return base_command
     binary = Path(base_command[0]).name
-    if binary == "pytest" or (binary in {"python", "python3"} and len(base_command) >= 3 and base_command[2] == "pytest"):
+    if binary == "pytest" or (
+        binary in {"python", "python3"} and len(base_command) >= 3 and base_command[2] == "pytest"
+    ):
         return [*base_command, *test_files]
     return base_command
 
@@ -340,9 +342,7 @@ def _build_targeted_feature_command(base_command: list[str], test_files: list[st
 def list_validations_for_task(db: Session, task_id: uuid.UUID) -> list[ValidationRun]:
     return list(
         db.scalars(
-            select(ValidationRun)
-            .where(ValidationRun.task_id == task_id)
-            .order_by(ValidationRun.created_at.desc())
+            select(ValidationRun).where(ValidationRun.task_id == task_id).order_by(ValidationRun.created_at.desc())
         )
     )
 

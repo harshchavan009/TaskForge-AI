@@ -1,8 +1,8 @@
 import os
-from pathlib import Path
 import shutil
 import stat
 import uuid
+from pathlib import Path
 
 from git import GitCommandError, InvalidGitRepositoryError, Repo
 from sqlalchemy import select
@@ -170,7 +170,9 @@ class RepoIngestionService:
             head_commit = cloned.head.commit
             commit_sha = head_commit.hexsha
             if not commit_sha or cloned.bare:
-                raise TaskForgeError("Cloned repository is incomplete or missing HEAD commit", status_code=422, code="incomplete_repo")
+                raise TaskForgeError(
+                    "Cloned repository is incomplete or missing HEAD commit", status_code=422, code="incomplete_repo"
+                )
 
             size_bytes, file_count, languages, detected_metadata = self._inspect_checkout(temp_dir, head_commit)
             max_bytes = self._settings.max_clone_size_mb * 1024 * 1024
@@ -287,7 +289,9 @@ class RepoIngestionService:
                     manifests.append(str((rel_dir / fname).as_posix()).lstrip("./"))
 
         if file_count == 0:
-            raise TaskForgeError("Cloned repository contains no trackable source files", status_code=422, code="empty_repo")
+            raise TaskForgeError(
+                "Cloned repository contains no trackable source files", status_code=422, code="empty_repo"
+            )
 
         detected_metadata = {
             "manifests": sorted(manifests),

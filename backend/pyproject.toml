@@ -8,3 +8,12 @@ requires-python = ">=3.11"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+# B008: FastAPI Depends(...) default args. E501: long structured prompt strings & shell commands.
+# BLE001/S110/S112: intentional fault-tolerance boundaries around optional Docker/SQLite/JSON parsing probes.
+ignore = ["B008", "E501", "BLE001", "S110", "S112"]

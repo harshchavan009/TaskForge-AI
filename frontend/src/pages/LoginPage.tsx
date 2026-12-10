@@ -15,7 +15,7 @@ import { useAuth } from "../lib/auth";
 import { ApiError } from "../lib/api";
 import { useTheme } from "../lib/theme";
 import { Button, Card, Input } from "../components/ui";
-import { ForgeLogo } from "../components/layout/AppShell";
+import { ForgeLogo } from "../components/layout/ForgeLogo";
 import { ThemeToggle } from "../components/layout/ThemeToggle";
 import { AmbientBackground } from "../components/three/AmbientBackground";
 

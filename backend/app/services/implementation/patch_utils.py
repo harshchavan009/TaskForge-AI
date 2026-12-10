@@ -1,9 +1,9 @@
 import ast
 import difflib
-from pathlib import Path
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 from app.core.exceptions import TaskForgeError
 from app.services.repo_service import safe_resolve_under
@@ -146,7 +146,11 @@ def inspect_changes_for_warnings(
                             "message": f"{rel} calls non-existent click.main; define a local @click.command() and invoke it with CliRunner().invoke(cmd, ...).",
                         }
                     )
-                if "OptionParser" in text and rel != "src/click/__init__.py" and "click" in ("".join(changed_files) + rel):
+                if (
+                    "OptionParser" in text
+                    and rel != "src/click/__init__.py"
+                    and "click" in ("".join(changed_files) + rel)
+                ):
                     warnings.append(
                         {
                             "severity": "error",
@@ -187,7 +191,16 @@ def inspect_changes_for_warnings(
                 ruff_bin = Path(sys.executable).parent / "ruff"
                 if ruff_bin.is_file():
                     proc = subprocess.run(
-                        [str(ruff_bin), "check", "--select", "F821", "--no-cache", "--output-format", "concise", str(target)],
+                        [
+                            str(ruff_bin),
+                            "check",
+                            "--select",
+                            "F821",
+                            "--no-cache",
+                            "--output-format",
+                            "concise",
+                            str(target),
+                        ],
                         capture_output=True,
                         text=True,
                         check=False,

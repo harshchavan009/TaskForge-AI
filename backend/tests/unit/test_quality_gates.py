@@ -15,7 +15,9 @@ def test_hermetic_tests_block_network_and_credentials() -> None:
     ok, _ = check_hermetic_tests("def test_offline():\n    assert 1 + 1 == 2\n")
     assert ok is True
 
-    bad_net, violations = check_hermetic_tests('import requests\ndef test_net():\n    requests.get("https://api.example.com/v1")\n')
+    bad_net, violations = check_hermetic_tests(
+        'import requests\ndef test_net():\n    requests.get("https://api.example.com/v1")\n'
+    )
     assert bad_net is False
     assert any(v["rule"] == "python_http_client" for v in violations)
 
@@ -68,11 +70,13 @@ def test_negative_duplicate_reworded_task_rejected_by_behavior_gate() -> None:
         title="Support envvar_delimiter flag on Option",
         problem_statement="Allow overriding whitespace splitting for environment variables with a custom delimiter.",
         requirements=[
-            {"id": "REQ-1", "description": "Add envvar_delimiter to Option and split values.", "target_file": "src/click/core.py"}
+            {
+                "id": "REQ-1",
+                "description": "Add envvar_delimiter to Option and split values.",
+                "target_file": "src/click/core.py",
+            }
         ],
-        acceptance_criteria=[
-            {"id": "AC-1", "criterion": "envvar values split on custom delimiter"}
-        ],
+        acceptance_criteria=[{"id": "AC-1", "criterion": "envvar values split on custom delimiter"}],
         starting_commit_sha="a" * 40,
         task_type="feature",
     )
@@ -83,11 +87,13 @@ def test_negative_duplicate_reworded_task_rejected_by_behavior_gate() -> None:
         title="Rename envvar separator parameter in Option class",
         problem_statement="Permit custom separator splitting for environment variables instead of default whitespace in Option.",
         requirements=[
-            {"id": "REQ-1", "description": "Configure envvar_delimiter on Option to split values.", "target_file": "src/click/core.py"}
+            {
+                "id": "REQ-1",
+                "description": "Configure envvar_delimiter on Option to split values.",
+                "target_file": "src/click/core.py",
+            }
         ],
-        acceptance_criteria=[
-            {"id": "AC-1", "criterion": "environment variable values split on custom delimiter"}
-        ],
+        acceptance_criteria=[{"id": "AC-1", "criterion": "environment variable values split on custom delimiter"}],
         starting_commit_sha="a" * 40,
         task_type="feature",
     )
@@ -106,7 +112,9 @@ def test_quality_gate_service_and_multilang_mutants() -> None:
             created_by_id=uuid.uuid4(),
             title="Add strict_mode flag to schema validation",
             problem_statement="Support strict_mode option returning validation errors on unknown keys.",
-            requirements=[{"id": "REQ-1", "description": "Support strict_mode on object schemas.", "target_file": "src/types.ts"}],
+            requirements=[
+                {"id": "REQ-1", "description": "Support strict_mode on object schemas.", "target_file": "src/types.ts"}
+            ],
             acceptance_criteria=[{"id": "AC-1", "criterion": "Unknown keys fail when strict_mode is enabled."}],
             starting_commit_sha="a" * 40,
             task_type="behavior_change",

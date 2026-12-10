@@ -60,11 +60,7 @@ def get_dashboard_summary(
         or 0
     )
     failed_tasks = (
-        db.scalar(
-            select(func.count())
-            .select_from(Task)
-            .where(*task_filter, Task.status == TaskStatus.FAILED.value)
-        )
+        db.scalar(select(func.count()).select_from(Task).where(*task_filter, Task.status == TaskStatus.FAILED.value))
         or 0
     )
     running_workflows = (
@@ -77,20 +73,10 @@ def get_dashboard_summary(
     )
 
     recent_repos = list(
-        db.scalars(
-            select(Repository)
-            .where(*repo_filter)
-            .order_by(Repository.created_at.desc())
-            .limit(5)
-        )
+        db.scalars(select(Repository).where(*repo_filter).order_by(Repository.created_at.desc()).limit(5))
     )
     recent_wfs = list(
-        db.scalars(
-            select(WorkflowRun)
-            .where(*workflow_filter)
-            .order_by(WorkflowRun.created_at.desc())
-            .limit(5)
-        )
+        db.scalars(select(WorkflowRun).where(*workflow_filter).order_by(WorkflowRun.created_at.desc()).limit(5))
     )
     recent_vals = list(
         db.scalars(

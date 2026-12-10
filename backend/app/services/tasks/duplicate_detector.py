@@ -1,6 +1,6 @@
-from difflib import SequenceMatcher
 import re
 import uuid
+from difflib import SequenceMatcher
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,9 +16,7 @@ def _tokenize(text: str) -> set[str]:
 
 def _extract_target_files(requirements: list[dict]) -> set[str]:
     return {
-        str(item["target_file"]).strip()
-        for item in requirements
-        if isinstance(item, dict) and item.get("target_file")
+        str(item["target_file"]).strip() for item in requirements if isinstance(item, dict) and item.get("target_file")
     }
 
 
@@ -32,11 +30,7 @@ def run_duplicate_and_variation_check(
 ) -> dict:
     """Compare a candidate task against existing tasks for semantic/file overlap."""
     existing_tasks = list(
-        db.scalars(
-            select(Task)
-            .where(Task.repository_id == repository_id)
-            .order_by(Task.created_at.desc())
-        )
+        db.scalars(select(Task).where(Task.repository_id == repository_id).order_by(Task.created_at.desc()))
     )
 
     candidate_text = f"{title}\n{problem_statement}"
@@ -61,8 +55,7 @@ def run_duplicate_and_variation_check(
         file_overlap = (len(overlapping_files) / len(file_union)) if file_union else 0.0
 
         score = round(0.45 * jaccard + 0.35 * seq_ratio + 0.20 * file_overlap, 3)
-        if score > max_similarity:
-            max_similarity = score
+        max_similarity = max(max_similarity, score)
 
         if score >= 0.35 or overlapping_files:
             similar_tasks.append(
@@ -88,9 +81,7 @@ def run_duplicate_and_variation_check(
             "Partial overlap found with existing task(s). Ensure acceptance criteria assert distinct behaviors."
         )
     else:
-        variation_suggestions.append(
-            "No overlapping tasks found in this repository. Task scope is distinct."
-        )
+        variation_suggestions.append("No overlapping tasks found in this repository. Task scope is distinct.")
 
     return {
         "checked_against_count": max(0, len(existing_tasks) - (1 if exclude_task_id else 0)),

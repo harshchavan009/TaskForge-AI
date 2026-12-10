@@ -1,8 +1,8 @@
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
 import subprocess
+from dataclasses import dataclass
+from pathlib import Path
 
 from harbor.lint.task import LintRule, lint_task
 from harbor.models.task.config import (
@@ -65,7 +65,7 @@ def _contains_code_leak(instruction_text: str, implementation: ReferenceImplemen
     if implementation.patch_diff and "diff --git " in instruction_text:
         leaks.append("instruction.md contains raw diff header")
     for test_file in implementation.test_files or []:
-        if test_file and f"def test_" in instruction_text and test_file in instruction_text:
+        if test_file and "def test_" in instruction_text and test_file in instruction_text:
             leaks.append(f"instruction.md references test implementation detail for {test_file}")
     # Check substantial non-trivial added code lines (> 36 chars) from patch_diff
     for line in (implementation.patch_diff or "").splitlines():
@@ -136,12 +136,7 @@ def render_environment_dockerfile(spec: StarterRepoSpec, base_commit: str) -> st
 
 
 def render_solve_sh() -> str:
-    return (
-        "#!/usr/bin/env bash\n"
-        "set -euo pipefail\n"
-        "cd /app\n"
-        "git apply --whitespace=nowarn /solution/patch.diff\n"
-    )
+    return "#!/usr/bin/env bash\nset -euo pipefail\ncd /app\ngit apply --whitespace=nowarn /solution/patch.diff\n"
 
 
 def render_test_sh(spec: StarterRepoSpec, feature_test_files: list[str], regression_tests: list[str]) -> str:
@@ -162,28 +157,28 @@ def render_test_sh(spec: StarterRepoSpec, feature_test_files: list[str], regress
             "    exit 1\n"
             "  }\n"
             "fi\n"
-            f"REGRESSION_TARGETS=\"{reg_args}\"\n"
-            f"FEATURE_TARGETS=\"{feature_args}\"\n"
+            f'REGRESSION_TARGETS="{reg_args}"\n'
+            f'FEATURE_TARGETS="{feature_args}"\n'
             "REGRESSION_EXIT=0\n"
-            "if [ -n \"$REGRESSION_TARGETS\" ]; then\n"
+            'if [ -n "$REGRESSION_TARGETS" ]; then\n'
             "  pytest -q $REGRESSION_TARGETS || REGRESSION_EXIT=$?\n"
             "fi\n"
-            "if [ \"$REGRESSION_EXIT\" -ne 0 ]; then\n"
+            'if [ "$REGRESSION_EXIT" -ne 0 ]; then\n'
             "  echo '0.0' > /logs/verifier/reward.txt\n"
             "  echo '{\"reward\": 0.0}' > /logs/verifier/reward.json\n"
             "  exit 1\n"
             "fi\n"
-            "if [ -z \"$FEATURE_TARGETS\" ]; then\n"
+            'if [ -z "$FEATURE_TARGETS" ]; then\n'
             "  echo '0.0' > /logs/verifier/reward.txt\n"
             "  echo '{\"reward\": 0.0}' > /logs/verifier/reward.json\n"
             "  exit 1\n"
             "fi\n"
             "OUT=$(pytest -q $FEATURE_TARGETS 2>&1) ; FEXIT=$?\n"
-            "echo \"$OUT\"\n"
+            'echo "$OUT"\n'
             "REWARD=$(python3 -c \"import re; s='''$OUT'''; pm=re.search(r'(\\d+)\\s+passed', s); fm=re.search(r'(\\d+)\\s+(?:failed|error)', s); p=int(pm.group(1)) if pm else 0; f=int(fm.group(1)) if fm else 0; tot=p+f; print(1.0 if ($FEXIT==0 and p>0 and f==0) else (round(p/tot, 4) if tot>0 else 0.0))\")\n"
-            "echo \"$REWARD\" > /logs/verifier/reward.txt\n"
-            "echo \"{\\\"reward\\\": $REWARD}\" > /logs/verifier/reward.json\n"
-            "[ \"$FEXIT\" -eq 0 ]\n"
+            'echo "$REWARD" > /logs/verifier/reward.txt\n'
+            'echo "{\\"reward\\": $REWARD}" > /logs/verifier/reward.json\n'
+            '[ "$FEXIT" -eq 0 ]\n'
         )
 
     if spec.test_runner == "vitest":
@@ -199,27 +194,27 @@ def render_test_sh(spec: StarterRepoSpec, feature_test_files: list[str], regress
             "    exit 1\n"
             "  }\n"
             "fi\n"
-            f"REGRESSION_TARGETS=\"{reg_args}\"\n"
-            f"FEATURE_TARGETS=\"{feature_args}\"\n"
+            f'REGRESSION_TARGETS="{reg_args}"\n'
+            f'FEATURE_TARGETS="{feature_args}"\n'
             "REGRESSION_EXIT=0\n"
-            "if [ -n \"$REGRESSION_TARGETS\" ]; then\n"
+            'if [ -n "$REGRESSION_TARGETS" ]; then\n'
             "  pnpm exec vitest run $REGRESSION_TARGETS || REGRESSION_EXIT=$?\n"
             "fi\n"
-            "if [ \"$REGRESSION_EXIT\" -ne 0 ] || [ -z \"$FEATURE_TARGETS\" ]; then\n"
+            'if [ "$REGRESSION_EXIT" -ne 0 ] || [ -z "$FEATURE_TARGETS" ]; then\n'
             "  echo '0.0' > /logs/verifier/reward.txt\n"
             "  echo '{\"reward\": 0.0}' > /logs/verifier/reward.json\n"
             "  exit 1\n"
             "fi\n"
             "pnpm exec vitest run $FEATURE_TARGETS\n"
             "FEXIT=$?\n"
-            "if [ \"$FEXIT\" -eq 0 ]; then\n"
+            'if [ "$FEXIT" -eq 0 ]; then\n'
             "  echo '1.0' > /logs/verifier/reward.txt\n"
             "  echo '{\"reward\": 1.0}' > /logs/verifier/reward.json\n"
             "else\n"
             "  echo '0.0' > /logs/verifier/reward.txt\n"
             "  echo '{\"reward\": 0.0}' > /logs/verifier/reward.json\n"
             "fi\n"
-            "[ \"$FEXIT\" -eq 0 ]\n"
+            '[ "$FEXIT" -eq 0 ]\n'
         )
 
     # ctest (open-source-parsers/jsoncpp)
@@ -235,21 +230,21 @@ def render_test_sh(spec: StarterRepoSpec, feature_test_files: list[str], regress
         "    exit 1\n"
         "  }\n"
         "fi\n"
-        f"cmake --build build || {{\n"
+        "cmake --build build || {\n"
         "  echo '0.0' > /logs/verifier/reward.txt\n"
         "  echo '{\"reward\": 0.0}' > /logs/verifier/reward.json\n"
         "  exit 1\n"
         "}\n"
         "ctest --test-dir build --output-on-failure\n"
         "FEXIT=$?\n"
-        "if [ \"$FEXIT\" -eq 0 ]; then\n"
+        'if [ "$FEXIT" -eq 0 ]; then\n'
         "  echo '1.0' > /logs/verifier/reward.txt\n"
         "  echo '{\"reward\": 1.0}' > /logs/verifier/reward.json\n"
         "else\n"
         "  echo '0.0' > /logs/verifier/reward.txt\n"
         "  echo '{\"reward\": 0.0}' > /logs/verifier/reward.json\n"
         "fi\n"
-        "[ \"$FEXIT\" -eq 0 ]\n"
+        '[ "$FEXIT" -eq 0 ]\n'
     )
 
 
@@ -306,16 +301,24 @@ def derive_real_test_lists(
         }
 
     f2p_tests: list[str] = []
-    if pre_impl.get("executed") and post_impl.get("executed"):
-        if pre_impl.get("exit_code", 0) != 0 and post_impl.get("exit_code") == 0:
-            observed = post_impl.get("observed_test_ids")
-            f2p_tests = list(observed) if observed else list(feature_test_files)
+    if (
+        pre_impl.get("executed")
+        and post_impl.get("executed")
+        and pre_impl.get("exit_code", 0) != 0
+        and post_impl.get("exit_code") == 0
+    ):
+        observed = post_impl.get("observed_test_ids")
+        f2p_tests = list(observed) if observed else list(feature_test_files)
 
     p2p_tests: list[str] = []
-    if baseline.get("executed") and reg.get("executed"):
-        if baseline.get("exit_code") == 0 and reg.get("exit_code") == 0:
-            observed_reg = reg.get("observed_test_ids")
-            p2p_tests = list(observed_reg) if observed_reg else list(regression_inventory)
+    if (
+        baseline.get("executed")
+        and reg.get("executed")
+        and baseline.get("exit_code") == 0
+        and reg.get("exit_code") == 0
+    ):
+        observed_reg = reg.get("observed_test_ids")
+        p2p_tests = list(observed_reg) if observed_reg else list(regression_inventory)
 
     return (
         {
@@ -386,11 +389,7 @@ class HarborPackageBuilder:
         if leaks:
             missing_items.extend(leaks)
 
-        license_name = (
-            license_override
-            or (repository.detected_metadata or {}).get("license")
-            or spec.default_license
-        )
+        license_name = license_override or (repository.detected_metadata or {}).get("license") or spec.default_license
 
         config = TaskConfig(
             schema_version="1.4",
@@ -450,7 +449,9 @@ class HarborPackageBuilder:
             "environment/Dockerfile": render_environment_dockerfile(spec, base_commit),
             "solution/patch.diff": patch_diff if patch_diff.endswith("\n") or not patch_diff else patch_diff + "\n",
             "solution/solve.sh": render_solve_sh(),
-            "tests/feature.patch": test_patch_diff if test_patch_diff.endswith("\n") or not test_patch_diff else test_patch_diff + "\n",
+            "tests/feature.patch": test_patch_diff
+            if test_patch_diff.endswith("\n") or not test_patch_diff
+            else test_patch_diff + "\n",
             "tests/regression_tests.json": json.dumps(
                 {"test_runner": spec.test_runner, "regression_tests": regression_inventory},
                 indent=2,

@@ -32,6 +32,16 @@ export default defineConfig({
   build: {
     sourcemap: false,
     assetsInlineLimit: 0,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom", "react-router-dom", "@tanstack/react-query"],
+          "vendor-three": ["three", "@react-three/fiber", "@react-three/drei", "@react-three/postprocessing", "postprocessing"],
+          "vendor-charts": ["recharts"],
+          "vendor-diff": ["react-diff-view"],
+        },
+      },
+    },
   },
   server: {
     port: 5173,

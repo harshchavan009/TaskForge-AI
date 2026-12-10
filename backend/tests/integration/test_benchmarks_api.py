@@ -1,8 +1,8 @@
 import json
-from pathlib import Path
 import subprocess
 import sys
 import uuid
+from pathlib import Path
 
 from git import Repo
 
@@ -21,10 +21,14 @@ def _setup_repo(repo_dir: Path) -> None:
     with repo.config_writer() as cw:
         cw.set_value("user", "name", "Test")
         cw.set_value("user", "email", "t@t.local")
-    (repo_dir / "pyproject.toml").write_text('[project]\nname="b"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8")
+    (repo_dir / "pyproject.toml").write_text(
+        '[project]\nname="b"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8"
+    )
     (repo_dir / "math_core.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
     (repo_dir / "tests").mkdir()
-    (repo_dir / "tests" / "test_add.py").write_text("from math_core import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8")
+    (repo_dir / "tests" / "test_add.py").write_text(
+        "from math_core import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8"
+    )
     repo.index.add(["pyproject.toml", "math_core.py", "tests/test_add.py"])
     repo.index.commit("Init")
 
@@ -117,7 +121,9 @@ def test_benchmark_runner_and_leaderboard_api(client, db_session, tmp_path: Path
 
     monkeypatch.setattr(
         "app.api.routes.validations.ValidationEngine",
-        lambda: __import__("app.services.validation.engine", fromlist=["ValidationEngine"]).ValidationEngine(sandbox=_SimContainerRunner()),
+        lambda: __import__("app.services.validation.engine", fromlist=["ValidationEngine"]).ValidationEngine(
+            sandbox=_SimContainerRunner()
+        ),
     )
     val_res = client.post(f"/api/v1/tasks/{task_id}/validate", headers=headers, json={})
     assert val_res.json()["overall_state"] == "PASSED"

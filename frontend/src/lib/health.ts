@@ -2,14 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import type { HealthResponse } from "../types/api";
 import { usePageVisible } from "./live";
 
-export type LiveHealthState = "checking" | "online" | "degraded" | "unreachable";
+export type LiveHealthState = "checking" | "online" | "slow" | "degraded" | "unreachable";
+export const SLOW_HEALTH_THRESHOLD_MS = 2000;
 
 export interface LiveHealthResult {
   state: LiveHealthState;
   health: (HealthResponse & { version?: string }) | null;
   latencyMs: number | null;
   checkedAt: number | null;
-  refresh: () => void;
+  refresh: (force?: boolean) => void;
 }
 
 /**
@@ -23,10 +24,11 @@ export function useLiveHealth(intervalMs = 8000): LiveHealthResult {
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
 
-  const probe = useCallback(async () => {
+  const probe = useCallback(async (forceRefresh = false) => {
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     try {
-      const res = await fetch("/api/v1/health", {
+      const url = forceRefresh ? "/api/v1/health?refresh=true" : "/api/v1/health";
+      const res = await fetch(url, {
         cache: "no-store",
         credentials: "same-origin",
       });
@@ -45,7 +47,7 @@ export function useLiveHealth(intervalMs = 8000): LiveHealthResult {
       setLatencyMs(elapsed);
       setCheckedAt(Date.now());
       if (data.status === "ok" && data.database_ok) {
-        setState("online");
+        setState(elapsed > SLOW_HEALTH_THRESHOLD_MS ? "slow" : "online");
       } else {
         setState("degraded");
       }

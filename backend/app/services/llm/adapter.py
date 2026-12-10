@@ -1,7 +1,7 @@
 import json
 import time
-from typing import TypeVar
 import uuid
+from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
@@ -194,5 +194,5 @@ def _extract_json_object(raw: str) -> dict:
     except json.JSONDecodeError as exc:
         raise ValueError("LLM structured response was not valid JSON") from exc
     if not isinstance(parsed, dict):
-        raise ValueError("LLM structured response must be a JSON object")
+        raise TypeError("LLM structured response must be a JSON object")
     return parsed

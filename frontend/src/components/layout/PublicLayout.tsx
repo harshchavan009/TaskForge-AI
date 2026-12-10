@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { Button } from "../ui";
-import { ForgeLogo } from "./AppShell";
+import { ForgeLogo } from "./ForgeLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function PublicLayout({

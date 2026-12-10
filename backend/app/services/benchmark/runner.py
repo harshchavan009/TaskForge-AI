@@ -1,7 +1,7 @@
-from collections import defaultdict
-from pathlib import Path
 import time
 import uuid
+from collections import defaultdict
+from pathlib import Path
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -90,9 +90,7 @@ class BenchmarkService:
             raise TaskForgeError("Task lacks held-out feature tests for benchmarking", status_code=409)
 
         analysis = db.scalar(
-            select(RepoAnalysis)
-            .where(RepoAnalysis.repository_id == repo.id)
-            .order_by(RepoAnalysis.created_at.desc())
+            select(RepoAnalysis).where(RepoAnalysis.repository_id == repo.id).order_by(RepoAnalysis.created_at.desc())
         )
         raw_cmd = (
             payload.test_command_override
@@ -104,13 +102,16 @@ class BenchmarkService:
 
         provider = LLMProvider(payload.provider or self._settings.llm_default_provider)
         is_manual = bool(payload.manual_candidate_edits)
-        if not is_manual and not has_provider_key(self._settings, provider):
-            if not getattr(self._llm, "_custom_transport_override", False):
-                raise TaskForgeError(
-                    f"No API key configured for provider '{provider.value}'. Provide backend API key or candidate edits.",
-                    status_code=400,
-                    code="missing_llm_api_key",
-                )
+        if (
+            not is_manual
+            and not has_provider_key(self._settings, provider)
+            and not getattr(self._llm, "_custom_transport_override", False)
+        ):
+            raise TaskForgeError(
+                f"No API key configured for provider '{provider.value}'. Provide backend API key or candidate edits.",
+                status_code=400,
+                code="missing_llm_api_key",
+            )
 
         run_id = uuid.uuid4()
         start = time.perf_counter()
@@ -206,22 +207,20 @@ class BenchmarkService:
         model_name: str,
     ) -> tuple[list[tuple[str, str]], dict]:
         target_files = [
-            req["target_file"]
-            for req in (task.requirements or [])
-            if isinstance(req, dict) and req.get("target_file")
+            req["target_file"] for req in (task.requirements or []) if isinstance(req, dict) and req.get("target_file")
         ]
         if not target_files and analysis:
             target_files = [
-                n["path"]
-                for n in (analysis.module_graph or {}).get("nodes", [])[:3]
-                if "test" not in n["path"].lower()
+                n["path"] for n in (analysis.module_graph or {}).get("nodes", [])[:3] if "test" not in n["path"].lower()
             ]
         contexts: list[str] = []
         for rel in dict.fromkeys(target_files[:5]):
             try:
                 fpath = validate_working_file_path(working_root, rel)
                 if fpath.is_file():
-                    contexts.append(f"--- {rel} ---\n{sanitize_untrusted_text(fpath.read_text(encoding='utf-8', errors='replace'), max_chars=8000)}")
+                    contexts.append(
+                        f"--- {rel} ---\n{sanitize_untrusted_text(fpath.read_text(encoding='utf-8', errors='replace'), max_chars=8000)}"
+                    )
             except TaskForgeError:
                 continue
 
@@ -238,7 +237,9 @@ class BenchmarkService:
             provider=provider,
             model=model_name,
             messages=[
-                LLMMessage(role="system", content="You are an external coding agent solving a benchmark engineering task."),
+                LLMMessage(
+                    role="system", content="You are an external coding agent solving a benchmark engineering task."
+                ),
                 LLMMessage(role="user", content=prompt),
             ],
             temperature=0.1,

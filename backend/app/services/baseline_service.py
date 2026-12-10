@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 import importlib.metadata
 import re
 import shutil
@@ -6,6 +5,7 @@ import subprocess
 import tempfile
 import time
 import uuid
+from datetime import UTC, datetime
 
 from git import GitCommandError, Repo
 from sqlalchemy import select
@@ -294,7 +294,7 @@ class BaselineVerificationService:
                     repo.baseline_verified = True
                     repo.baseline_commit_sha = target_sha
                     repo.resolved_commit_sha = target_sha
-                    repo.baseline_verified_at = datetime.now(timezone.utc)
+                    repo.baseline_verified_at = datetime.now(UTC)
                 else:
                     repo.baseline_verified = False
                 db.add(run)

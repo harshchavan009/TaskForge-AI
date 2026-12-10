@@ -48,7 +48,7 @@ export function SystemReadinessPanel({
   const [openFixMap, setOpenFixMap] = useState<Record<string, boolean>>({});
   const [techDetailsOpen, setTechDetailsOpen] = useState(false);
 
-  const apiOk = healthState === "online" || healthState === "degraded";
+  const apiOk = healthState === "online" || healthState === "slow" || healthState === "degraded";
   const harborKnown = health !== null && health.harbor_version !== undefined;
   const harborReady = Boolean(health?.harbor_compatible && health?.harbor_version?.startsWith("0.25."));
   const gitKnown = health !== null && health.git_status !== undefined;
@@ -179,7 +179,7 @@ export function SystemReadinessPanel({
             <Badge tone={allCoreHealthy ? "success" : "warning"}>
               {allCoreHealthy ? "All Ready" : `${attentionCount} Attention`}
             </Badge>
-            <Button type="button" variant="secondary" size="sm" onClick={refresh}>
+            <Button type="button" variant="secondary" size="sm" onClick={() => refresh(true)}>
               <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Refresh</span>
             </Button>

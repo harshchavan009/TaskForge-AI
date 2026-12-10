@@ -1,6 +1,6 @@
-from datetime import datetime
 import re
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -20,8 +20,7 @@ def parse_github_url(url: str) -> tuple[str, str, str]:
         raise ValueError("Only public https://github.com/<owner>/<repo> URLs are permitted")
     owner = match.group("owner")
     repo = match.group("repo")
-    if repo.endswith(".git"):
-        repo = repo[:-4]
+    repo = repo.removesuffix(".git")
     if not repo or repo in {".", ".."} or ".." in repo:
         raise ValueError("Invalid GitHub repository name")
     canonical = f"https://github.com/{owner}/{repo}"

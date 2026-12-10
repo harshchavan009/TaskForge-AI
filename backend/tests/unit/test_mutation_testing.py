@@ -1,10 +1,10 @@
-from pathlib import Path
 import subprocess
 import sys
 import uuid
+from pathlib import Path
 
-from git import Repo
 import pytest
+from git import Repo
 
 from app.core.exceptions import TaskForgeError
 from app.db.models.user import User
@@ -46,10 +46,14 @@ def test_mutation_testing_service_killed_and_never_fakes_on_blocked(db_session, 
     with repo.config_writer() as cw:
         cw.set_value("user", "name", "Test")
         cw.set_value("user", "email", "t@t.local")
-    (upstream / "pyproject.toml").write_text('[project]\nname="m"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8")
+    (upstream / "pyproject.toml").write_text(
+        '[project]\nname="m"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8"
+    )
     (upstream / "ops.py").write_text("def base():\n    return 1\n", encoding="utf-8")
     (upstream / "tests").mkdir()
-    (upstream / "tests" / "test_base.py").write_text("from ops import base\ndef test_base():\n    assert base() == 1\n", encoding="utf-8")
+    (upstream / "tests" / "test_base.py").write_text(
+        "from ops import base\ndef test_base():\n    assert base() == 1\n", encoding="utf-8"
+    )
     repo.index.add(["pyproject.toml", "ops.py", "tests/test_base.py"])
     repo.index.commit("Init")
 
@@ -90,7 +94,9 @@ def test_mutation_testing_service_killed_and_never_fakes_on_blocked(db_session, 
     )
 
     class _SimRunner:
-        def run_in_sandbox(self, workspace_path: Path, command: list[str], image: str, timeout_seconds: int | None = None):
+        def run_in_sandbox(
+            self, workspace_path: Path, command: list[str], image: str, timeout_seconds: int | None = None
+        ):
             target_args = command[1:] if command[0] == "pytest" else command[3:]
             proc = subprocess.run(
                 [sys.executable, "-m", "pytest", "-q", *target_args],
@@ -122,7 +128,9 @@ def test_mutation_testing_service_killed_and_never_fakes_on_blocked(db_session, 
 
     # Blocked sandbox must clear/avoid fabricating mutation results
     class _BlockedRunner:
-        def run_in_sandbox(self, workspace_path: Path, command: list[str], image: str, timeout_seconds: int | None = None):
+        def run_in_sandbox(
+            self, workspace_path: Path, command: list[str], image: str, timeout_seconds: int | None = None
+        ):
             return SandboxExecutionResult(
                 executed=False,
                 blocked_reason="No Docker",

@@ -1,7 +1,7 @@
 import ast
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 
 import tree_sitter
 import tree_sitter_javascript
@@ -348,11 +348,7 @@ def _first_str_arg(call_node: ast.Call) -> str | None:
 def _extract_methods_kw(call_node: ast.Call) -> list[str]:
     for kw in call_node.keywords:
         if kw.arg == "methods" and isinstance(kw.value, (ast.List, ast.Tuple)):
-            return [
-                str(el.value)
-                for el in kw.value.elts
-                if isinstance(el, ast.Constant) and isinstance(el.value, str)
-            ]
+            return [str(el.value) for el in kw.value.elts if isinstance(el, ast.Constant) and isinstance(el.value, str)]
     return []
 
 
@@ -423,7 +419,9 @@ def _analyze_js_ts_file(rel: str, raw_bytes: bytes, parser: tree_sitter.Parser) 
                     }
                 )
             test_match = JS_TEST_RE.match(snippet)
-            if test_match and (".test." in rel or ".spec." in rel or "/tests/" in f"/{rel}" or "/__tests__/" in f"/{rel}"):
+            if test_match and (
+                ".test." in rel or ".spec." in rel or "/tests/" in f"/{rel}" or "/__tests__/" in f"/{rel}"
+            ):
                 tests.append(
                     {
                         "file_path": rel,

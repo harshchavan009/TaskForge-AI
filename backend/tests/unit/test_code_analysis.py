@@ -39,9 +39,7 @@ def test_manifest_and_code_analysis(tmp_path: Path) -> None:
     )
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_routes.py").write_text(
-        "from src.math_utils import square\n"
-        "def test_square():\n"
-        "    assert square(3) == 9\n",
+        "from src.math_utils import square\ndef test_square():\n    assert square(3) == 9\n",
         encoding="utf-8",
     )
     (tmp_path / "tests" / "client.test.ts").write_text(

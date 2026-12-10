@@ -28,11 +28,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 
-    cors_origins: str = (
-        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
-    )
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
 
-    bootstrap_admin_email: str = "admin@taskforge.local"
+    bootstrap_admin_email: str = "admin@taskforge.dev"
     bootstrap_admin_password: str = ""
     allow_public_signup: bool = False
     signup_invite_code: str = ""
@@ -121,7 +119,9 @@ class Settings(BaseSettings):
     def effective_openai_base_url(self) -> str:
         url = self.openai_base_url.rstrip("/")
         if Path("/.dockerenv").exists():
-            url = url.replace("://127.0.0.1:", "://host.docker.internal:").replace("://localhost:", "://host.docker.internal:")
+            url = url.replace("://127.0.0.1:", "://host.docker.internal:").replace(
+                "://localhost:", "://host.docker.internal:"
+            )
         return url
 
     @property

@@ -18,8 +18,7 @@ class ProviderTransportError(Exception):
 
 
 class BaseProviderTransport(Protocol):
-    def send(self, request: LLMRequest, model: str, timeout: float) -> tuple[str, TokenUsage]:
-        ...
+    def send(self, request: LLMRequest, model: str, timeout: float) -> tuple[str, TokenUsage]: ...
 
 
 def _is_retryable_status(status_code: int) -> bool:
@@ -72,11 +71,15 @@ class OpenAITransport:
         try:
             data = _post_json(f"{self._base_url}/chat/completions", headers, payload, timeout, self._client)
         except ProviderTransportError as exc:
-            if exc.code == "http_500" and "response_format" in payload and (
-                ":11434" in self._base_url or self._api_key.startswith("ollama")
+            if (
+                exc.code == "http_500"
+                and "response_format" in payload
+                and (":11434" in self._base_url or self._api_key.startswith("ollama"))
             ):
                 fallback_payload = {k: v for k, v in payload.items() if k != "response_format"}
-                data = _post_json(f"{self._base_url}/chat/completions", headers, fallback_payload, timeout, self._client)
+                data = _post_json(
+                    f"{self._base_url}/chat/completions", headers, fallback_payload, timeout, self._client
+                )
             else:
                 raise
         try:
@@ -106,9 +109,7 @@ class AnthropicTransport:
         system_parts = [m.content for m in request.messages if m.role == "system"]
         messages = [{"role": m.role, "content": m.content} for m in request.messages if m.role != "system"]
         if request.json_schema is not None:
-            system_parts.append(
-                f"Return valid JSON matching this JSON Schema only:\n{request.json_schema}"
-            )
+            system_parts.append(f"Return valid JSON matching this JSON Schema only:\n{request.json_schema}")
 
         payload: dict[str, Any] = {
             "model": model,

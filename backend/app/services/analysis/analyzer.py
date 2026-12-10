@@ -107,9 +107,7 @@ class RepoAnalysisService:
 
 def get_latest_analysis(db: Session, repository_id) -> RepoAnalysis:
     analysis = db.scalar(
-        select(RepoAnalysis)
-        .where(RepoAnalysis.repository_id == repository_id)
-        .order_by(RepoAnalysis.created_at.desc())
+        select(RepoAnalysis).where(RepoAnalysis.repository_id == repository_id).order_by(RepoAnalysis.created_at.desc())
     )
     if analysis is None:
         raise NotFoundError("No analysis has been run for this repository yet")

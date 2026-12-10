@@ -1,6 +1,6 @@
+import pytest
 from pydantic import BaseModel
 from sqlalchemy import select
-import pytest
 
 from app.core.config import get_settings
 from app.db.models.task import LLMUsageLog
@@ -31,7 +31,10 @@ def test_llm_adapter_structured_output_and_bounded_retry(db_session) -> None:
     transport = FakeTransport(
         [
             ProviderTransportError("transient 503", retryable=True, code="http_503"),
-            ('{"summary": "Add pagination", "score": 9}', TokenUsage(prompt_tokens=100, completion_tokens=20, total_tokens=120)),
+            (
+                '{"summary": "Add pagination", "score": 9}',
+                TokenUsage(prompt_tokens=100, completion_tokens=20, total_tokens=120),
+            ),
         ]
     )
     adapter = ProviderIndependentLLMAdapter(

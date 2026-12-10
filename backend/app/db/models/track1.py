@@ -1,5 +1,5 @@
-from datetime import datetime
 import uuid
+from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -58,9 +58,7 @@ class TaskSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     repository_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    created_by_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
+    created_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     base_commit_sha: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     target_count: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="planned", nullable=False, index=True)
@@ -83,9 +81,7 @@ class ManualFix(UUIDPrimaryKeyMixin, Base):
     task_set_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("task_sets.id", ondelete="CASCADE"), nullable=True, index=True
     )
-    recorded_by_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
+    recorded_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     stage: Mapped[str] = mapped_column(String(64), nullable=False)
     fix_type: Mapped[str] = mapped_column(String(64), default="manual_patch", nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)

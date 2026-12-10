@@ -109,9 +109,7 @@ def verify_repository_baseline(
 ) -> BaselineVerificationRunResponse:
     repo = get_repository_or_404(db, repository_id)
     _authorize_repo_access(repo, current_user)
-    run = BaselineVerificationService().verify_baseline(
-        db, repo, commit_sha=payload.commit_sha if payload else None
-    )
+    run = BaselineVerificationService().verify_baseline(db, repo, commit_sha=payload.commit_sha if payload else None)
     return BaselineVerificationRunResponse.model_validate(run)
 
 

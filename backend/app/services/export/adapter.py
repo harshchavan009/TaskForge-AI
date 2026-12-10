@@ -1,6 +1,6 @@
-from dataclasses import dataclass
 import json
 import re
+from dataclasses import dataclass
 from typing import Protocol
 
 from app.db.models.repository import Repository
@@ -39,8 +39,7 @@ class TaskExportAdapter(Protocol):
         implementation: ReferenceImplementation | None,
         validation_run: ValidationRun | None,
         raw_log_text: str,
-    ) -> AdaptedTaskPackage:
-        ...
+    ) -> AdaptedTaskPackage: ...
 
 
 class IsolatedOrganizerTaskAdapter:
@@ -89,9 +88,7 @@ class IsolatedOrganizerTaskAdapter:
             missing.append("validation_run")
         else:
             if validation_run.overall_state != ValidationState.PASSED.value:
-                missing.append(
-                    f"validation_run.overall_state (must be PASSED, got {validation_run.overall_state})"
-                )
+                missing.append(f"validation_run.overall_state (must be PASSED, got {validation_run.overall_state})")
             if not validation_run.baseline_results:
                 missing.append("validation_run.baseline_results")
             if not validation_run.feature_results:

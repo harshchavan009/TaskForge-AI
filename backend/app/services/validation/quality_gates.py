@@ -1,21 +1,32 @@
+import re
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
-import re
 
 from app.db.models.task import ReferenceImplementation, Task
 from app.services.tasks.duplicate_detector import _tokenize
 
 NETWORK_FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("python_http_client", re.compile(r"\b(requests|httpx|aiohttp|urllib\.request|urllib3)\s*\.\s*(get|post|put|delete|request|urlopen)\b")),
+    (
+        "python_http_client",
+        re.compile(
+            r"\b(requests|httpx|aiohttp|urllib\.request|urllib3)\s*\.\s*(get|post|put|delete|request|urlopen)\b"
+        ),
+    ),
     ("js_network_client", re.compile(r"\b(fetch|axios\.(get|post|request)|node-fetch)\s*\(")),
     ("external_url_literal", re.compile(r"https?://(?!localhost\b|127\.0\.0\.1\b|0\.0\.0\.0\b)[A-Za-z0-9._-]+")),
     ("raw_socket_connect", re.compile(r"\.connect\s*\(\s*\(")),
     ("shell_network_tool", re.compile(r"\b(curl|wget|nc|ncat)\s+")),
-    ("external_credential_lookup", re.compile(r"(OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|AWS_SECRET_ACCESS_KEY|GITHUB_TOKEN)")),
+    (
+        "external_credential_lookup",
+        re.compile(r"(OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|AWS_SECRET_ACCESS_KEY|GITHUB_TOKEN)"),
+    ),
 ]
 
 BUGFIX_FRAMING_PATTERNS: list[re.Pattern[str]] = [
-    re.compile(r"\b(fix(es|ed|ing)?\s+(a\s+)?(bug|crash|regression|defect|issue|exception|traceback|typo|broken))\b", re.IGNORECASE),
+    re.compile(
+        r"\b(fix(es|ed|ing)?\s+(a\s+)?(bug|crash|regression|defect|issue|exception|traceback|typo|broken))\b",
+        re.IGNORECASE,
+    ),
     re.compile(r"\b(bug[- ]?fix|hotfix|patch\s+bug|resolve\s+issue\s*#\d+)\b", re.IGNORECASE),
     re.compile(r"^(fix|repair|patch)\s+", re.IGNORECASE),
 ]
@@ -23,7 +34,10 @@ BUGFIX_FRAMING_PATTERNS: list[re.Pattern[str]] = [
 ADDED_PUBLIC_SYMBOL_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"^\+\s*(?:async\s+)?def\s+([A-Za-z][A-Za-z0-9_]{2,})\s*\(", re.MULTILINE),
     re.compile(r"^\+\s*class\s+([A-Za-z][A-Za-z0-9_]{2,})\b", re.MULTILINE),
-    re.compile(r"^\+\s*export\s+(?:async\s+)?(?:function|const|class|type|interface)\s+([A-Za-z][A-Za-z0-9_]{2,})\b", re.MULTILINE),
+    re.compile(
+        r"^\+\s*export\s+(?:async\s+)?(?:function|const|class|type|interface)\s+([A-Za-z][A-Za-z0-9_]{2,})\b",
+        re.MULTILINE,
+    ),
 ]
 
 
@@ -122,13 +136,9 @@ def _behavior_signature(task: Task) -> tuple[set[str], set[str], str]:
     rule_text = " ".join(
         [
             task.problem_statement or "",
+            " ".join((r.get("description", "") if isinstance(r, dict) else str(r)) for r in (task.requirements or [])),
             " ".join(
-                (r.get("description", "") if isinstance(r, dict) else str(r))
-                for r in (task.requirements or [])
-            ),
-            " ".join(
-                (a.get("criterion", "") if isinstance(a, dict) else str(a))
-                for a in (task.acceptance_criteria or [])
+                (a.get("criterion", "") if isinstance(a, dict) else str(a)) for a in (task.acceptance_criteria or [])
             ),
         ]
     )
@@ -161,7 +171,9 @@ def check_behavioral_uniqueness(
 
         # Strong penalty when two tasks hit the exact same target_files with the same behavior rules even after renaming
         behavior_score = round(0.55 * token_jaccard + 0.30 * file_overlap + 0.15 * title_ratio, 3)
-        same_target_and_high_rules = bool(cand_files and cand_files == oth_files and token_jaccard >= 0.45 and cand_type == oth_type)
+        same_target_and_high_rules = bool(
+            cand_files and cand_files == oth_files and token_jaccard >= 0.45 and cand_type == oth_type
+        )
 
         if same_variation_key or behavior_score >= similarity_threshold or same_target_and_high_rules:
             conflicts.append(
@@ -192,9 +204,7 @@ class QualityGateService:
         hermetic_ok, hermetic_violations = check_hermetic_tests(
             implementation.test_patch_diff if implementation else ""
         )
-        scope_ok, scope_violations = check_feature_scope(
-            task.title, task.problem_statement, task.task_type
-        )
+        scope_ok, scope_violations = check_feature_scope(task.title, task.problem_statement, task.task_type)
         align_ok, unmentioned = check_instruction_test_alignment(instruction_text, implementation)
         unique_ok, conflicts = check_behavioral_uniqueness(task, siblings)
 

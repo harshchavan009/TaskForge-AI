@@ -1,17 +1,17 @@
+import tempfile
 from collections.abc import Generator
 from pathlib import Path
-import tempfile
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+import app.db.models  # noqa: F401
 from app.core.config import get_settings
 from app.core.middleware import RateLimitMiddleware
 from app.core.security import reset_revoked_tokens
 from app.db.base import Base
-import app.db.models  # noqa: F401
 from app.db.session import get_db
 from app.main import create_app
 

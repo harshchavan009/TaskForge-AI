@@ -52,7 +52,9 @@ class TestEngineerAgent:
                 try:
                     resolved = validate_working_file_path(working_root, tf)
                     if resolved.is_file():
-                        content = sanitize_untrusted_text(resolved.read_text(encoding="utf-8", errors="replace"), max_chars=3000)
+                        content = sanitize_untrusted_text(
+                            resolved.read_text(encoding="utf-8", errors="replace"), max_chars=3000
+                        )
                         existing_test_examples.append(f"--- {tf} ---\n{content}")
                 except TaskForgeError:
                     continue
@@ -74,9 +76,7 @@ class TestEngineerAgent:
             f"{sanitize_untrusted_text(patch_diff, max_chars=12000)}\n"
             "<<<DIFF_END>>>\n\n"
             "Existing Test Style Reference (untrusted):\n"
-            "<<<TESTS_START>>>\n"
-            + ("\n".join(existing_test_examples) or "None detected")
-            + "\n<<<TESTS_END>>>\n\n"
+            "<<<TESTS_START>>>\n" + ("\n".join(existing_test_examples) or "None detected") + "\n<<<TESTS_END>>>\n\n"
             "Author deterministic feature tests in ONE NEW dedicated test file (e.g. tests/test_feature_<slug>.py) "
             "that strictly verify each acceptance criterion with explicit assertions, FAIL on the unmodified base commit (ImportError/AssertionError), "
             "and PASS once the implementation patch above is applied. ALWAYS include 'import pytest' and 'import click' at the top of the test file when referenced, instantiate `runner = CliRunner()` inside tests (never invent undefined pytest fixtures like `cli_runner` or `command`), remember Click `@click.option(..., callback=...)` passes `(ctx, param, value)` (wrap 1-arg helpers as `callback=lambda ctx, param, v: fn(v)`), NEVER import `OptionParser`, NEVER pass non-Commands to `CliRunner().invoke()`, and avoid emitting any Python `DeprecationWarning`. Never overwrite existing upstream test files. "

@@ -29,11 +29,11 @@ from app.services.evidence_service import (
     get_task_set_or_404,
     record_manual_fix,
 )
-from app.services.quota_service import enforce_user_quota
-from app.services.showcase_service import load_verified_evidence_for_user, resolve_verified_evidence_dir
-from app.services.repo_service import get_repository_or_404, safe_resolve_under
-from app.services.starter_repos import get_starter_spec_by_owner_repo
 from app.services.export.harbor_builder import render_instruction_md
+from app.services.quota_service import enforce_user_quota
+from app.services.repo_service import get_repository_or_404, safe_resolve_under
+from app.services.showcase_service import load_verified_evidence_for_user, resolve_verified_evidence_dir
+from app.services.starter_repos import get_starter_spec_by_owner_repo
 from app.services.tasks.task_service import get_task_or_404
 from app.services.tasks.variation_matrix import UpstreamExistenceChecker, VariationMatrixPlanner
 from app.services.validation.quality_gates import QualityGateService

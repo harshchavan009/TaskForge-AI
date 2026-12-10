@@ -1,10 +1,9 @@
-from datetime import UTC, datetime
 import uuid
+from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, JSON, Uuid
+from sqlalchemy import JSON, DateTime, Uuid
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-
 
 JSONType = JSON().with_variant(postgresql.JSONB(astext_type=None), "postgresql")
 

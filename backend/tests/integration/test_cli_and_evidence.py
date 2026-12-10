@@ -1,8 +1,8 @@
 import json
-from pathlib import Path
 import subprocess
 import sys
 import uuid
+from pathlib import Path
 
 from git import Repo
 
@@ -47,9 +47,10 @@ def test_headless_cli_and_evidence_bundle_with_declarations(temp_env: Path, tmp_
     out_dir = tmp_path / "out_bundle"
 
     # Point CLI SessionLocal/engine to test sqlite db cleanly
-    import app.db.session as session_mod
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
+
+    import app.db.session as session_mod
 
     settings = get_settings()
     test_engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
@@ -151,17 +152,33 @@ def test_load_verified_evidence_from_committed_bundle(tmp_path: Path) -> None:
     (tdir / "evidence").mkdir(parents=True)
     (tdir / "environment").mkdir(parents=True)
 
-    (tdir / "instruction.md").write_text("# Sample Task\n\n## Problem Statement\n\nAdd sample feature.\n\n## Requirements\n\n1. Support flag.\n\n## Acceptance Criteria\n\n- Tests pass.\n")
+    (tdir / "instruction.md").write_text(
+        "# Sample Task\n\n## Problem Statement\n\nAdd sample feature.\n\n## Requirements\n\n1. Support flag.\n\n## Acceptance Criteria\n\n- Tests pass.\n"
+    )
     (tdir / "environment" / "Dockerfile").write_text("FROM python:3.12-slim\n")
-    (tdir / "solution" / "patch.diff").write_text("--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -1 +1,2 @@\n+# feat\n")
-    (tdir / "tests" / "feature.patch").write_text("--- /dev/null\n+++ b/tests/test_sample.py\n@@ -0,0 +1,2 @@\n+def test_ok(): assert True\n")
-    (tdir / "tests" / "fail_to_pass.json").write_text('{"pre_solution_exit_code": 1, "post_solution_exit_code": 0, "tests": ["tests/test_sample.py"]}')
-    (tdir / "tests" / "pass_to_pass.json").write_text('{"baseline_exit_code": 0, "post_solution_exit_code": 0, "tests": ["tests/test_basic.py"]}')
-    (tdir / "evidence" / "baseline.json").write_text('{"status": "passed", "passed_count": 100, "failed_count": 0, "skipped_count": 0}')
+    (tdir / "solution" / "patch.diff").write_text(
+        "--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -1 +1,2 @@\n+# feat\n"
+    )
+    (tdir / "tests" / "feature.patch").write_text(
+        "--- /dev/null\n+++ b/tests/test_sample.py\n@@ -0,0 +1,2 @@\n+def test_ok(): assert True\n"
+    )
+    (tdir / "tests" / "fail_to_pass.json").write_text(
+        '{"pre_solution_exit_code": 1, "post_solution_exit_code": 0, "tests": ["tests/test_sample.py"]}'
+    )
+    (tdir / "tests" / "pass_to_pass.json").write_text(
+        '{"baseline_exit_code": 0, "post_solution_exit_code": 0, "tests": ["tests/test_basic.py"]}'
+    )
+    (tdir / "evidence" / "baseline.json").write_text(
+        '{"status": "passed", "passed_count": 100, "failed_count": 0, "skipped_count": 0}'
+    )
     (tdir / "evidence" / "harbor_nop.log").write_text("nop log")
     (tdir / "evidence" / "harbor_oracle.log").write_text("oracle log")
-    (tdir / "evidence" / "harbor_validation.json").write_text('{"overall_state": "PASSED", "harbor_nop_reward": 0.0, "harbor_oracle_reward": 1.0}')
-    (tdir / "evidence" / "mutation.json").write_text('{"ran": true, "total": 2, "killed": 2, "survived": 0, "kill_rate": 1.0}')
+    (tdir / "evidence" / "harbor_validation.json").write_text(
+        '{"overall_state": "PASSED", "harbor_nop_reward": 0.0, "harbor_oracle_reward": 1.0}'
+    )
+    (tdir / "evidence" / "mutation.json").write_text(
+        '{"ran": true, "total": 2, "killed": 2, "survived": 0, "kill_rate": 1.0}'
+    )
     (tdir / "evidence" / "upstream_check.json").write_text('{"status": "novel"}')
     (tdir / "evidence" / "quality_gates.json").write_text('{"passed": true, "status": "passed"}')
     (bundle / "manifest.json").write_text(
@@ -184,7 +201,13 @@ def test_load_verified_evidence_from_committed_bundle(tmp_path: Path) -> None:
                     "automation_rate": 1.0,
                     "manual_fixes": [],
                     "model_usage_calls": [
-                        {"task_id": "t1", "purpose": "implementation", "provider": "openai", "model": "qwen2.5-coder:7b", "total_tokens": 250}
+                        {
+                            "task_id": "t1",
+                            "purpose": "implementation",
+                            "provider": "openai",
+                            "model": "qwen2.5-coder:7b",
+                            "total_tokens": 250,
+                        }
                     ],
                 },
                 "tasks": [

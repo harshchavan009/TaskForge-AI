@@ -1,11 +1,11 @@
-from pathlib import Path
 import uuid
+from pathlib import Path
 
-from alembic import command
+import pytest
 from alembic.config import Config
 from git import Repo
-import pytest
 
+from alembic import command
 from app.core.config import get_settings
 from app.db.models.repository import RepositoryStatus
 from app.db.models.user import User
@@ -22,7 +22,9 @@ def _create_sample_git_repo(repo_dir: Path) -> tuple[str, str]:
     (repo_dir / "pyproject.toml").write_text('[project]\nname = "sample"\n', encoding="utf-8")
     (repo_dir / "app.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
     (repo_dir / "tests").mkdir()
-    (repo_dir / "tests" / "test_app.py").write_text("from app import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8")
+    (repo_dir / "tests" / "test_app.py").write_text(
+        "from app import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8"
+    )
     repo.index.add(["pyproject.toml", "app.py", "tests/test_app.py"])
     c1 = repo.index.commit("Initial commit")
 

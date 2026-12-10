@@ -1,6 +1,20 @@
 from fastapi import APIRouter
 
-from app.api.routes import admin, analysis, auth, benchmarks, dashboard, exports, health, implementations, repositories, tasks, track1, validations, workflows
+from app.api.routes import (
+    admin,
+    analysis,
+    auth,
+    benchmarks,
+    dashboard,
+    exports,
+    health,
+    implementations,
+    repositories,
+    tasks,
+    track1,
+    validations,
+    workflows,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)

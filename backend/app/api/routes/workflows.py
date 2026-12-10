@@ -10,8 +10,8 @@ from app.api.deps import get_current_user, require_roles
 from app.api.routes.repositories import _authorize_repo_access
 from app.core.config import get_settings
 from app.core.security import UserRole
-from app.db.models.user import User
 from app.db.models.task import WorkflowRun
+from app.db.models.user import User
 from app.db.session import SessionLocal, get_db
 from app.schemas.workflow import WorkflowRunResponse, WorkflowStartRequest
 from app.services.quota_service import enforce_user_quota
@@ -128,7 +128,7 @@ async def stream_workflow_events(
             with PollSession() as poll_db:
                 wf = poll_db.get(WorkflowRun, workflow_id)
                 if wf is None:
-                    yield "event: error\ndata: {\"detail\": \"Workflow not found\"}\n\n"
+                    yield 'event: error\ndata: {"detail": "Workflow not found"}\n\n'
                     return
 
                 logs = wf.logs or []

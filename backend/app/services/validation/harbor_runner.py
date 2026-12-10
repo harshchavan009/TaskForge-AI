@@ -1,13 +1,13 @@
-from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
 import uuid
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -104,7 +104,9 @@ def _extract_reward_from_dict(rewards: dict | None) -> tuple[bool, float | None]
     return True, float(first_val)
 
 
-def parse_harbor_job_output(out_dir: Path, agent: str, command: list[str], cmd_out: HarborCommandOutput) -> HarborTrialOutcome:
+def parse_harbor_job_output(
+    out_dir: Path, agent: str, command: list[str], cmd_out: HarborCommandOutput
+) -> HarborTrialOutcome:
     """Parse Harbor 0.25.0 JobResult / TrialResult / reward files accurately.
 
     A missing or null reward MUST be treated as environment_crash=True (reward=None), never coerced to 0.0.
@@ -152,7 +154,9 @@ def parse_harbor_job_output(out_dir: Path, agent: str, command: list[str], cmd_o
         for rjson in out_dir.rglob("reward.json"):
             try:
                 payload = json.loads(rjson.read_text(encoding="utf-8"))
-                found, parsed_val = _extract_reward_from_dict(payload if isinstance(payload, dict) else {"reward": payload})
+                found, parsed_val = _extract_reward_from_dict(
+                    payload if isinstance(payload, dict) else {"reward": payload}
+                )
                 if found:
                     reward = parsed_val
                     chosen_path = chosen_path or str(rjson)
@@ -289,7 +293,9 @@ class HarborValidationRunner:
                 run_record.harbor_job_dir = str(jobs_dir)
                 run_record.error_summary = docker_reason or "Docker unavailable for Harbor validation."
                 task.status = TaskStatus.APPROVED.value
-                return self._finalize(db, run_record, ["Docker unavailable: " + (run_record.error_summary or "")], 0.0, None)
+                return self._finalize(
+                    db, run_record, ["Docker unavailable: " + (run_record.error_summary or "")], 0.0, None
+                )
 
         if artifact.missing_items or lint_findings:
             run_record.overall_state = ValidationState.INCOMPLETE.value
@@ -322,9 +328,13 @@ class HarborValidationRunner:
             "exit_code": 0 if (not nop_outcome.environment_crash and nop_outcome.reward == 0.0) else 1,
             "reward": nop_outcome.reward,
             "environment_crash": nop_outcome.environment_crash,
-            "status": "CRASH" if nop_outcome.environment_crash else ("PASSED" if nop_outcome.reward == 0.0 else "FAILED"),
+            "status": "CRASH"
+            if nop_outcome.environment_crash
+            else ("PASSED" if nop_outcome.reward == 0.0 else "FAILED"),
         }
-        transcript.append(f"=== HARBOR NOP ===\nreward={nop_outcome.reward} crash={nop_outcome.environment_crash}\n{nop_outcome.log_excerpt}")
+        transcript.append(
+            f"=== HARBOR NOP ===\nreward={nop_outcome.reward} crash={nop_outcome.environment_crash}\n{nop_outcome.log_excerpt}"
+        )
 
         # 2. Oracle run #1 (reference patch applied -> expected reward 1.0)
         o1_dir = jobs_dir / "oracle_1"
@@ -334,7 +344,9 @@ class HarborValidationRunner:
         o1_outcome = parse_harbor_job_output(o1_dir, "oracle", o1_cmd, o1_out)
         total_duration += o1_outcome.duration_seconds
         run_record.harbor_oracle_reward = o1_outcome.reward
-        transcript.append(f"=== HARBOR ORACLE 1 ===\nreward={o1_outcome.reward} crash={o1_outcome.environment_crash}\n{o1_outcome.log_excerpt}")
+        transcript.append(
+            f"=== HARBOR ORACLE 1 ===\nreward={o1_outcome.reward} crash={o1_outcome.environment_crash}\n{o1_outcome.log_excerpt}"
+        )
 
         # 3. Oracle run #2 (flakiness detection)
         o2_dir = jobs_dir / "oracle_2"
@@ -348,17 +360,15 @@ class HarborValidationRunner:
             "attempt_1": o1_outcome.to_dict(),
             "attempt_2": o2_outcome.to_dict(),
         }
-        transcript.append(f"=== HARBOR ORACLE 2 ===\nreward={o2_outcome.reward} crash={o2_outcome.environment_crash}\n{o2_outcome.log_excerpt}")
+        transcript.append(
+            f"=== HARBOR ORACLE 2 ===\nreward={o2_outcome.reward} crash={o2_outcome.environment_crash}\n{o2_outcome.log_excerpt}"
+        )
 
         is_flaky = o1_outcome.reward != o2_outcome.reward
         run_record.is_flaky = is_flaky
         run_record.harbor_job_dir = str(jobs_dir)
 
-        crashed = (
-            nop_outcome.environment_crash
-            or o1_outcome.environment_crash
-            or o2_outcome.environment_crash
-        )
+        crashed = nop_outcome.environment_crash or o1_outcome.environment_crash or o2_outcome.environment_crash
         run_record.environment_crash = crashed
 
         run_record.feature_results = {
@@ -388,9 +398,7 @@ class HarborValidationRunner:
 
         if crashed:
             run_record.overall_state = ValidationState.ENVIRONMENT_CRASH.value
-            run_record.error_summary = (
-                "Harbor produced a null reward (environmental crash during nop or oracle trial)."
-            )
+            run_record.error_summary = "Harbor produced a null reward (environmental crash during nop or oracle trial)."
             task.status = TaskStatus.FAILED.value
             return self._finalize(db, run_record, transcript, total_duration, 1)
 
@@ -406,9 +414,7 @@ class HarborValidationRunner:
 
         if o1_outcome.reward != 1.0 or o2_outcome.reward != 1.0 or is_flaky:
             run_record.overall_state = ValidationState.FAILED.value
-            run_record.error_summary = (
-                f"Oracle reward invalid or flaky (attempt_1={o1_outcome.reward}, attempt_2={o2_outcome.reward}, flaky={is_flaky})."
-            )
+            run_record.error_summary = f"Oracle reward invalid or flaky (attempt_1={o1_outcome.reward}, attempt_2={o2_outcome.reward}, flaky={is_flaky})."
             task.status = TaskStatus.FAILED.value
             return self._finalize(db, run_record, transcript, total_duration, 1)
 

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Compass } from "lucide-react";
 import { Button, Card } from "../components/ui";
-import { ForgeLogo } from "../components/layout/AppShell";
+import { ForgeLogo } from "../components/layout/ForgeLogo";
 
 export function NotFoundPage() {
   return (

@@ -1,6 +1,6 @@
 import json
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 from git import Repo
 
@@ -40,7 +40,9 @@ def _setup_harbor_test_fixtures(db_session, tmp_path: Path):
     (upstream / "pyproject.toml").write_text('[project]\nname="click"\n', encoding="utf-8")
     (upstream / "calc.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
     (upstream / "tests").mkdir()
-    (upstream / "tests" / "test_calc.py").write_text("from calc import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8")
+    (upstream / "tests" / "test_calc.py").write_text(
+        "from calc import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8"
+    )
     repo.index.add(["pyproject.toml", "calc.py", "tests/test_calc.py"])
     repo.index.commit("Init")
 
@@ -64,8 +66,18 @@ def _setup_harbor_test_fixtures(db_session, tmp_path: Path):
         task=task,
         repository=repo_record,
         payload=ImplementTaskRequest(
-            manual_edits=[FileEditSpec(file_path="calc.py", content="def add(a: int, b: int) -> int:\n    return a + b\n\ndef mul(a: int, b: int) -> int:\n    return a * b\n")],
-            manual_test_edits=[FileEditSpec(file_path="tests/test_mul.py", content="from calc import mul\ndef test_mul():\n    assert mul(2, 3) == 6\n")],
+            manual_edits=[
+                FileEditSpec(
+                    file_path="calc.py",
+                    content="def add(a: int, b: int) -> int:\n    return a + b\n\ndef mul(a: int, b: int) -> int:\n    return a * b\n",
+                )
+            ],
+            manual_test_edits=[
+                FileEditSpec(
+                    file_path="tests/test_mul.py",
+                    content="from calc import mul\ndef test_mul():\n    assert mul(2, 3) == 6\n",
+                )
+            ],
         ),
     )
     return repo_record, task, impl
@@ -115,10 +127,10 @@ def test_harbor_validation_passes_detects_nop_gt_zero_crash_and_flaky(db_session
 
     # 2. Negative Test: baseline nop > 0.0 -> REJECTED / FAILED
     def exec_nop_passing(cmd: list[str], out_dir: Path) -> HarborCommandOutput:
-        agent = cmd[cmd.index("-a") + 1]
-        reward = 1.0 if agent == "nop" else 1.0
-        _write_harbor_job_result(out_dir, reward=reward)
-        return HarborCommandOutput(exit_code=0, stdout="already passes", stderr="", duration_seconds=0.3, out_dir=out_dir)
+        _write_harbor_job_result(out_dir, reward=1.0)
+        return HarborCommandOutput(
+            exit_code=0, stdout="already passes", stderr="", duration_seconds=0.3, out_dir=out_dir
+        )
 
     val_nop_bad = HarborValidationRunner(executor=exec_nop_passing).validate_task_with_harbor(
         db_session, task, repo_record, impl

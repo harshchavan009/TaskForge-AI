@@ -1,8 +1,8 @@
-from pathlib import Path
 import uuid
+from pathlib import Path
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -108,10 +108,7 @@ def test_logout_revokes_access_and_refresh_jtis_and_blocks_csrf_origin(client: T
     )
     assert logout_res.status_code == 204
 
-    assert (
-        client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code
-        == 401
-    )
+    assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
     assert client.post("/api/v1/auth/refresh").status_code == 401
 
 
@@ -194,8 +191,18 @@ def test_expensive_endpoint_rate_limit_enforced(
 
     headers = {"Authorization": f"Bearer {user['access_token']}"}
     # First 2 POST requests enter handler (422 allowlist rejection), 3rd must hit 429 rate limiter
-    assert client.post("/api/v1/repositories", headers=headers, json={"github_url": "https://github.com/evil/a"}).status_code == 422
-    assert client.post("/api/v1/repositories", headers=headers, json={"github_url": "https://github.com/evil/b"}).status_code == 422
+    assert (
+        client.post(
+            "/api/v1/repositories", headers=headers, json={"github_url": "https://github.com/evil/a"}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/v1/repositories", headers=headers, json={"github_url": "https://github.com/evil/b"}
+        ).status_code
+        == 422
+    )
     throttled = client.post("/api/v1/repositories", headers=headers, json={"github_url": "https://github.com/evil/c"})
     assert throttled.status_code == 429
 

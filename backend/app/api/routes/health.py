@@ -1,18 +1,56 @@
-from fastapi import APIRouter, Depends
+import threading
+import time
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.logging import get_logger
 from app.db.session import get_db
 from app.schemas.common import HealthResponse
 from app.services.baseline_service import check_git_runtime, check_harbor_runtime
 from app.services.validation.sandbox import DockerSandboxRunner
 
 router = APIRouter(tags=["health"])
+logger = get_logger("taskforge.health")
+
+_CACHE_TTL_SECONDS = 30.0
+_CACHE_LOCK = threading.Lock()
+_CACHED_RUNTIME: tuple[float, tuple[bool, str | None, str | None, bool, bool, str | None]] | None = None
+
+
+def _probe_toolchain(refresh: bool) -> tuple[bool, str | None, str | None, bool, bool, str | None]:
+    """Cache slow CLI toolchain checks (docker info, harbor --version, git --version) for 30s outside tests."""
+    global _CACHED_RUNTIME
+    settings = get_settings()
+    now = time.monotonic()
+
+    if settings.app_env != "test" and not refresh:
+        with _CACHE_LOCK:
+            if _CACHED_RUNTIME is not None and (now - _CACHED_RUNTIME[0]) < _CACHE_TTL_SECONDS:
+                return _CACHED_RUNTIME[1]
+
+    t0 = time.perf_counter()
+    docker_ok, docker_reason = DockerSandboxRunner(settings).is_docker_available()
+    harbor_version, harbor_compatible = check_harbor_runtime()
+    git_ok, git_version = check_git_runtime()
+    elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+    if elapsed_ms > 2000:
+        logger.warning("slow_health_toolchain_probe", duration_ms=elapsed_ms)
+
+    result = (docker_ok, docker_reason, harbor_version, harbor_compatible, git_ok, git_version)
+    if settings.app_env != "test":
+        with _CACHE_LOCK:
+            _CACHED_RUNTIME = (time.monotonic(), result)
+    return result
 
 
 @router.get("/health", response_model=HealthResponse)
-def health_check(db: Session = Depends(get_db)) -> HealthResponse:
+def health_check(
+    refresh: bool = Query(default=False),
+    db: Session = Depends(get_db),
+) -> HealthResponse:
     settings = get_settings()
     database_ok = True
     try:
@@ -20,9 +58,7 @@ def health_check(db: Session = Depends(get_db)) -> HealthResponse:
     except Exception:
         database_ok = False
 
-    docker_ok, docker_reason = DockerSandboxRunner(settings).is_docker_available()
-    harbor_version, harbor_compatible = check_harbor_runtime()
-    git_ok, git_version = check_git_runtime()
+    docker_ok, docker_reason, harbor_version, harbor_compatible, git_ok, git_version = _probe_toolchain(refresh=refresh)
 
     issues: list[str] = []
     if not database_ok:

@@ -1,7 +1,7 @@
-from datetime import UTC, datetime
 import json
-from pathlib import Path
 import uuid
+from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -86,11 +86,7 @@ def build_declarations_report(db: Session, task_set_id: uuid.UUID) -> dict:
                 usage_rows.append(row)
 
     fixes = list(
-        db.scalars(
-            select(ManualFix)
-            .where(ManualFix.task_set_id == task_set_id)
-            .order_by(ManualFix.created_at.asc())
-        )
+        db.scalars(select(ManualFix).where(ManualFix.task_set_id == task_set_id).order_by(ManualFix.created_at.asc()))
     )
     rate = compute_automation_rate(db, task_set_id)
 
@@ -167,13 +163,13 @@ def export_task_set_evidence_bundle(
         raise NotFoundError("Repository not found")
     spec = get_starter_spec_by_owner_repo(repo.owner_name, repo.repo_name)
     analysis = db.scalar(
-        select(RepoAnalysis)
-        .where(RepoAnalysis.repository_id == repo.id)
-        .order_by(RepoAnalysis.created_at.desc())
+        select(RepoAnalysis).where(RepoAnalysis.repository_id == repo.id).order_by(RepoAnalysis.created_at.desc())
     )
     baseline_run = db.scalar(
         select(BaselineVerificationRun)
-        .where(BaselineVerificationRun.repository_id == repo.id, BaselineVerificationRun.commit_sha == ts.base_commit_sha)
+        .where(
+            BaselineVerificationRun.repository_id == repo.id, BaselineVerificationRun.commit_sha == ts.base_commit_sha
+        )
         .order_by(BaselineVerificationRun.created_at.desc())
     )
     tasks = list(db.scalars(select(Task).where(Task.task_set_id == ts.id).order_by(Task.created_at.asc())))
@@ -194,9 +190,7 @@ def export_task_set_evidence_bundle(
             .order_by(ReferenceImplementation.created_at.desc())
         )
         val_run = db.scalar(
-            select(ValidationRun)
-            .where(ValidationRun.task_id == task.id)
-            .order_by(ValidationRun.created_at.desc())
+            select(ValidationRun).where(ValidationRun.task_id == task.id).order_by(ValidationRun.created_at.desc())
         )
         artifact = builder.build_package(
             repository=repo,
@@ -359,7 +353,7 @@ def _render_technical_explanation(manifest: dict) -> str:
         "",
         "## 2. Architecture & Reuse Choices",
         "- Reuses TaskForge's immutable Git snapshot store, tree-sitter AST/symbol analyzer, SQLAlchemy/Alembic persistence layer, and Harbor `0.25.0` SDK (`TaskConfig`, `harbor lint`, `harbor run -a nop/oracle`).",
-        "- Enforces strict Docker isolation: untrusted repository code, baseline setup/test commands, Harbor trials (`network_mode = \"no-network\"`), and mutation runs never execute directly on host.",
+        '- Enforces strict Docker isolation: untrusted repository code, baseline setup/test commands, Harbor trials (`network_mode = "no-network"`), and mutation runs never execute directly on host.',
         "",
         "## 3. Variation Strategy (5 Substantively Distinct Tasks)",
         "- Uses a five-axis VariationMatrixPlanner (`option_delimiter_rule`, `strict_unknown_key_behavior`, `context_lifecycle_hook`, `diagnostic_formatting_contract`, `multi_stage_pipeline_composition`) spanning both `feature` and `behavior_change` task types.",

@@ -1,5 +1,5 @@
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 from git import Repo
 
@@ -75,8 +75,14 @@ def test_analysis_endpoints_and_security_guards(client, db_session, tmp_path: Pa
     assert len(data["api_endpoints"]) == 1
     assert data["api_endpoints"][0]["path"] == "/hello"
     assert len(data["test_inventory"]) == 1
-    assert data["test_inventory"][0]["test_name"] == "test_square" or data["test_inventory"][0]["test_name"] == "test_greet"
-    assert any(e["source"] == "api.py" and e["target"] == "service.py" and e["is_internal"] for e in data["module_graph"]["edges"])
+    assert (
+        data["test_inventory"][0]["test_name"] == "test_square"
+        or data["test_inventory"][0]["test_name"] == "test_greet"
+    )
+    assert any(
+        e["source"] == "api.py" and e["target"] == "service.py" and e["is_internal"]
+        for e in data["module_graph"]["edges"]
+    )
 
     # Fetch stored analysis
     fetch_res = client.get(f"/api/v1/repositories/{repo_record.id}/analysis", headers=headers)

@@ -1,7 +1,7 @@
-from pathlib import Path
 import subprocess
 import sys
 import uuid
+from pathlib import Path
 
 from git import Repo
 
@@ -53,10 +53,14 @@ def _setup_calc_repo(repo_dir: Path) -> None:
     with repo.config_writer() as cw:
         cw.set_value("user", "name", "TaskForge Test")
         cw.set_value("user", "email", "test@taskforge.local")
-    (repo_dir / "pyproject.toml").write_text('[project]\nname = "calc"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8")
+    (repo_dir / "pyproject.toml").write_text(
+        '[project]\nname = "calc"\n[tool.pytest.ini_options]\ntestpaths=["tests"]\n', encoding="utf-8"
+    )
     (repo_dir / "calc.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
     (repo_dir / "tests").mkdir()
-    (repo_dir / "tests" / "test_calc.py").write_text("from calc import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8")
+    (repo_dir / "tests" / "test_calc.py").write_text(
+        "from calc import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8"
+    )
     repo.index.add(["pyproject.toml", "calc.py", "tests/test_calc.py"])
     repo.index.commit("Initial calc")
 

@@ -1,11 +1,11 @@
-from dataclasses import dataclass
-from pathlib import Path
 import re
 import shlex
 import shutil
 import subprocess
 import time
 import uuid
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from app.core.config import Settings, get_settings
@@ -48,8 +48,7 @@ class SandboxRunnerProtocol(Protocol):
         command: list[str],
         image: str,
         timeout_seconds: int | None = None,
-    ) -> SandboxExecutionResult:
-        ...
+    ) -> SandboxExecutionResult: ...
 
 
 def validate_sandbox_command(raw_command: str) -> list[str]:
@@ -79,14 +78,18 @@ def validate_sandbox_command(raw_command: str) -> list[str]:
             code="disallowed_test_runner",
         )
 
-    if binary in {"python", "python3"} and (len(tokens) < 3 or tokens[1] != "-m" or tokens[2] not in {"pytest", "unittest"}):
+    if binary in {"python", "python3"} and (
+        len(tokens) < 3 or tokens[1] != "-m" or tokens[2] not in {"pytest", "unittest"}
+    ):
         raise TaskForgeError(
             "Python invocation in sandbox is restricted to '-m pytest' or '-m unittest'",
             status_code=422,
             code="unsafe_command",
         )
     if binary == "npm" and (len(tokens) < 2 or tokens[1] not in {"test", "run"}):
-        raise TaskForgeError("npm invocation in sandbox is restricted to 'npm test' or 'npm run <script>'", status_code=422)
+        raise TaskForgeError(
+            "npm invocation in sandbox is restricted to 'npm test' or 'npm run <script>'", status_code=422
+        )
 
     for arg in tokens[1:]:
         if not re.match(r"^[A-Za-z0-9_./:=,+\-]+$", arg):
@@ -269,7 +272,7 @@ class DockerSandboxRunner:
         if self._settings.sandbox_network_disabled:
             create_cmd.extend(["--network", "none"])
         create_cmd.append(image)
-        create_cmd.extend(["sh", "-lc", "exec \"$@\"", "--", *command])
+        create_cmd.extend(["sh", "-lc", 'exec "$@"', "--", *command])
 
         try:
             cr = subprocess.run(create_cmd, capture_output=True, text=True, timeout=30, check=False)
@@ -283,8 +286,16 @@ class DockerSandboxRunner:
                     stderr=cr.stderr,
                     container_args=docker_cmd,
                 )
-            subprocess.run([docker_bin, "cp", f"{workspace_path.resolve()}/.", f"{cname}:/workspace"], check=True, capture_output=True, text=True, timeout=60)
-            proc = subprocess.run([docker_bin, "start", "-a", cname], capture_output=True, text=True, timeout=timeout, check=False)
+            subprocess.run(
+                [docker_bin, "cp", f"{workspace_path.resolve()}/.", f"{cname}:/workspace"],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            proc = subprocess.run(
+                [docker_bin, "start", "-a", cname], capture_output=True, text=True, timeout=timeout, check=False
+            )
             return SandboxExecutionResult(
                 executed=True,
                 blocked_reason=None,

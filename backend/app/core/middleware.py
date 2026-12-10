@@ -1,6 +1,6 @@
-from collections import defaultdict, deque
 import time
 import uuid
+from collections import defaultdict, deque
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -36,9 +36,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "form-action 'self'"
         )
         if settings.app_env == "production":
-            response.headers["Strict-Transport-Security"] = (
-                "max-age=31536000; includeSubDomains"
-            )
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
 
@@ -80,18 +78,22 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         client_ip = request.client.host if request.client else "unknown"
         path = request.url.path
         is_auth = path.startswith("/api/v1/auth")
-        is_expensive = request.method == "POST" and any(
-            path.startswith(prefix)
-            for prefix in (
-                "/api/v1/task-sets",
-                "/api/v1/tasks/generate",
-                "/api/v1/workflows/run",
-                "/api/v1/benchmarks/run",
-                "/api/v1/repositories",
-                "/api/v1/validations",
-                "/api/v1/analysis",
+        is_expensive = (
+            request.method == "POST"
+            and any(
+                path.startswith(prefix)
+                for prefix in (
+                    "/api/v1/task-sets",
+                    "/api/v1/tasks/generate",
+                    "/api/v1/workflows/run",
+                    "/api/v1/benchmarks/run",
+                    "/api/v1/repositories",
+                    "/api/v1/validations",
+                    "/api/v1/analysis",
+                )
             )
-        ) and not path.endswith("/evidence-status")
+            and not path.endswith("/evidence-status")
+        )
         if is_auth:
             tier = "auth"
             limit = settings.auth_rate_limit_per_minute

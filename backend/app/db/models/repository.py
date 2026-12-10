@@ -1,6 +1,6 @@
+import uuid
 from datetime import datetime
 from enum import StrEnum
-import uuid
 
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column

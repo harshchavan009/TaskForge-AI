@@ -1,10 +1,10 @@
-from datetime import UTC, datetime
 import hashlib
 import json
-from pathlib import Path
 import threading
 import uuid
 import zipfile
+from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -194,7 +194,16 @@ def _load_verified_evidence_locked(
         for tf in m_row.get("target_files") or []:
             if isinstance(tf, str) and tf not in module_paths:
                 module_paths.append(tf)
-    for default_mod in ("src/click/__init__.py", "src/click/core.py", "src/click/decorators.py", "src/click/exceptions.py", "src/click/formatting.py", "src/click/globals.py", "src/click/parser.py", "src/click/utils.py"):
+    for default_mod in (
+        "src/click/__init__.py",
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/exceptions.py",
+        "src/click/formatting.py",
+        "src/click/globals.py",
+        "src/click/parser.py",
+        "src/click/utils.py",
+    ):
         if default_mod not in module_paths:
             module_paths.append(default_mod)
 
@@ -259,11 +268,11 @@ def _load_verified_evidence_locked(
             except Exception as exc:
                 logger.warning("showcase_analysis_fallback", error=type(exc).__name__)
         if db.scalar(select(RepoAnalysis).where(RepoAnalysis.repository_id == repo.id)) is None:
-            module_nodes = [{"id": p, "path": p, "language": str(repo_meta.get("language") or "Python")} for p in module_paths]
+            module_nodes = [
+                {"id": p, "path": p, "language": str(repo_meta.get("language") or "Python")} for p in module_paths
+            ]
             module_edges = [
-                {"source": p, "target": "src/click/__init__.py"}
-                for p in module_paths
-                if p != "src/click/__init__.py"
+                {"source": p, "target": "src/click/__init__.py"} for p in module_paths if p != "src/click/__init__.py"
             ]
             analysis = RepoAnalysis(
                 repository_id=repo.id,
@@ -294,7 +303,9 @@ def _load_verified_evidence_locked(
         docker_image=str(baseline_json.get("docker_image") or f"taskforge-baseline-{starter_key}"),
         setup_command=str(baseline_json.get("setup_command") or (spec.setup_command if spec else "pip install -e .")),
         test_command=str(baseline_json.get("test_command") or (spec.test_command if spec else "pytest")),
-        passed_count=int(baseline_json.get("passed_count") or (manifest.get("baseline_verification") or {}).get("passed_count") or 0),
+        passed_count=int(
+            baseline_json.get("passed_count") or (manifest.get("baseline_verification") or {}).get("passed_count") or 0
+        ),
         failed_count=int(baseline_json.get("failed_count") or 0),
         skipped_count=int(baseline_json.get("skipped_count") or 0),
         duration_seconds=float(baseline_json.get("duration_seconds") or 0.0),
@@ -354,7 +365,9 @@ def _load_verified_evidence_locked(
             requirements=reqs,
             acceptance_criteria=criteria,
             starting_commit_sha=base_commit,
-            status=TaskStatus.EXPORTED.value if is_passed else (TaskStatus.FAILED.value if vstate == ValidationState.FAILED.value else TaskStatus.DRAFT.value),
+            status=TaskStatus.EXPORTED.value
+            if is_passed
+            else (TaskStatus.FAILED.value if vstate == ValidationState.FAILED.value else TaskStatus.DRAFT.value),
             duplicate_check={"is_duplicate": False, "max_similarity": 0.0},
             task_set_id=task_set.id,
             task_type=str(item.get("task_type") or "feature"),
@@ -368,8 +381,16 @@ def _load_verified_evidence_locked(
         task_id_map[str(item.get("task_id"))] = task.id
         created_tasks.append(task)
 
-        patch_diff = (tdir / "solution" / "patch.diff").read_text(encoding="utf-8", errors="replace") if (tdir / "solution" / "patch.diff").is_file() else ""
-        test_patch_diff = (tdir / "tests" / "feature.patch").read_text(encoding="utf-8", errors="replace") if (tdir / "tests" / "feature.patch").is_file() else ""
+        patch_diff = (
+            (tdir / "solution" / "patch.diff").read_text(encoding="utf-8", errors="replace")
+            if (tdir / "solution" / "patch.diff").is_file()
+            else ""
+        )
+        test_patch_diff = (
+            (tdir / "tests" / "feature.patch").read_text(encoding="utf-8", errors="replace")
+            if (tdir / "tests" / "feature.patch").is_file()
+            else ""
+        )
         impl = ReferenceImplementation(
             task_id=task.id,
             patch_diff=patch_diff,
@@ -384,8 +405,16 @@ def _load_verified_evidence_locked(
 
         f2p = _read_json(tdir / "tests" / "fail_to_pass.json", {})
         p2p = _read_json(tdir / "tests" / "pass_to_pass.json", {})
-        nop_log = (tdir / "evidence" / "harbor_nop.log").read_text(encoding="utf-8", errors="replace") if (tdir / "evidence" / "harbor_nop.log").is_file() else ""
-        oracle_log = (tdir / "evidence" / "harbor_oracle.log").read_text(encoding="utf-8", errors="replace") if (tdir / "evidence" / "harbor_oracle.log").is_file() else ""
+        nop_log = (
+            (tdir / "evidence" / "harbor_nop.log").read_text(encoding="utf-8", errors="replace")
+            if (tdir / "evidence" / "harbor_nop.log").is_file()
+            else ""
+        )
+        oracle_log = (
+            (tdir / "evidence" / "harbor_oracle.log").read_text(encoding="utf-8", errors="replace")
+            if (tdir / "evidence" / "harbor_oracle.log").is_file()
+            else ""
+        )
 
         val_id = uuid.uuid4()
         log_key = f"{val_id}.log"
@@ -432,8 +461,14 @@ def _load_verified_evidence_locked(
             harbor_oracle_retry_reward=hval.get("harbor_oracle_retry_reward"),
             is_flaky=bool(hval.get("is_flaky", False)),
             environment_crash=bool(hval.get("environment_crash", False)),
-            nop_job_result={"reward": hval.get("harbor_nop_reward"), "log_excerpt": nop_log[-2000:]} if nop_log else None,
-            oracle_job_result={"attempt_1": {"reward": hval.get("harbor_oracle_reward"), "log_excerpt": oracle_log[-2500:]}} if oracle_log else None,
+            nop_job_result={"reward": hval.get("harbor_nop_reward"), "log_excerpt": nop_log[-2000:]}
+            if nop_log
+            else None,
+            oracle_job_result={
+                "attempt_1": {"reward": hval.get("harbor_oracle_reward"), "log_excerpt": oracle_log[-2500:]}
+            }
+            if oracle_log
+            else None,
             upstream_check=upstream.get("task_matrix_entry") or upstream or None,
             completed_at=datetime.now(UTC),
         )

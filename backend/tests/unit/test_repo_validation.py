@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from pydantic import ValidationError
 import pytest
+from pydantic import ValidationError
 
 from app.core.exceptions import TaskForgeError
 from app.schemas.repository import RepositoryIngestRequest, parse_github_url

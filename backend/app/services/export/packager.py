@@ -1,8 +1,8 @@
 import hashlib
-from pathlib import Path, PurePosixPath
 import re
 import uuid
 import zipfile
+from pathlib import Path, PurePosixPath
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,7 +23,6 @@ from app.db.models.task import (
 from app.services.export.adapter import (
     AdaptedTaskPackage,
     HarborTaskAdapter,
-    IsolatedOrganizerTaskAdapter,
     TaskExportAdapter,
 )
 from app.services.repo_service import safe_resolve_under
@@ -60,9 +59,13 @@ def validate_archive_member_path(member_path: str, max_depth: int) -> str:
     norm = member_path.strip()
     pure = PurePosixPath(norm)
     if not norm or norm.startswith("/") or ".." in pure.parts or "\\" in norm:
-        raise TaskForgeError(f"Unsafe archive entry path blocked: {member_path}", status_code=400, code="zip_slip_blocked")
+        raise TaskForgeError(
+            f"Unsafe archive entry path blocked: {member_path}", status_code=400, code="zip_slip_blocked"
+        )
     if len(pure.parts) > max_depth:
-        raise TaskForgeError("Archive entry exceeds maximum nesting depth", status_code=400, code="archive_depth_exceeded")
+        raise TaskForgeError(
+            "Archive entry exceeds maximum nesting depth", status_code=400, code="archive_depth_exceeded"
+        )
     return pure.as_posix()
 
 
@@ -144,8 +147,7 @@ class TaskExportService:
                 raw_log_text=scrub_secrets_from_text(raw_log_text, self._settings),
             )
         scrubbed_files = {
-            path: scrub_secrets_from_text(content, self._settings)
-            for path, content in adapted.files.items()
+            path: scrub_secrets_from_text(content, self._settings) for path, content in adapted.files.items()
         }
         adapted.files = scrubbed_files
         return adapted, validation_run

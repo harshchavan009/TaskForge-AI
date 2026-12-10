@@ -171,7 +171,7 @@ def _discover_via_llm(
     for item in parsed.opportunities[:max_opportunities]:
         filtered_files = [f for f in item.target_files if f in valid_paths]
         if not filtered_files and valid_paths:
-            filtered_files = [sorted(valid_paths)[0]]
+            filtered_files = [min(valid_paths)]
         results.append(
             {
                 "title": item.title,
@@ -192,9 +192,7 @@ def _discover_via_static_signals(analysis: RepoAnalysis, max_opportunities: int)
     tests = analysis.test_inventory or []
 
     tested_targets = {
-        edge["target"]
-        for edge in edges
-        if edge.get("is_internal") and ("test" in edge["source"].lower())
+        edge["target"] for edge in edges if edge.get("is_internal") and ("test" in edge["source"].lower())
     }
     test_files = {t["file_path"] for t in tests}
 
@@ -223,11 +221,7 @@ def _discover_via_static_signals(analysis: RepoAnalysis, max_opportunities: int)
         )
 
     # Signal 2: Non-test source modules with symbols that lack direct test-file import edges
-    non_test_nodes = [
-        n
-        for n in nodes
-        if "test" not in n["path"].lower() and not n["path"].endswith("__init__.py")
-    ]
+    non_test_nodes = [n for n in nodes if "test" not in n["path"].lower() and not n["path"].endswith("__init__.py")]
     non_test_nodes.sort(key=lambda n: n.get("symbol_count", 0), reverse=True)
 
     for node in non_test_nodes:

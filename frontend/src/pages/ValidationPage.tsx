@@ -498,7 +498,7 @@ export function ValidationPage() {
                 {sandboxFixOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                 <span>How to fix</span>
               </Button>
-              <Button type="button" variant="secondary" size="sm" onClick={refreshHealth}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => refreshHealth(true)}>
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Recheck</span>
               </Button>

@@ -1,10 +1,9 @@
 import ast
-from dataclasses import dataclass
-
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 
 from sqlalchemy.orm import Session
 
@@ -157,7 +156,15 @@ def generate_line_mutants(file_path: str, source_text: str, max_mutants: int = 8
     if not file_path.endswith((".ts", ".tsx", ".js", ".jsx", ".cpp", ".cc", ".h", ".hpp")):
         return []
 
-    swaps = [("===", "!=="), ("==", "!="), ("!=", "=="), ("true", "false"), ("false", "true"), (" + ", " - "), (" - ", " + ")]
+    swaps = [
+        ("===", "!=="),
+        ("==", "!="),
+        ("!=", "=="),
+        ("true", "false"),
+        ("false", "true"),
+        (" + ", " - "),
+        (" - ", " + "),
+    ]
     lines = source_text.splitlines(keepends=True)
     mutants: list[MutantCandidate] = []
     for idx, line in enumerate(lines):
@@ -205,7 +212,14 @@ def _extract_changed_lines_by_file(patch_diff: str) -> dict[str, set[int]]:
         elif current_file and line.startswith("+") and not line.startswith("+++"):
             changed[current_file].add(new_line)
             new_line += 1
-        elif current_file and not line.startswith("-") and not line.startswith("\\") and not line.startswith("diff ") and not line.startswith("index ") and not line.startswith("---"):
+        elif (
+            current_file
+            and not line.startswith("-")
+            and not line.startswith("\\")
+            and not line.startswith("diff ")
+            and not line.startswith("index ")
+            and not line.startswith("---")
+        ):
             new_line += 1
     return changed
 
@@ -249,7 +263,7 @@ class MutationTestingService:
         # Prepare a temporary workspace with the validated patches applied to extract mutants
         changed_lines_map = _extract_changed_lines_by_file(implementation.patch_diff)
         prioritized_files = sorted(
-            list(implementation.changed_files or []),
+            implementation.changed_files or [],
             key=lambda p: (1 if p.endswith("__init__.py") else 0, p),
         )
         prep_ws = self._repo_service.create_working_copy(repository)

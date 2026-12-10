@@ -1,6 +1,6 @@
+import uuid
 from datetime import datetime
 from enum import StrEnum
-import uuid
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -32,8 +32,12 @@ class ValidationState(StrEnum):
 class Task(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "tasks"
 
-    repository_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True)
-    opportunity_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("task_opportunities.id", ondelete="SET NULL"), nullable=True)
+    repository_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    opportunity_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("task_opportunities.id", ondelete="SET NULL"), nullable=True
+    )
     created_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     problem_statement: Mapped[str] = mapped_column(Text, nullable=False)
@@ -56,8 +60,12 @@ class Task(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 class WorkflowRun(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "workflow_runs"
 
-    repository_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True)
-    task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True, index=True)
+    repository_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     triggered_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="queued", nullable=False, index=True)
     current_stage: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -74,7 +82,9 @@ class ReferenceImplementation(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "reference_implementations"
 
     task_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True)
-    workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("workflow_runs.id", ondelete="SET NULL"), nullable=True)
+    workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("workflow_runs.id", ondelete="SET NULL"), nullable=True
+    )
     patch_diff: Mapped[str] = mapped_column(Text, default="", nullable=False)
     changed_files: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
     test_patch_diff: Mapped[str] = mapped_column(Text, default="", nullable=False)
@@ -88,8 +98,12 @@ class ValidationRun(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "validation_runs"
 
     task_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True)
-    implementation_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("reference_implementations.id", ondelete="SET NULL"), nullable=True)
-    overall_state: Mapped[str] = mapped_column(String(32), default=ValidationState.PENDING.value, nullable=False, index=True)
+    implementation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("reference_implementations.id", ondelete="SET NULL"), nullable=True
+    )
+    overall_state: Mapped[str] = mapped_column(
+        String(32), default=ValidationState.PENDING.value, nullable=False, index=True
+    )
     baseline_results: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
     feature_results: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
     regression_results: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
@@ -115,7 +129,9 @@ class TaskExport(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "task_exports"
 
     task_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True)
-    validation_run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("validation_runs.id", ondelete="CASCADE"), nullable=False)
+    validation_run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("validation_runs.id", ondelete="CASCADE"), nullable=False
+    )
     exported_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     adapter_name: Mapped[str] = mapped_column(String(128), nullable=False)
     adapter_version: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -146,7 +162,9 @@ class BenchmarkRun(UUIDPrimaryKeyMixin, Base):
 class LLMUsageLog(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "llm_usage_logs"
 
-    workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("workflow_runs.id", ondelete="SET NULL"), nullable=True, index=True)
+    workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("workflow_runs.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     task_set_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("task_sets.id", ondelete="SET NULL"), nullable=True, index=True
     )

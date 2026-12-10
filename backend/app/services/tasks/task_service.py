@@ -191,7 +191,11 @@ def _generate_spec_via_llm(
     provider: LLMProvider,
     workflow_run_id: uuid.UUID | None = None,
 ) -> _LLMTaskSpec:
-    target_hint = opportunity.target_files if opportunity else [n["path"] for n in (analysis.module_graph or {}).get("nodes", [])[:3]]
+    target_hint = (
+        opportunity.target_files
+        if opportunity
+        else [n["path"] for n in (analysis.module_graph or {}).get("nodes", [])[:3]]
+    )
     title_hint = payload.custom_title or (opportunity.title if opportunity else "Implement verified feature extension")
     prompt = (
         f"Repository: {repository.owner_name}/{repository.repo_name} @ {repository.resolved_commit_sha}\n"
@@ -243,14 +247,20 @@ def _generate_spec_from_analysis(
         else [n["path"] for n in nodes[: payload.constraints.max_files]]
     )
     primary_file = target_files[0] if target_files else "app.py"
-    title = payload.custom_title or (opportunity.title if opportunity else f"Extend {primary_file} with validated behavior")
+    title = payload.custom_title or (
+        opportunity.title if opportunity else f"Extend {primary_file} with validated behavior"
+    )
 
     constraints_summary = (
         f"Difficulty: {payload.constraints.difficulty}; "
         f"Max modified files: {payload.constraints.max_files}; "
         f"Preserve public API: {payload.constraints.preserve_public_api}."
     )
-    extra = f" Additional instructions: {payload.constraints.custom_instructions}" if payload.constraints.custom_instructions else ""
+    extra = (
+        f" Additional instructions: {payload.constraints.custom_instructions}"
+        if payload.constraints.custom_instructions
+        else ""
+    )
 
     problem_statement = (
         f"In repository {repository.owner_name}/{repository.repo_name} pinned at commit "

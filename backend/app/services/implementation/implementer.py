@@ -1,5 +1,5 @@
-from typing import Literal
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -11,7 +11,7 @@ from app.core.logging import get_logger
 from app.db.models.analysis import RepoAnalysis
 from app.db.models.repository import Repository, RepositoryStatus
 from app.db.models.task import ReferenceImplementation, Task, TaskStatus
-from app.schemas.implementation import FileEditSpec, ImplementTaskRequest
+from app.schemas.implementation import ImplementTaskRequest
 from app.schemas.llm import LLMMessage, LLMProvider, LLMRequest
 from app.services.implementation.patch_utils import (
     apply_edits_and_generate_diff,
@@ -76,22 +76,26 @@ class ReferenceImplementationAgent:
 
         is_manual = bool(payload.manual_edits)
         provider = LLMProvider(payload.provider or self._settings.llm_default_provider)
-        if not is_manual and not has_provider_key(self._settings, provider):
-            # Allow test-injected custom transports in unit/integration tests when transports were overridden
-            if not getattr(self._llm, "_custom_transport_override", False):
-                raise TaskForgeError(
-                    f"No LLM API key configured for provider '{provider.value}'. "
-                    "Configure OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY in backend .env, "
-                    "or submit manual patch edits.",
-                    status_code=400,
-                    code="missing_llm_api_key",
-                )
+        if (
+            not is_manual
+            and not has_provider_key(self._settings, provider)
+            and not getattr(self._llm, "_custom_transport_override", False)
+        ):
+            raise TaskForgeError(
+                f"No LLM API key configured for provider '{provider.value}'. "
+                "Configure OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY in backend .env, "
+                "or submit manual patch edits.",
+                status_code=400,
+                code="missing_llm_api_key",
+            )
 
         working_root = self._repo_service.create_working_copy(repository)
         try:
             if is_manual:
                 impl_edits = [(e.file_path, e.content) for e in payload.manual_edits or []]
-                summary = payload.manual_summary or "Manual reference implementation applied against isolated working copy."
+                summary = (
+                    payload.manual_summary or "Manual reference implementation applied against isolated working copy."
+                )
             else:
                 impl_edits, summary = self._generate_code_via_llm(
                     db=db,
@@ -175,20 +179,20 @@ class ReferenceImplementationAgent:
         repair_feedback: str | None = None,
     ) -> tuple[list[tuple[str, str]], str]:
         target_files = [
-            req["target_file"]
-            for req in (task.requirements or [])
-            if isinstance(req, dict) and req.get("target_file")
+            req["target_file"] for req in (task.requirements or []) if isinstance(req, dict) and req.get("target_file")
         ]
         if not target_files and analysis:
             target_files = [
-                n["path"]
-                for n in (analysis.module_graph or {}).get("nodes", [])[:3]
-                if "test" not in n["path"].lower()
+                n["path"] for n in (analysis.module_graph or {}).get("nodes", [])[:3] if "test" not in n["path"].lower()
             ]
 
         file_contexts: list[str] = []
         package_entry = next(
-            (p for p in ("src/click/__init__.py", "src/index.ts", "include/json/json.h") if validate_working_file_path(working_root, p).is_file()),
+            (
+                p
+                for p in ("src/click/__init__.py", "src/index.ts", "include/json/json.h")
+                if validate_working_file_path(working_root, p).is_file()
+            ),
             None,
         )
         all_targets = list(dict.fromkeys([*target_files[:2], *([package_entry] if package_entry else [])]))

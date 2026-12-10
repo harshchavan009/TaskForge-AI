@@ -1,5 +1,5 @@
-from datetime import datetime
 import uuid
+from datetime import datetime
 
 from sqlalchemy import DateTime, Float, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -10,7 +10,9 @@ from app.db.base import Base, JSONType, UUIDPrimaryKeyMixin, utcnow
 class RepoAnalysis(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "repo_analyses"
 
-    repository_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True)
+    repository_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     commit_sha: Mapped[str] = mapped_column(String(64), nullable=False)
     languages: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
     frameworks: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
@@ -28,7 +30,9 @@ class RepoAnalysis(UUIDPrimaryKeyMixin, Base):
 class TaskOpportunity(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "task_opportunities"
 
-    repository_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True)
+    repository_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     analysis_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("repo_analyses.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     rationale: Mapped[str] = mapped_column(Text, nullable=False)

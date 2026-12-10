@@ -354,7 +354,7 @@ export function BenchmarkPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={refreshHealth}
+                    onClick={() => refreshHealth(true)}
                     className="inline-flex items-center gap-1 font-mono text-[11.5px] text-link underline-offset-2 hover:underline"
                   >
                     <RefreshCw className="h-3 w-3" strokeWidth={1.5} />
