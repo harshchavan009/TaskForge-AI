@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -29,6 +30,7 @@ import {
   Card,
   CardHeader,
   Checkbox,
+  CopyButton,
   EmptyState,
   Input,
   PageHeader,
@@ -337,7 +339,7 @@ export function SubmissionKitPage() {
           </div>
           <div className="text-[12px] text-ink-tertiary">
             {declarations
-              ? `${declarations.task_count - declarations.manual_fix_count} of ${declarations.task_count} tasks with zero manual edits`
+              ? `${Math.max(0, declarations.task_count - new Set((declarations.manual_fixes || []).map((f) => f.task_id).filter(Boolean)).size)} of ${declarations.task_count} tasks automated (${declarations.manual_fix_count} manual fix logs)`
               : "Computed from real task set records"}
           </div>
         </Card>
@@ -526,6 +528,91 @@ export function SubmissionKitPage() {
           </div>
         </Card>
       </div>
+
+      {/* Computed Evidence & Documentation Links + Per-Task Reproduce Commands */}
+      <Card>
+        <CardHeader
+          title="Committed Evidence Links & Per-Task Reproduction"
+          description="Computed references to the verified repository artifacts, documentation, and exact Harbor 0.25.x trial commands."
+          action={
+            <Link to="/docs#reproduce">
+              <Button size="sm" variant="secondary">
+                <span>How to Reproduce</span>
+              </Button>
+            </Link>
+          }
+        />
+        <div className="space-y-4 p-5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                label: "Evidence Folder",
+                path: activeSetSummary?.out_dir?.includes("click_release")
+                  ? "artifacts/click_release/"
+                  : activeSetSummary?.out_dir || "artifacts/click_release/",
+              },
+              {
+                label: "Bundle Manifest",
+                path: "artifacts/click_release/manifest.json",
+              },
+              {
+                label: "Technical Explanation",
+                path: "docs/TECHNICAL_EXPLANATION.md",
+              },
+              {
+                label: "Demo Script & Audit",
+                path: "docs/DEMO_SCRIPT.md | docs/PRE_SUBMISSION_AUDIT.md",
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="flex flex-col justify-between gap-2 rounded-[8px] border border-border bg-surface-2/60 p-3"
+              >
+                <div className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+                  {item.label}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <code className="truncate font-mono text-[12px] text-ink-primary">{item.path}</code>
+                  <CopyButton value={item.path} label="Copy path" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {setTasks.length > 0 ? (
+            <div className="space-y-2.5 border-t border-border pt-4">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+                Reproduce Each Task ({setTasks.length})
+              </div>
+              <div className="space-y-2">
+                {setTasks.map((t, idx) => {
+                  const pkgDir = t.harbor_package_dir || "";
+                  const slugFolder = pkgDir.split("/").filter(Boolean).pop() || t.id;
+                  const relPkgPath = `artifacts/click_release/${slugFolder}`;
+                  const reproCmd = `harbor run -p ${relPkgPath} -a nop -k 1 -o /tmp/nop_${idx + 1} --no-delete -y && harbor run -p ${relPkgPath} -a oracle -k 1 -o /tmp/oracle_${idx + 1} --no-delete -y`;
+                  return (
+                    <div
+                      key={t.id}
+                      className="rounded-[8px] border border-border bg-canvas/75 p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Badge tone="neutral">Task {idx + 1}</Badge>
+                          <span className="text-[13px] font-medium text-ink-primary">{t.title}</span>
+                        </div>
+                        <CopyButton value={reproCmd} label="Copy nop & oracle commands" />
+                      </div>
+                      <pre className="mt-2 overflow-x-auto font-mono text-[11.5px] leading-relaxed text-ink-secondary">
+                        {`harbor run -p ${relPkgPath} -a nop -k 1 -o /tmp/nop_${idx + 1} --no-delete -y\nharbor run -p ${relPkgPath} -a oracle -k 1 -o /tmp/oracle_${idx + 1} --no-delete -y`}
+                      </pre>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </Card>
 
       {/* Editable Technical Explanation */}
       <Card>

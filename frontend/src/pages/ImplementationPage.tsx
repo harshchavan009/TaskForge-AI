@@ -172,7 +172,7 @@ export function ImplementationPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Implementation"
+        title="Solution & Tests"
         description="Generate or manually author reference patches and feature tests in isolated working copies."
         actions={
           <div className="flex flex-wrap items-center gap-2.5">

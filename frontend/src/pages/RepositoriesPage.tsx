@@ -250,8 +250,14 @@ export function RepositoriesPage() {
                     (r.owner_name.toLowerCase() === starter.owner_name.toLowerCase() &&
                       r.repo_name.toLowerCase() === starter.repo_name.toLowerCase()),
                 );
+                const DEFAULT_RELEASE_TAGS: Record<string, string> = {
+                  click: "8.5.1",
+                  zod: "v3.24.2",
+                  jsoncpp: "1.9.6",
+                };
                 const isSelected = Boolean(connectedRepo && selectedRepo?.id === connectedRepo.id);
-                const refVal = starterRefInputs[starter.key] ?? "";
+                const refVal =
+                  starterRefInputs[starter.key] ?? DEFAULT_RELEASE_TAGS[starter.key] ?? "";
                 const safeHref = safeExternalHttpsUrl(starter.github_url);
                 const busy =
                   connectStarterMutation.isPending && pendingStarterKey === starter.key;
@@ -325,7 +331,7 @@ export function RepositoriesPage() {
                             htmlFor={`starter-ref-${starter.key}`}
                             className="mb-1 block text-[11.5px] text-ink-tertiary"
                           >
-                            Optional release tag or commit SHA before cloning
+                            Default latest release tag (or enter commit SHA)
                           </label>
                           <Input
                             id={`starter-ref-${starter.key}`}
@@ -336,7 +342,7 @@ export function RepositoriesPage() {
                                 [starter.key]: e.target.value,
                               }))
                             }
-                            placeholder="Latest default branch commit"
+                            placeholder={DEFAULT_RELEASE_TAGS[starter.key] || "Latest release tag"}
                             className="font-mono text-[12px]"
                           />
                         </div>
@@ -429,8 +435,11 @@ export function RepositoriesPage() {
             {/* Active 40-char Commit Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-border-strong bg-surface-2 p-4">
               <div className="space-y-1">
-                <div className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                  Pinned 40-Character Base Commit (base_commit)
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+                  <span>Pinned 40-Character Base Commit (base_commit)</span>
+                  {selectedRepo.requested_ref ? (
+                    <Badge tone="info">Tag / Ref: {selectedRepo.requested_ref}</Badge>
+                  ) : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[13px] text-ink-primary">
                   <GitCommitHorizontal className="h-4 w-4 text-ember-text" strokeWidth={1.6} />
@@ -441,6 +450,9 @@ export function RepositoriesPage() {
                     <CopyButton value={activeCommitSha} label="Copy 40-char SHA" />
                   ) : null}
                 </div>
+                <p className="text-[12px] text-ink-secondary">
+                  Stable commit rule: default to the latest release tag rather than branch HEAD, and confirm build + existing tests pass cleanly inside Docker before generating tasks.
+                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -655,7 +667,7 @@ export function RepositoriesPage() {
                               {run.commit_sha}
                             </span>
                             <Badge tone="neutral">
-                              passed: {run.passed_count} / failed: {run.failed_count}
+                              passed: {run.passed_count} / failed: {run.failed_count} / skipped: {run.skipped_count}
                             </Badge>
                             <Badge tone="neutral">{run.duration_seconds}s</Badge>
                           </div>

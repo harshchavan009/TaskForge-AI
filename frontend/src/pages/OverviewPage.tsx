@@ -333,7 +333,7 @@ export function OverviewPage() {
           id: `analysis-${repo.id}`,
           category: "Analysis",
           label: `Analyzed ${repo.owner_name}/${repo.repo_name}`,
-          detail: `${langCount} languages | ${repo.detected_metadata?.endpoints_count ?? 0} endpoints`,
+          detail: `${langCount} languages | ${repo.detected_metadata?.endpoints_count ?? 0} API symbols`,
           timestamp: repo.updated_at,
           tone: "info",
           route: `/app/explorer/${repo.id}?repo=${encodeURIComponent(repo.id)}`,

@@ -287,7 +287,7 @@ def _load_verified_evidence_locked(
                 },
                 module_graph={"nodes": module_nodes, "edges": module_edges},
                 api_endpoints=[],
-                test_inventory=[{"file_path": p, "framework": "pytest"} for p in p2p_tests],
+                test_inventory=[{"test_name": p, "file_path": p, "framework": "pytest"} for p in p2p_tests],
                 file_tree=[{"path": p, "type": "source"} for p in module_paths]
                 + [{"path": p, "type": "test"} for p in p2p_tests],
                 architecture_summary=f"Verified Stage 1 evidence snapshot for {owner_repo} @ {base_commit[:12]}.",

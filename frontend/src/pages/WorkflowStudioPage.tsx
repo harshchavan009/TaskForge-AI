@@ -326,9 +326,9 @@ export function WorkflowStudioPage() {
   };
 
   const modeOptions = [
-    { value: "auto", label: "auto" },
-    { value: "llm", label: "llm" },
-    { value: "static", label: "static" },
+    { value: "auto", label: "Auto (LLM + static fallback)" },
+    { value: "llm", label: "LLM only (requires server key)" },
+    { value: "static", label: "Static offline template" },
   ];
 
   const providerOptions = [
@@ -409,14 +409,17 @@ export function WorkflowStudioPage() {
 
             <div>
               <span className="mb-1.5 block text-[13px] font-medium text-ink-secondary">
-                Mode
+                Synthesis Mode
               </span>
               <Select
-                aria-label="Mode"
+                aria-label="Synthesis Mode"
                 value={mode}
                 onChange={(v) => setMode(v as "auto" | "llm" | "static")}
                 options={modeOptions}
               />
+              <p className="mt-1 font-mono text-[11px] text-ink-tertiary">
+                Auto tries live LLM generation with repair retries and falls back if offline.
+              </p>
             </div>
 
             <div>
@@ -454,7 +457,7 @@ export function WorkflowStudioPage() {
               <Checkbox
                 checked={autoExport}
                 onChange={setAutoExport}
-                label="Auto-export verified ZIP package"
+                label="Auto-export Harbor 0.25.x task package"
               />
             </div>
           </div>

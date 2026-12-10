@@ -43,7 +43,7 @@ const LOGIN_SPECS = [
   {
     icon: Network,
     title: "AST & Tree-sitter index",
-    detail: "Module import graphs, HTTP routes, and test discovery",
+    detail: "Module import graphs, public API symbols, and test discovery",
   },
   {
     icon: Container,
@@ -53,7 +53,7 @@ const LOGIN_SPECS = [
   {
     icon: FileArchive,
     title: "Harbor 0.25.x task package",
-    detail: "Verified ZIP package containing instruction.md, solution/, tests/, environment/, and task.toml",
+    detail: "Harbor task package containing instruction.md, solution/, tests/, environment/, and task.toml",
   },
 ];
 
@@ -575,7 +575,7 @@ export function LoginPage() {
                   Grounded Software Engineering Benchmark Pipeline
                 </h2>
                 <p className="mt-1 text-[13.5px] leading-5 text-ink-secondary">
-                  Immutable commit pinning, static code analysis, isolated container execution, and reproducible ZIP exports.
+                  Immutable commit pinning, static code analysis, isolated container execution, and reproducible Harbor 0.25.x task packages.
                 </p>
               </div>
 

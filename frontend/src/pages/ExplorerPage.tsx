@@ -248,17 +248,20 @@ export function ExplorerPage() {
     const list = (analysis?.test_inventory || []).filter((t) => {
       if (testFrameworkFilter !== "ALL" && t.framework !== testFrameworkFilter) return false;
       if (!q) return true;
+      const name = t.test_name || t.file_path || "";
+      const pathStr = t.file_path || "";
+      const fw = t.framework || "";
       return (
-        t.test_name.toLowerCase().includes(q) ||
-        t.file_path.toLowerCase().includes(q) ||
-        t.framework.toLowerCase().includes(q)
+        name.toLowerCase().includes(q) ||
+        pathStr.toLowerCase().includes(q) ||
+        fw.toLowerCase().includes(q)
       );
     });
-    return [...list].sort((a, b) =>
-      testSortAsc
-        ? a.test_name.localeCompare(b.test_name)
-        : b.test_name.localeCompare(a.test_name),
-    );
+    return [...list].sort((a, b) => {
+      const aName = a.test_name || a.file_path || "";
+      const bName = b.test_name || b.file_path || "";
+      return testSortAsc ? aName.localeCompare(bName) : bName.localeCompare(aName);
+    });
   }, [analysis, testSearch, testFrameworkFilter, testSortAsc]);
 
   const notAnalyzedYet = fetchError instanceof ApiError && fetchError.status === 404;
@@ -269,7 +272,7 @@ export function ExplorerPage() {
     { id: "graph", label: "Module Graph", icon: Network },
     {
       id: "endpoints",
-      label: `API Inventory (${analysis?.api_endpoints.length ?? 0})`,
+      label: `Public API (${analysis?.api_endpoints.length ?? 0})`,
       icon: RouteIcon,
     },
     {
@@ -664,21 +667,21 @@ export function ExplorerPage() {
           {activeTab === "endpoints" ? (
             <Card>
               <CardHeader
-                title="API Endpoint Inventory"
-                description="HTTP routes extracted from decorators and router calls"
+                title="Public API Symbols"
+                description="Public symbols, module exports, functions, classes, and route bindings indexed from source files"
                 action={
                   analysis.api_endpoints.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <Input
                         value={endpointSearch}
                         onChange={(e) => setEndpointSearch(e.target.value)}
-                        placeholder="Search path, handler, file..."
-                        aria-label="Filter API endpoints"
+                        placeholder="Search symbol, handler, file..."
+                        aria-label="Filter public API symbols"
                         className="w-48 font-mono text-[12.5px]"
                       />
                       <div className="w-36">
                         <Select
-                          aria-label="Filter endpoints by HTTP method"
+                          aria-label="Filter symbols by kind"
                           value={endpointMethod}
                           onChange={setEndpointMethod}
                           options={endpointMethods}
@@ -700,14 +703,14 @@ export function ExplorerPage() {
                 {analysis.api_endpoints.length === 0 ? (
                   <EmptyState
                     icon={<RouteIcon className="h-5 w-5" strokeWidth={1.5} />}
-                    title="No HTTP endpoints detected"
-                    description="FastAPI, Flask, Express, and Fastify routes appear here when present in source files."
+                    title="No public API symbols indexed"
+                    description="Static indexing currently extracts library module graphs and tests; top-level library public symbol extraction is logged in docs/BACKEND_REQUESTS.md. Inspect Architecture & Stack or Module Graph for indexed files and tests."
                   />
                 ) : filteredEndpoints.length === 0 ? (
                   <EmptyState
                     icon={<RouteIcon className="h-5 w-5" strokeWidth={1.5} />}
-                    title="No matching endpoints"
-                    description="Clear your search filter or method selection to view all endpoints."
+                    title="No matching symbols"
+                    description="Clear your search filter or kind selection to view all indexed symbols."
                   />
                 ) : (
                   <div className="overflow-x-auto">
@@ -808,22 +811,26 @@ export function ExplorerPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border text-ink-primary">
-                        {filteredTests.map((test, idx) => (
-                          <tr key={`${test.file_path}-${test.test_name}-${idx}`}>
-                            <td className="py-2.5 pr-4 text-verified">{test.test_name}</td>
-                            <td className="py-2.5 pr-4 text-ink-secondary">{test.framework}</td>
-                            <td className="py-2.5 pr-4 text-ink-tertiary">{test.kind}</td>
-                            <td className="py-2.5 pr-4 text-ink-secondary">
-                              {test.file_path}:{test.line_number}
-                            </td>
-                            <td className="py-2.5 text-right">
-                              <CopyButton
-                                value={`${test.file_path}::${test.test_name}`}
-                                label="Copy test path"
-                              />
-                            </td>
-                          </tr>
-                        ))}
+                        {filteredTests.map((test, idx) => {
+                          const testName = test.test_name || test.file_path || "unnamed";
+                          return (
+                            <tr key={`${test.file_path}-${testName}-${idx}`}>
+                              <td className="py-2.5 pr-4 text-verified">{testName}</td>
+                              <td className="py-2.5 pr-4 text-ink-secondary">{test.framework || "pytest"}</td>
+                              <td className="py-2.5 pr-4 text-ink-tertiary">{test.kind || "suite"}</td>
+                              <td className="py-2.5 pr-4 text-ink-secondary">
+                                {test.file_path}
+                                {test.line_number ? `:${test.line_number}` : ""}
+                              </td>
+                              <td className="py-2.5 text-right">
+                                <CopyButton
+                                  value={test.test_name ? `${test.file_path}::${test.test_name}` : test.file_path}
+                                  label="Copy test path"
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

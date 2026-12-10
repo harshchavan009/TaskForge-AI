@@ -291,7 +291,7 @@ export function TaskSetsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Task Sets & Variation Matrix"
-        description="Plan 5 substantively distinct feature and behavior-change Harbor tasks per starter repository and inspect each deliverable."
+        description="Main Track 1 pipeline flow: generate 5 substantively distinct feature and behavior-change Harbor 0.25.x tasks for a pinned starter commit."
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <Badge tone={validatedCount === 5 ? "success" : "ember"}>
@@ -442,7 +442,18 @@ export function TaskSetsPage() {
             <EmptyState
               icon={<Layers className="h-5 w-5" strokeWidth={1.5} />}
               title="No task set generated for this starter commit"
-              description="Verify the starter commit baseline on Repositories, then click Generate task set above."
+              description={
+                !selectedRepo
+                  ? "Connect a starter repository and verify its Docker baseline first, then generate a 5-task set."
+                  : "Verify the starter commit baseline on Repositories, then click Generate task set above."
+              }
+              action={
+                !selectedRepo ? (
+                  <Button variant="secondary" size="sm" onClick={() => navigate("/app/repositories")}>
+                    <span>Connect a starter repository</span>
+                  </Button>
+                ) : undefined
+              }
             />
           ) : (
             <div className="overflow-x-auto">

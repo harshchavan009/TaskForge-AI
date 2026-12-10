@@ -90,7 +90,7 @@ export function CapabilitiesBento() {
                 AST and Tree-sitter Indexing
               </h3>
               <p className="text-[14px] leading-[22px] text-ink-secondary">
-                Extracts real module import edges, REST endpoints, and existing test targets without
+                Extracts real module import edges, public API symbols, and existing test targets without
                 executing untrusted repository code.
               </p>
             </div>
@@ -177,7 +177,7 @@ export function CapabilitiesBento() {
                 { label: "Baseline nop", code: "reward 0.0", tone: "text-ember-text border-ember/35" },
                 { label: "Oracle x2", code: "reward 1.0", tone: "text-verified border-verified/35" },
                 { label: "Null Reward", code: "Env crash", tone: "text-danger border-danger/35" },
-                { label: "Mutation Gate", code: "Docker kill%", tone: "text-verified border-verified/35" },
+                { label: "Mutation Gate (Illustration)", code: "Docker kill%", tone: "text-verified border-verified/35" },
               ].map((cell) => (
                 <div
                   key={cell.label}
@@ -190,6 +190,9 @@ export function CapabilitiesBento() {
                 </div>
               ))}
             </div>
+            <p className="mt-3 font-mono text-[11px] text-ink-tertiary">
+              Illustration of validation states — live nop/oracle rewards and AST mutation kill rates are measured per run inside Docker.
+            </p>
           </Card>
 
           {/* Tile 5: 6-col Gated ZIP Exports */}

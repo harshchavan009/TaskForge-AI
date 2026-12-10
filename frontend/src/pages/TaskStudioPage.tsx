@@ -322,8 +322,8 @@ export function TaskStudioPage() {
         title="Task Studio"
         description={
           selectedRepo
-            ? `Ground feature opportunities and specifications on ${selectedRepo.owner_name}/${selectedRepo.repo_name} (${shortSha(selectedRepo.resolved_commit_sha)}).`
-            : "Discover codebase opportunities, configure task constraints, review specifications, and verify uniqueness."
+            ? `Single-task inspector and custom authoring workbench for ${selectedRepo.owner_name}/${selectedRepo.repo_name} (${shortSha(selectedRepo.resolved_commit_sha)}). Use Task Sets for the primary 5-task batch workflow.`
+            : "Single-task inspector and custom authoring workbench (secondary to Task Sets for reviewing or editing one task)."
         }
         actions={
           canMutate && selectedRepoId ? (
@@ -364,8 +364,8 @@ export function TaskStudioPage() {
         <Card className="p-6">
           <EmptyState
             icon={<ListChecks className="h-5 w-5" strokeWidth={1.5} />}
-            title="No ready repositories available"
-            description="Ingest and analyze a repository first before generating feature-development tasks."
+            title="Connect a starter repository"
+            description="Connect a starter repository on Repositories and generate a task set first, or author an individual task once a baseline passes."
           />
         </Card>
       ) : (
@@ -375,7 +375,7 @@ export function TaskStudioPage() {
             <Card>
               <CardHeader
                 title="Scored Feature Opportunities"
-                description="Grounded in AST, endpoint, and test-gap analysis"
+                description="Grounded in AST, public API symbol, and test-gap analysis"
               />
               <div className="max-h-96 space-y-3 overflow-y-auto p-4">
                 {oppsLoading ? (
