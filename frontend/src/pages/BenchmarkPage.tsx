@@ -425,11 +425,11 @@ export function BenchmarkPage() {
                 <table className="w-full text-left font-mono text-[13px] tabular-nums">
                   <thead className="border-b border-border text-ink-tertiary">
                     <tr>
-                      <th className="py-2.5 pr-4 font-medium">Agent</th>
-                      <th className="py-2.5 pr-4 font-medium">Model</th>
-                      <th className="py-2.5 pr-4 font-medium">Pass Rate</th>
-                      <th className="py-2.5 pr-4 font-medium">Runs</th>
-                      <th className="py-2.5 font-medium">Avg Time</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Agent</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Model</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Pass Rate</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Runs</th>
+                      <th scope="col" className="py-2.5 font-medium">Avg Time</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border text-ink-primary">
@@ -524,13 +524,13 @@ export function BenchmarkPage() {
                 <table className="w-full text-left font-mono text-[13px] tabular-nums">
                   <thead className="border-b border-border text-ink-tertiary">
                     <tr>
-                      <th className="py-2.5 pr-4 font-medium">Agent / Model</th>
-                      <th className="py-2.5 pr-4 font-medium">Task</th>
-                      <th className="py-2.5 pr-4 font-medium">Outcome</th>
-                      <th className="py-2.5 pr-4 font-medium">Failure Category</th>
-                      <th className="py-2.5 pr-4 font-medium">Duration</th>
-                      <th className="py-2.5 pr-4 font-medium">Created</th>
-                      <th className="py-2.5 font-medium">Log</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Agent / Model</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Task</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Outcome</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Failure Category</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Duration</th>
+                      <th scope="col" className="py-2.5 pr-4 font-medium">Created</th>
+                      <th scope="col" className="py-2.5 font-medium">Log</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border text-ink-primary">

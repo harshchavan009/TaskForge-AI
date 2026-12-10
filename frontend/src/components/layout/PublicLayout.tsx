@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, Sparkles, X } from "lucide-react";
+import { usePreferences } from "../../lib/preferences";
 import { Button } from "../ui";
 import { ForgeLogo } from "./ForgeLogo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -13,9 +14,10 @@ export function PublicLayout({
   overlayHeader?: boolean;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { ambientEnabled, toggleAmbient } = usePreferences();
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink-primary">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-canvas text-ink-primary">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[8px] focus:bg-ember focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ember-fg"
@@ -28,7 +30,7 @@ export function PublicLayout({
           overlayHeader ? "fixed inset-x-0 top-0" : "sticky top-0"
         } z-40 border-b border-border bg-surface-1/72 backdrop-blur-[20px]`}
       >
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-8">
           <Link
             to="/"
             className="rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
@@ -46,13 +48,42 @@ export function PublicLayout({
             <Link to="/terms" className="transition-colors hover:text-ink-primary">
               Terms
             </Link>
+            <button
+              type="button"
+              onClick={toggleAmbient}
+              aria-pressed={ambientEnabled}
+              aria-label={`3D and motion: ${ambientEnabled ? "On" : "Off"}. Click to toggle`}
+              title="One-click toggle for 3D WebGL scene and ambient motion"
+              className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 font-mono text-[11.5px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60 ${
+                ambientEnabled
+                  ? "border-ember/40 bg-ember-soft text-ember-text"
+                  : "border-border-strong bg-surface-2 text-ink-secondary hover:bg-surface-3 hover:text-ink-primary"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>3D: {ambientEnabled ? "On" : "Off"}</span>
+            </button>
             <ThemeToggle />
             <Link to="/app">
               <Button size="sm" variant="secondary">Open Workspace</Button>
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+            <button
+              type="button"
+              onClick={toggleAmbient}
+              aria-pressed={ambientEnabled}
+              aria-label={`3D and motion: ${ambientEnabled ? "On" : "Off"}`}
+              className={`inline-flex h-8 items-center gap-1 rounded-[8px] border px-2 font-mono text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60 ${
+                ambientEnabled
+                  ? "border-ember/40 bg-ember-soft text-ember-text"
+                  : "border-border-strong bg-surface-2 text-ink-secondary"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" strokeWidth={1.5} />
+              <span>{ambientEnabled ? "3D" : "No 3D"}</span>
+            </button>
             <ThemeToggle compact />
             <button
               type="button"
@@ -85,7 +116,7 @@ export function PublicLayout({
         ) : null}
       </header>
 
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="min-w-0 flex-1 overflow-x-hidden">
         {children}
       </main>
 

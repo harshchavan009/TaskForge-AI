@@ -459,11 +459,11 @@ export function SubmissionKitPage() {
                 <table className="w-full text-left font-mono text-[12.5px]">
                   <thead className="border-b border-border text-ink-tertiary">
                     <tr>
-                      <th className="py-2 pr-3">Provider</th>
-                      <th className="py-2 pr-3">Model</th>
-                      <th className="py-2 pr-3">Purpose</th>
-                      <th className="py-2 pr-3">Calls</th>
-                      <th className="py-2">Total Tokens</th>
+                      <th scope="col" className="py-2 pr-3">Provider</th>
+                      <th scope="col" className="py-2 pr-3">Model</th>
+                      <th scope="col" className="py-2 pr-3">Purpose</th>
+                      <th scope="col" className="py-2 pr-3">Calls</th>
+                      <th scope="col" className="py-2">Total Tokens</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border text-ink-primary">
@@ -500,10 +500,10 @@ export function SubmissionKitPage() {
                 <table className="w-full text-left text-[12.5px]">
                   <thead className="border-b border-border font-mono text-ink-tertiary">
                     <tr>
-                      <th className="py-2 pr-3">Stage</th>
-                      <th className="py-2 pr-3">Type</th>
-                      <th className="py-2 pr-3">Reason</th>
-                      <th className="py-2">Recorded</th>
+                      <th scope="col" className="py-2 pr-3">Stage</th>
+                      <th scope="col" className="py-2 pr-3">Type</th>
+                      <th scope="col" className="py-2 pr-3">Reason</th>
+                      <th scope="col" className="py-2">Recorded</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border text-ink-primary">

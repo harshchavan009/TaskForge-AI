@@ -614,12 +614,12 @@ export function ExportPage() {
               <table className="w-full text-left font-mono text-[13px] tabular-nums">
                 <thead className="border-b border-border text-ink-tertiary">
                   <tr>
-                    <th className="py-2.5 pr-4 font-medium">Export ID</th>
-                    <th className="py-2.5 pr-4 font-medium">Package Format</th>
-                    <th className="py-2.5 pr-4 font-medium">Checksum (SHA-256)</th>
-                    <th className="py-2.5 pr-4 font-medium">Status</th>
-                    <th className="py-2.5 pr-4 font-medium">Created</th>
-                    <th className="py-2.5 font-medium">Archive</th>
+                    <th scope="col" className="py-2.5 pr-4 font-medium">Export ID</th>
+                    <th scope="col" className="py-2.5 pr-4 font-medium">Package Format</th>
+                    <th scope="col" className="py-2.5 pr-4 font-medium">Checksum (SHA-256)</th>
+                    <th scope="col" className="py-2.5 pr-4 font-medium">Status</th>
+                    <th scope="col" className="py-2.5 pr-4 font-medium">Created</th>
+                    <th scope="col" className="py-2.5 font-medium">Archive</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-ink-primary">

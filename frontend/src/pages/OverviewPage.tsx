@@ -715,7 +715,15 @@ export function OverviewPage() {
                 description="Execute sandbox validation to inspect pass verdicts and suite timing."
               />
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
+              <div
+                className="h-full w-full"
+                role="img"
+                aria-label={`Validation duration bar chart for ${validationChartData.length} runs: ${validationChartData.map((d) => `${d.run} ${d.duration}s`).join(", ")}`}
+              >
+                <p className="sr-only">
+                  {`Validation runs duration summary: ${validationChartData.map((d) => `${d.run} took ${d.duration} seconds (${d.state})`).join("; ")}.`}
+                </p>
+                <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={validationChartData}>
                   <CartesianGrid stroke={palette.gridStroke} strokeDasharray="3 3" />
                   <XAxis dataKey="run" stroke={palette.axisStroke} fontSize={12} />
@@ -732,6 +740,7 @@ export function OverviewPage() {
                   <Bar dataKey="duration" fill={palette.ember} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
+              </div>
             )}
           </div>
         </Card>

@@ -449,13 +449,13 @@ export function TaskSetsPage() {
               <table className="w-full min-w-[920px] border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                    <th className="py-2.5 pr-3">Task</th>
-                    <th className="py-2.5 pr-3">Behaviour Change / Type</th>
-                    <th className="py-2.5 pr-3">Rules / Axis</th>
-                    <th className="py-2.5 pr-3">Interactions</th>
-                    <th className="py-2.5 pr-3">Files Touched</th>
-                    <th className="py-2.5 pr-3">Similarity</th>
-                    <th className="py-2.5">Gate Status</th>
+                    <th scope="col" className="py-2.5 pr-3">Task</th>
+                    <th scope="col" className="py-2.5 pr-3">Behaviour Change / Type</th>
+                    <th scope="col" className="py-2.5 pr-3">Rules / Axis</th>
+                    <th scope="col" className="py-2.5 pr-3">Interactions</th>
+                    <th scope="col" className="py-2.5 pr-3">Files Touched</th>
+                    <th scope="col" className="py-2.5 pr-3">Similarity</th>
+                    <th scope="col" className="py-2.5">Gate Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

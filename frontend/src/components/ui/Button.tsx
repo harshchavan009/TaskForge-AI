@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useId } from "react";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "danger" | "ghost";
   size?: "sm" | "md" | "lg";
   loading?: boolean;
+  disabledReason?: string;
 }
 
 export function Button({
@@ -11,10 +12,20 @@ export function Button({
   size = "md",
   loading = false,
   disabled,
+  disabledReason,
   className = "",
+  title,
+  "aria-describedby": ariaDescribedBy,
   children,
   ...props
 }: ButtonProps) {
+  const reasonId = useId();
+  const isDisabled = Boolean(disabled || loading);
+  const resolvedReason = disabledReason || (isDisabled ? title : undefined);
+  const describedBy = [ariaDescribedBy, isDisabled && resolvedReason ? reasonId : undefined]
+    .filter(Boolean)
+    .join(" ") || undefined;
+
   const base =
     "inline-flex items-center justify-center gap-2 rounded-[8px] font-medium transition-colors duration-150 ease-forge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-50 disabled:cursor-not-allowed select-none";
 
@@ -38,10 +49,17 @@ export function Button({
   return (
     <button
       className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
-      disabled={disabled || loading}
+      disabled={isDisabled}
+      title={title ?? (isDisabled ? resolvedReason : undefined)}
+      aria-describedby={describedBy}
       {...props}
     >
       {children}
+      {isDisabled && resolvedReason ? (
+        <span id={reasonId} className="sr-only">
+          {resolvedReason}
+        </span>
+      ) : null}
     </button>
   );
 }

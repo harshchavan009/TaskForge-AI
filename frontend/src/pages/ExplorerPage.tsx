@@ -496,9 +496,9 @@ export function ExplorerPage() {
                           >
                             <thead className="text-ink-tertiary">
                               <tr>
-                                <th className="py-1 pr-3 font-medium">Language</th>
-                                <th className="py-1 pr-3 text-right font-medium">Files</th>
-                                <th className="py-1 text-right font-medium">Share</th>
+                                <th scope="col" className="py-1 pr-3 font-medium">Language</th>
+                                <th scope="col" className="py-1 pr-3 text-right font-medium">Files</th>
+                                <th scope="col" className="py-1 text-right font-medium">Share</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60 text-ink-primary">
@@ -557,10 +557,10 @@ export function ExplorerPage() {
                     <table className="w-full text-left font-mono text-[13px]">
                       <thead className="border-b border-border text-ink-tertiary">
                         <tr>
-                          <th className="py-2 pr-4 font-medium">Package</th>
-                          <th className="py-2 pr-4 font-medium">Version</th>
-                          <th className="py-2 pr-4 font-medium">Group</th>
-                          <th className="py-2 font-medium">Manifest</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Package</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Version</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Group</th>
+                          <th scope="col" className="py-2 font-medium">Manifest</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border text-ink-primary">
@@ -714,12 +714,12 @@ export function ExplorerPage() {
                     <table className="w-full text-left font-mono text-[13px] tabular-nums">
                       <thead className="border-b border-border text-ink-tertiary">
                         <tr>
-                          <th className="py-2 pr-4 font-medium">Method</th>
-                          <th className="py-2 pr-4 font-medium">Path</th>
-                          <th className="py-2 pr-4 font-medium">Handler</th>
-                          <th className="py-2 pr-4 font-medium">Location</th>
-                          <th className="py-2 pr-4 font-medium">Framework</th>
-                          <th className="py-2 text-right font-medium">Copy</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Method</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Path</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Handler</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Location</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Framework</th>
+                          <th scope="col" className="py-2 text-right font-medium">Copy</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border text-ink-primary">
@@ -800,11 +800,11 @@ export function ExplorerPage() {
                     <table className="w-full text-left font-mono text-[13px] tabular-nums">
                       <thead className="border-b border-border text-ink-tertiary">
                         <tr>
-                          <th className="py-2 pr-4 font-medium">Test Name</th>
-                          <th className="py-2 pr-4 font-medium">Framework</th>
-                          <th className="py-2 pr-4 font-medium">Kind</th>
-                          <th className="py-2 pr-4 font-medium">File Location</th>
-                          <th className="py-2 text-right font-medium">Copy</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Test Name</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Framework</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">Kind</th>
+                          <th scope="col" className="py-2 pr-4 font-medium">File Location</th>
+                          <th scope="col" className="py-2 text-right font-medium">Copy</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border text-ink-primary">

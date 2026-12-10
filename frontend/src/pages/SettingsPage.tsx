@@ -166,10 +166,10 @@ export function SettingsPage() {
                 <table className="w-full text-left text-[13.5px]">
                   <thead className="border-b border-border font-mono text-[12px] uppercase tracking-wider text-ink-tertiary">
                     <tr>
-                      <th className="py-2.5 pr-4">User</th>
-                      <th className="py-2.5 pr-4">Email</th>
-                      <th className="py-2.5 pr-4">Joined</th>
-                      <th className="py-2.5">Role</th>
+                      <th scope="col" className="py-2.5 pr-4">User</th>
+                      <th scope="col" className="py-2.5 pr-4">Email</th>
+                      <th scope="col" className="py-2.5 pr-4">Joined</th>
+                      <th scope="col" className="py-2.5">Role</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

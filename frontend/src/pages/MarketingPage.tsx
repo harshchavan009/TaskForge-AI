@@ -16,6 +16,7 @@ import { ForgeLineFallback } from "../components/three/ForgeLineFallback";
 import { CapabilitiesBento } from "../components/landing/CapabilitiesBento";
 import { ValidationSequenceSection } from "../components/landing/ValidationSequenceSection";
 import { useLiveHealth } from "../lib/health";
+import { usePreferences } from "../lib/preferences";
 import { useTheme } from "../lib/theme";
 import { useWebGLCapability } from "../lib/webgl";
 
@@ -122,18 +123,19 @@ export function MarketingPage() {
   const heroRef = useRef<HTMLElement>(null);
   const explorerRef = useRef<HTMLDivElement>(null);
   const { canRender3D, reason, reducedMotion, maxDpr } = useWebGLCapability();
+  const { ambientEnabled } = usePreferences();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === "light";
   const liveHealth = useLiveHealth(8000);
 
   useEffect(() => {
-    if (!canRender3D) {
+    if (!canRender3D || !ambientEnabled) {
       setMountLiveCanvas(false);
       return;
     }
     const timer = window.setTimeout(() => setMountLiveCanvas(true), 60);
     return () => window.clearTimeout(timer);
-  }, [canRender3D]);
+  }, [canRender3D, ambientEnabled]);
 
   const activeStep = PIPELINE_STEPS[selectedStepIndex] || PIPELINE_STEPS[0];
 
@@ -175,11 +177,11 @@ export function MarketingPage() {
     setSelectedStepIndex(index);
   }
 
-  const showVideoUnderlay = !reducedMotion && reason !== "Save-Data enabled";
+  const showVideoUnderlay = !reducedMotion && ambientEnabled && reason !== "Save-Data enabled";
   const fallbackNode = (
     <ForgeLineFallback
       activeStageIndex={selectedStepIndex}
-      reason={reason || undefined}
+      reason={(!ambientEnabled ? "3D disabled by user" : reason) || undefined}
       transparentVideoBackdrop={showVideoUnderlay && !canRender3D}
       showCaption={false}
     />
@@ -197,9 +199,9 @@ export function MarketingPage() {
         {/* Full-bleed base video + live WebGL canvas layer */}
         <div className="absolute inset-0 z-0 overflow-hidden">
           <div className="absolute inset-0 z-0 opacity-95">
-            <AmbientBackground variant="hero" />
+            <AmbientBackground variant="hero" enabled={ambientEnabled} />
           </div>
-          {canRender3D && mountLiveCanvas ? (
+          {canRender3D && mountLiveCanvas && ambientEnabled ? (
             <div className="relative z-[1] h-full w-full">
               <Forge3DErrorBoundary fallback={fallbackNode}>
                 <Suspense fallback={fallbackNode}>

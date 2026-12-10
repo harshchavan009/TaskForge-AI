@@ -10,9 +10,11 @@ import {
   GitCommitHorizontal,
   Network,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { ApiError } from "../lib/api";
+import { usePreferences } from "../lib/preferences";
 import { useTheme } from "../lib/theme";
 import { Button, Card, Input } from "../components/ui";
 import { ForgeLogo } from "../components/layout/ForgeLogo";
@@ -88,6 +90,7 @@ function formatAuthError(err: unknown, mode: "login" | "register"): string {
 export function LoginPage() {
   const { user, login, register, sessionNotice, clearSessionNotice } = useAuth();
   const { resolvedTheme } = useTheme();
+  const { ambientEnabled, toggleAmbient } = usePreferences();
   const [searchParams] = useSearchParams();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -241,20 +244,42 @@ export function LoginPage() {
 
   return (
     <div className="relative flex min-h-screen flex-col text-ink-primary">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[8px] focus:bg-ember focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ember-fg"
+      >
+        Skip to main content
+      </a>
       <header className="relative z-20 border-b border-border bg-surface-1/82 backdrop-blur-[18px]">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-[8px] px-2 py-1 text-[13px] text-ink-secondary transition-colors hover:text-ink-primary"
+            className="inline-flex items-center gap-2 rounded-[8px] px-2 py-1 text-[13px] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>Back to overview</span>
           </Link>
-          <ThemeToggle compact />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleAmbient}
+              aria-pressed={ambientEnabled}
+              aria-label={`3D and motion: ${ambientEnabled ? "On" : "Off"}. Click to toggle`}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 font-mono text-[11.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60 ${
+                ambientEnabled
+                  ? "border-ember/40 bg-ember-soft text-ember-text"
+                  : "border-border-strong bg-surface-2 text-ink-secondary hover:bg-surface-3 hover:text-ink-primary"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>3D: {ambientEnabled ? "On" : "Off"}</span>
+            </button>
+            <ThemeToggle compact />
+          </div>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-8 px-5 py-6 sm:px-8 lg:grid-cols-12 lg:items-stretch lg:py-8">
+      <main id="main-content" className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-8 px-5 py-6 sm:px-8 lg:grid-cols-12 lg:items-stretch lg:py-8">
         {/* Left Auth Column */}
         <div className="mx-auto flex w-full max-w-md flex-col justify-center space-y-6 lg:col-span-5 lg:mx-0">
           <div className="space-y-2">
@@ -487,7 +512,13 @@ export function LoginPage() {
                 </div>
               ) : null}
 
-              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                disabled={submitting}
+                disabledReason="Authentication request is in progress."
+              >
                 {submitting
                   ? "Authenticating..."
                   : mode === "login"
@@ -517,7 +548,7 @@ export function LoginPage() {
         <div className="hidden lg:col-span-7 lg:flex">
           <div className="relative flex min-h-[600px] w-full flex-col justify-between overflow-hidden rounded-[12px] border border-border-strong bg-surface-1 shadow-card">
             <div className="absolute inset-0">
-              <AmbientBackground variant="hero" enabled className="h-full w-full object-cover" />
+              <AmbientBackground variant="hero" enabled={ambientEnabled} className="h-full w-full object-cover" />
               <div
                 className="pointer-events-none absolute inset-0"
                 style={{

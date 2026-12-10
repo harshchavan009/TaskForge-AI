@@ -40,7 +40,7 @@ function CodeSnippet({ code }: { code: string }) {
 export function DocsPage() {
   return (
     <PublicLayout>
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 overflow-x-hidden px-4 py-10 sm:px-6 lg:grid-cols-12">
         <aside className="min-w-0 lg:col-span-3">
           <nav
             aria-label="Documentation sections"
@@ -115,7 +115,7 @@ docker compose up --build`}
               <ul className="list-disc space-y-2.5 pl-5 text-[14px] leading-[22px] text-ink-secondary">
                 <li>
                   Only public{" "}
-                  <code className="rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12.5px] text-tungsten">
+                  <code className="break-all rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12.5px] text-tungsten">
                     https://github.com/&lt;owner&gt;/&lt;repo&gt;
                   </code>{" "}
                   URLs are accepted; SSH, file://, and credentialed URLs are rejected.
@@ -161,7 +161,7 @@ docker compose up --build`}
                   TaskExportAdapter
                 </code>{" "}
                 in{" "}
-                <code className="rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12.5px] text-tungsten">
+                <code className="break-all rounded-[4px] bg-surface-2 px-1.5 py-0.5 font-mono text-[12.5px] text-tungsten">
                   backend/app/services/export/adapter.py
                 </code>
                 . When the organizer schema is supplied, implement a new adapter subclass without
