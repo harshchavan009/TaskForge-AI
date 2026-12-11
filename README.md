@@ -39,11 +39,10 @@ Edit `.env` to set:
   ```
 - Optional signup control (disabled by default via `ALLOW_PUBLIC_SIGNUP=false`): set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` for initial admin provisioning, configure `SIGNUP_INVITE_CODE` / `SIGNUP_ALLOWLIST_EMAILS` for controlled registration, or create users as admin via `POST /api/v1/admin/users`.
 
-Start PostgreSQL, Redis, FastAPI backend, RQ worker, and Vite/React frontend:
+Start PostgreSQL, Redis, FastAPI backend, RQ worker, and Vite/React frontend (`backend` runs `alembic upgrade head` automatically on startup):
 
 ```bash
 docker compose up --build -d
-docker compose exec backend alembic upgrade head
 ```
 
 Verify health and Docker/Harbor access inside the container:
